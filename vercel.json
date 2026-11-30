@@ -1,4 +1,10 @@
 {
   "cleanUrls": true,
-  "trailingSlash": true
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/tools/:slug",
+      "destination": "/tools/:slug/index.html"
+    }
+  ]
 }
