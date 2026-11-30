@@ -57,13 +57,11 @@
       <p class="page-subtitle">Practical utilities and reusable CSS/JS patterns from Markmix Digital (2023 - present).</p>
     </header>
     <div class="resources-grid">
-      <div class="resource-card">
         <h2 class="resource-title">ZIP Creator</h2>
         <p class="resource-description">Client-side archive creation and extraction workflow for bundling or unpacking files in the browser.</p>
         <a href="/tools/zip-creator" class="resource-link">View project →</a>
       </div>
       <div class="resources-grid">
-      <div class="resource-card">
         <h2 class="resource-title">ZIP Extractor</h2>
         <p class="resource-description">Client-side archive extraction workflow for bundling or unpacking files in the browser.</p>
         <a href="/tools/zip-extractor" class="resource-link">View project →</a>
@@ -79,23 +77,6 @@
         <a href="/tools/age-calculator" class="resource-link">View project →</a>
       </div>
     </div>
-    <section style="width:100%; display:flex; flex-direction:column; gap:1.25rem;">
-      <h2 style="font-family:var(--font-head); font-size:1.1rem; color:var(--gold); letter-spacing:0.05em; text-transform:uppercase; padding-bottom:0.45rem; border-bottom:1px solid var(--border);">Code Snippets</h2>
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
-          <h3 style="font-family:var(--font-head); font-size:0.9rem; font-weight:600; color:var(--text);">Theme Toggle Helper</h3>
-          <button type="button" class="copy-btn" data-copy-target="snippet1">Copy Code</button>
-        </div>
-        <pre id="snippet1" class="code-snippet">const root = document.documentElement;
-const toggle = document.getElementById("theme-toggle");
-toggle?.addEventListener("click", () => {
-  const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-  root.setAttribute("data-theme", next);
-  localStorage.setItem("theme", next);
-});</pre>
-        <div id="copyStatus" class="copy-status" aria-live="polite"></div>
-      </div>
-    </section>
     <footer class="site-footer">
       <div class="footer-brand"><span class="footer-mark">⬡</span> Markmix Digital</div>
       <p class="footer-copy">© <span id="year">2026</span> Markmix Digital (2023 - present). All rights reserved.</p>
