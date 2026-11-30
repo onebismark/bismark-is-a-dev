@@ -56,12 +56,12 @@
       <h1 class="page-title">Tools & <span class="accent">Snippets</span></h1>
       <p class="page-subtitle">Practical utilities and reusable CSS/JS patterns from Markmix Digital (2023 - present).</p>
     </header>
-    <div class="resources-grid">
+    <div class="resource-card">
         <h2 class="resource-title">ZIP Creator</h2>
         <p class="resource-description">Client-side archive creation and extraction workflow for bundling or unpacking files in the browser.</p>
         <a href="/tools/zip-creator" class="resource-link">View project →</a>
       </div>
-      <div class="resources-grid">
+      <div class="resource-card">
         <h2 class="resource-title">ZIP Extractor</h2>
         <p class="resource-description">Client-side archive extraction workflow for bundling or unpacking files in the browser.</p>
         <a href="/tools/zip-extractor" class="resource-link">View project →</a>
@@ -78,8 +78,6 @@
       </div>
     </div>
     <footer class="site-footer">
-      <div class="footer-brand"><span class="footer-mark">⬡</span> Markmix Digital</div>
-      <p class="footer-copy">© <span id="year">2026</span> Markmix Digital (2023 - present). All rights reserved.</p>
       <nav class="footer-links" aria-label="Footer pages">
         <a href="about-company.html">About Markmix Digital</a>
         <a href="projects.html">Projects</a>
@@ -87,25 +85,10 @@
         <a href="privacy.html">Privacy Policy</a>
         <a href="terms.html">Terms of Service</a>
       </nav>
+    <div class="footer-brand"><span class="footer-mark">⬡</span> Markmix Digital</div>
+      <p class="footer-copy">© <span id="year">2026</span> Markmix Digital (2023 - present). All rights reserved.</p>
     </footer>
   </main>
   <script src="script.js?v=4" defer></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const statusEl = document.getElementById("copyStatus");
-      document.querySelectorAll("[data-copy-target]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const target = document.getElementById(btn.dataset.copyTarget);
-          if (!target) return;
-          try {
-            await navigator.clipboard.writeText(target.textContent);
-            if (statusEl) statusEl.textContent = "Copied to clipboard.";
-          } catch {
-            if (statusEl) statusEl.textContent = "Unable to copy automatically; select and copy manually.";
-          }
-        });
-      });
-    });
-  </script>
 </body>
 </html>
