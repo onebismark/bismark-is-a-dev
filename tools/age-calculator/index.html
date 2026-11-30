@@ -1,40 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="google-site-verification" content="TFR2c6iZNUb12EKXuaHdifjHBM3YO7OkVVw0lXcOUc8" /><!-- Standard Favicons -->
-<link href='https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon-16x16.png' rel='icon' sizes='16x16' type='image/png'/>
-<link href='https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon-32x32.png' rel='icon' sizes='32x32' type='image/png'/>
-<link href='https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon-96x96.png' rel='icon' sizes='96x96' type='image/png'/>
-<link href='https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/web-app-manifest-192x192.png' rel='icon' sizes='192x192' type='image/png'/>
-<link href='https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/web-app-manifest-512x512.png' rel='icon' sizes='512x512' type='image/png'/>
+<head>
+  <meta name="google-site-verification" content="TFR2c6iZNUb12EKXuaHdifjHBM3YO7OkVVw0lXcOUc8" />
+  <!-- Standard Favicons -->
+  <link href="https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png" />
+  <link href="https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png" />
+  <link href="https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon-96x96.png" rel="icon" sizes="96x96" type="image/png" />
+  <link href="https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/web-app-manifest-192x192.png" rel="icon" sizes="192x192" type="image/png" />
+  <link href="https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/web-app-manifest-512x512.png" rel="icon" sizes="512x512" type="image/png" />
 
-<!-- Apple Devices -->
-<link href='https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/apple-touch-icon.png' rel='apple-touch-icon' sizes='180x180'/>
+  <!-- Apple Devices -->
+  <link href="https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180" />
 
-<!-- Windows Tiles -->
-<meta content='https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon-144.png' name='msapplication-TileImage'/>
-<meta content='#ffffff' name='msapplication-TileColor'/>
+  <!-- Windows Tiles -->
+  <meta content="https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon-144.png" name="msapplication-TileImage" />
+  <meta content="#ffffff" name="msapplication-TileColor" />
 
-<!-- Fallback .ico -->
-<link href='https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon.ico' rel='icon' type='image/x-icon'/>
+  <!-- Fallback .ico -->
+  <link href="https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/favicon.ico" rel="icon" type="image/x-icon" />
 
-<!-- Web Manifest for Progressive Web App Support -->
-<link href='https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/site.webmanifest' rel='manifest'/>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Web Manifest for Progressive Web App Support -->
+  <link href="https://cdn.jsdelivr.net/gh/Markmix-Studios/msl-favicons/site.webmanifest" rel="manifest" />
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Markmix Age Calculator</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/tools/age-calculator/styles.css" />
+  <script src="/tools/age-calculator/script.js" defer></script>
 </head>
 <body>
   <div id="div">
     <div class="container">
       <h1>Markmix Age Calculator</h1>
-      <label for="dob">Click on the rectangular box below and Enter your Date of Birth👇:</label><br>
-      <input type="date" id="dob">
-      <button onclick="calculateAge()">Calculate Age</button>
+      <label for="dob">Click on the rectangular box below and Enter your Date of Birth👇:</label><br />
+      <input type="date" id="dob" />
+      <button type="button" onclick="calculateAge()">Calculate Age</button>
       <div id="result"></div>
     </div>
   </div>
-  <footer>Copyright ©2025<br><a id="a" href="https://markmixstudios.com/tools">Markmix Studios Limited</a></footer>
-  <script src="script.js"></script>
+  <footer>Copyright &copy;2025<br /><a id="a" href="https://markmixstudios.com/tools">Markmix Studios Limited</a></footer>
 </body>
 </html>
