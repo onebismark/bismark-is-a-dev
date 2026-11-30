@@ -1,18 +1,4 @@
 {
   "cleanUrls": true,
-  "trailingSlash": false,
-  "rewrites": [
-    {
-      "source": "/tools",
-      "destination": "/tools/index.html"
-    },
-    {
-      "source": "/tools/",
-      "destination": "/tools/index.html"
-    },
-    {
-      "source": "/tools/:path*",
-      "destination": "/tools/:path*/index.html"
-    }
-  ]
+  "trailingSlash": false
 }
