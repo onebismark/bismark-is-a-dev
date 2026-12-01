@@ -38,7 +38,7 @@ export default async function handler(req, res) {
 
   const mailSubject =
     source === "contact-company"
-      ? `[Studio Brief] ${name} — ${topicLabel}`
+      ? `[Markmix Brief] ${name} — ${topicLabel}`
       : hasTopic
         ? `[${topicLabel}] ${name}`
         : `New Message from ${name}`;
