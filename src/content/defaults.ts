@@ -1,0 +1,221 @@
+// Default content for the whole site. Everything here can be changed in the
+// dashboard (/cms-dashboard); edits are stored in the database and override these values.
+
+export interface Link { label: string; href: string }
+export interface Cta { label: string; href: string }
+export interface SectionHead { kicker: string; title: string; titleAccent: string; linkLabel: string; linkHref: string }
+export interface ThemeColors { bg: string; surface: string; text: string; muted: string; accent: string }
+
+export interface SiteSettings {
+  brandFirst: string;
+  brandSecond: string;
+  defaultTitle: string;
+  description: string;
+  author: string;
+  twitterHandle: string;
+  avatarUrl: string; // blank = built-in profile picture
+  footerBrandFirst: string;
+  footerBrandSecond: string;
+  footerBlurb: string;
+  copyright: string;
+  copyrightStartYear: string;
+  nav: Link[];
+  footerColumns: { title: string; links: Link[] }[];
+  socials: { label: string; href: string; handle: string }[];
+}
+
+export interface HomeContent {
+  metaTitle: string;
+  metaDescription: string;
+  eyebrow: string;
+  greeting: string;
+  name: string;
+  headline: string;
+  headlineAccent: string;
+  intro: string;
+  roles: string[];
+  highlightChip: string;
+  ctaPrimary: Cta;
+  ctaSecondary: Cta;
+  portraitName: string;
+  portraitCaption: string;
+  portraitAlt: string;
+  facts: { label: string; value: string }[];
+  doing: SectionHead & { items: { title: string; text: string }[] };
+  now: SectionHead & { items: { title: string; text: string }[] };
+  work: SectionHead & { items: { title: string; tag: string; text: string; tech: string[]; href: string }[] };
+  toolsSection: SectionHead;
+  uses: SectionHead & { items: { label: string; value: string }[] };
+  cta: { kicker: string; title: string; titleAccent: string; text: string; primary: Cta; secondary: Cta };
+  showSections: { facts: boolean; doing: boolean; now: boolean; work: boolean; tools: boolean; uses: boolean; cta: boolean };
+}
+
+export interface ToolsContent {
+  title: string;
+  titleAccent: string;
+  intro: string;
+  metaDescription: string;
+  items: { name: string; href: string; text: string }[];
+}
+
+export interface BlogContent { kicker: string; title: string; titleAccent: string; intro: string; guestCtaLabel: string; metaDescription: string }
+export interface ProjectsPageContent { tag: string; title: string; titleAccent: string; subtitle: string; metaDescription: string }
+export interface ThemeContent { dark: ThemeColors; light: ThemeColors }
+
+export interface SiteContent {
+  site: SiteSettings;
+  theme: ThemeContent;
+  home: HomeContent;
+  tools: ToolsContent;
+  blog: BlogContent;
+  projects_page: ProjectsPageContent;
+}
+
+const head = (kicker: string, title: string, titleAccent: string, linkLabel = '', linkHref = ''): SectionHead => ({ kicker, title, titleAccent, linkLabel, linkHref });
+
+export const defaults: SiteContent = {
+  site: {
+    brandFirst: 'Lord',
+    brandSecond: 'Bismark',
+    defaultTitle: 'Lord Bismark • Markmix Digital',
+    description: 'Bismark Agyapong (Lord Bismark) — web developer, photographer, IT student at KNUST and founder of Markmix Digital.',
+    author: 'Bismark Agyapong (Lord Bismark)',
+    twitterHandle: '@onebismark_',
+    avatarUrl: '',
+    footerBrandFirst: 'Markmix',
+    footerBrandSecond: 'Digital',
+    footerBlurb: 'Fast, lightweight web tools, visual design and photography from Kumasi, Ghana.',
+    copyright: 'Bismark Agyapong · Markmix Digital. All rights reserved.',
+    copyrightStartYear: '2023',
+    nav: [
+      { label: 'About', href: '/about' },
+      { label: 'Projects', href: '/projects' },
+      { label: 'Services', href: '/services' },
+      { label: 'Tools', href: '/tools' },
+      { label: 'Blog', href: '/blog' },
+      { label: 'Now', href: '/now' },
+      { label: 'Contact', href: '/contact' },
+    ],
+    footerColumns: [
+      { title: 'Me', links: [{ label: 'About', href: '/about' }, { label: 'Now', href: '/now' }, { label: 'Uses', href: '/uses' }, { label: 'Colophon', href: '/colophon' }, { label: 'Blog', href: '/blog' }] },
+      { title: 'Studio', links: [{ label: 'Markmix Digital', href: '/company' }, { label: 'Services', href: '/services' }, { label: 'Projects', href: '/projects' }, { label: 'Tools', href: '/tools' }, { label: 'Resources', href: '/resources' }] },
+      { title: 'Connect', links: [{ label: 'Contact', href: '/contact' }, { label: 'Studio inquiries', href: '/contact-company' }, { label: 'Write a guest post', href: '/guest' }, { label: 'FAQ', href: '/faq' }, { label: 'GitHub', href: 'https://github.com/onebismark' }] },
+      { title: 'Site', links: [{ label: 'Sitemap', href: '/sitemap' }, { label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }] },
+    ],
+    socials: [
+      { label: 'GitHub', href: 'https://github.com/onebismark', handle: 'onebismark' },
+      { label: 'X', href: 'https://x.com/onebismark_', handle: '@onebismark_' },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bismark-agyapong', handle: 'bismark-agyapong' },
+      { label: 'All links', href: 'https://lordbismark.bio.link', handle: 'bio.link' },
+    ],
+  },
+
+  // Blank = use the built-in colour.
+  theme: {
+    dark: { bg: '', surface: '', text: '', muted: '', accent: '' },
+    light: { bg: '', surface: '', text: '', muted: '', accent: '' },
+  },
+
+  home: {
+    metaTitle: 'Lord Bismark — Web Developer & Photographer • Markmix Digital',
+    metaDescription: 'Bismark Agyapong (Lord Bismark): web developer, photographer and IT student at KNUST in Kumasi, Ghana, and founder of Markmix Digital.',
+    eyebrow: 'Open to collaborations · Kumasi, Ghana',
+    greeting: "Hi, I'm",
+    name: 'Lord Bismark',
+    headline: 'I build fast web tools and',
+    headlineAccent: 'clean visual work.',
+    intro: 'I build fast, lightweight web tools and clean visual work, with purpose rather than noise. I study Information Technology at KNUST and run Markmix Digital, my studio for responsive web apps, browser utilities and photography.',
+    roles: ['Web Developer', 'Photographer', 'IT Student'],
+    highlightChip: 'Founder, Markmix Digital',
+    ctaPrimary: { label: 'Get in touch', href: '/contact' },
+    ctaSecondary: { label: 'See my work', href: '/projects' },
+    portraitName: 'Bismark Agyapong',
+    portraitCaption: '@onebismark · KNUST',
+    portraitAlt: 'Portrait of Bismark Agyapong (Lord Bismark)',
+    facts: [
+      { label: 'Based in', value: 'Kumasi, Ghana' },
+      { label: 'Studying', value: 'BSc IT, KNUST' },
+      { label: 'Studio', value: 'Markmix Digital · since 2023' },
+      { label: 'Values', value: 'Clarity · Autonomy · Deliberate craft' },
+    ],
+    doing: {
+      ...head('01 — What I do', 'Practical builds,', 'made with care.', 'Services →', '/services'),
+      items: [
+        { title: 'Web development', text: 'Responsive sites and interfaces with HTML, CSS and JavaScript, delivered fast and static-first.' },
+        { title: 'Browser utilities', text: 'Client-side tools such as generators, calculators and converters that run entirely on your device.' },
+        { title: 'Photography & design', text: 'Portraits, monochrome work, flyers and photo edits with clear visual hierarchy.' },
+        { title: 'Systems & security', text: 'Linux workflows, open-source software, backend systems and a growing focus on cybersecurity.' },
+      ],
+    },
+    now: {
+      ...head('02 — Now · updated December 2026', "What I'm focused on", 'right now.', 'Full /now page →', '/now'),
+      items: [
+        { title: 'University & code', text: 'Level 100 BSc Information Technology at KNUST, alongside responsive web development and browser utilities.' },
+        { title: 'Markmix Digital', text: 'Running the studio since 2023: clean web tools, visual designs and monochrome/portrait photography.' },
+        { title: 'Systems & craft', text: 'Refining Linux and desktop workflows, prompt engineering, and structured daily notes in a physical journal.' },
+      ],
+    },
+    work: {
+      ...head('03 — Selected work', "Things I've", 'shipped.', 'All projects →', '/projects'),
+      items: [
+        { title: 'Client-side web utilities suite', tag: 'Markmix Digital', text: 'ZIP Creator & Extractor, QR Code Generator, Age Calculator and File Converter, built for quick local use.', tech: ['HTML5', 'CSS3', 'JavaScript'], href: '/tools' },
+        { title: 'Responsive web & profile pages', tag: 'Web', text: 'Clean, responsive pages with theme toggling, accessible navigation and low-overhead static delivery.', tech: ['Astro', 'CSS', 'Vercel'], href: 'https://github.com/onebismark' },
+        { title: 'Monochrome, portrait & flyer work', tag: 'Visuals', text: 'Portrait edits, monochrome film-grain silhouettes, flyers and print-ready layouts.', tech: ['Photoshop', 'Portraits', 'Print'], href: '/contact' },
+      ],
+    },
+    toolsSection: head('04 — Free tools', 'Utilities that run', 'in your browser.', 'All tools →', '/tools'),
+    uses: {
+      ...head('05 — Setup', 'What I', 'use.', 'Full setup →', '/uses'),
+      items: [
+        { label: 'Laptops', value: 'ThinkPad T480 & Lenovo Chromebook' },
+        { label: 'Phones', value: 'Galaxy A56 & iPhone X' },
+        { label: 'OS', value: 'endeavourOS, ChromeOS & Windows 11' },
+        { label: 'Stack', value: 'HTML, CSS, JavaScript & Python' },
+        { label: 'Design', value: 'Photoshop & PixelLab' },
+        { label: 'Security', value: 'KeePass & Strongbox' },
+      ],
+    },
+    cta: {
+      kicker: "Let's work together",
+      title: 'Need a site, a tool, or a',
+      titleAccent: 'visual?',
+      text: "Tell me what you need and your timeline. I'll reply with a straightforward plan and estimate.",
+      primary: { label: 'Start a project', href: '/contact-company' },
+      secondary: { label: 'Just say hello', href: '/contact' },
+    },
+    showSections: { facts: true, doing: true, now: true, work: true, tools: true, uses: true, cta: true },
+  },
+
+  tools: {
+    title: 'Web',
+    titleAccent: 'tools',
+    intro: 'Practical utilities from Markmix Digital. Everything runs in your browser, so your files never leave your device.',
+    metaDescription: 'Free, private browser utilities from Markmix Digital: QR code generator, ZIP creator, ZIP extractor and age calculator. Nothing is uploaded.',
+    items: [
+      { name: 'QR Code Generator', href: '/tools/qr-code-generator', text: 'Clean QR codes for links, text, Wi-Fi and contacts.' },
+      { name: 'ZIP Creator', href: '/tools/zip-creator', text: 'Bundle files into a ZIP right in your browser.' },
+      { name: 'ZIP Extractor', href: '/tools/zip-extractor', text: "Open ZIP archives and download what's inside." },
+      { name: 'Age Calculator', href: '/tools/age-calculator', text: "Your exact age, and the time you've spent on earth." },
+    ],
+  },
+
+  blog: {
+    kicker: 'Blog',
+    title: 'Notes on the',
+    titleAccent: 'craft.',
+    intro: "Web development, browser tools, design and photography: what I'm learning and building.",
+    guestCtaLabel: 'Write a guest post',
+    metaDescription: 'Notes on web development, browser tools, design, photography and the craft behind Markmix Digital.',
+  },
+
+  projects_page: {
+    tag: '💼 Markmix Digital (2023 - present)',
+    title: 'Selected',
+    titleAccent: 'Projects',
+    subtitle: 'Browser utilities, web builds, and visual/photography work.',
+    metaDescription: 'Selected projects by Bismark Agyapong and Markmix Digital: browser utilities, web builds, and visual/photography work.',
+  },
+};
+
+export type SettingsKey = keyof SiteContent;
+export const SETTINGS_KEYS = Object.keys(defaults) as SettingsKey[];

@@ -1,7 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
-import sitemap from '@astrojs/sitemap';
 import preact from '@astrojs/preact';
 
 // Pages that used to be served as /page.html — keep old links working.
@@ -17,10 +16,17 @@ export default defineConfig({
   compressHTML: false,
   build: { format: 'file' },
 
-  // Static HTML by default. Blog, projects and the API run on demand (cached with ISR).
+  // Content pages render on demand and are cached at Vercel's edge (ISR), so dashboard edits
+  // go live within a minute while visitors still get instant cached pages.
   output: 'static',
   adapter: vercel({
-    isr: { expiration: 60, exclude: [/^\/api\/.+/], exposeErrBody: true },
+    isr: {
+      expiration: 60,
+      exclude: [/^\/api\/.+/],
+      exposeErrBody: true,
+      // Lets the dashboard's "Publish now" refresh cached pages instantly (optional).
+      ...(process.env.ISR_BYPASS_TOKEN ? { bypassToken: process.env.ISR_BYPASS_TOKEN } : {}),
+    },
   }),
 
   // Instant navigation: prefetch every link as it scrolls into view, and in
@@ -38,9 +44,5 @@ export default defineConfig({
 
   integrations: [
     preact(), // only used by the dashboards
-    sitemap({
-      filter: (page) =>
-        !/(cms-dashboard|guest-admin|template|sample-post-2|404|\/api\/)/.test(page),
-    }),
   ],
 });

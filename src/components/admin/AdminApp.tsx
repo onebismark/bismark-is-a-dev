@@ -8,18 +8,29 @@ import { Projects } from './Projects';
 import { Guest } from './Guest';
 import { Messages } from './Messages';
 import { Account } from './Account';
+import { Pages } from './Pages';
+import { Media } from './Media';
+import { SettingsEditor } from './SettingsEditor';
+import { siteSchema, homeSchema, toolsSchema, blogSchema, projectsPageSchema, themeSchema } from './schemas';
+import { publish } from './publish';
 import './admin.css';
 
-export type Section = 'overview' | 'posts' | 'projects' | 'guest' | 'messages' | 'account';
+export type Section = 'overview' | 'home' | 'pages' | 'posts' | 'projects' | 'tools' | 'site' | 'theme' | 'media' | 'guest' | 'messages' | 'account';
 export interface Nav { go: (s: Section, opts?: { editPostId?: string }) => void; refreshCounts: () => void }
 
-const SECTIONS: { id: Section; label: string }[] = [
+const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'overview', label: 'Overview' },
-  { id: 'posts', label: 'Blog posts' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'guest', label: 'Guest posts' },
-  { id: 'messages', label: 'Messages' },
-  { id: 'account', label: 'Account' },
+  { id: 'home', label: 'Homepage', group: 'Content' },
+  { id: 'pages', label: 'Pages', group: 'Content' },
+  { id: 'posts', label: 'Blog', group: 'Content' },
+  { id: 'projects', label: 'Projects', group: 'Content' },
+  { id: 'tools', label: 'Tools', group: 'Content' },
+  { id: 'site', label: 'Site & navigation', group: 'Site' },
+  { id: 'theme', label: 'Colours', group: 'Site' },
+  { id: 'media', label: 'Media library', group: 'Site' },
+  { id: 'guest', label: 'Guest posts', group: 'Inbox' },
+  { id: 'messages', label: 'Messages', group: 'Inbox' },
+  { id: 'account', label: 'Account', group: 'You' },
 ];
 
 export default function AdminApp({ initial = 'overview' }: { initial?: Section }) {
@@ -91,8 +102,9 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
         <a class="adm-brand" href="/"><span class="brand-mark" aria-hidden="true">⬡</span> Markmix <em>CMS</em></a>
         <nav>
           <ul>
-            {SECTIONS.map((s) => (
+            {SECTIONS.map((s, i) => (
               <li key={s.id}>
+                {s.group && s.group !== SECTIONS[i - 1]?.group && <span class="adm-nav-group">{s.group}</span>}
                 <button class={section === s.id ? 'active' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => nav.go(s.id)}>
                   {s.label}
                   {badge(s.id) > 0 && <span class="adm-badge" aria-label={`${badge(s.id)} new`}>{badge(s.id)}</span>}
@@ -111,18 +123,50 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
         <header class="adm-top">
           <button class="adm-menu" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button>
           <h1>{SECTIONS.find((s) => s.id === section)?.label}</h1>
+          <PublishButton />
           <button class="icon-btn" data-theme-toggle aria-label="Toggle light/dark mode" onClick={toggleTheme}>◐</button>
         </header>
         <div class="adm-body">
           {section === 'overview' && <Overview nav={nav} />}
-          {section === 'posts' && <Posts nav={nav} editId={editPostId} />}
-          {section === 'projects' && <Projects />}
+          {section === 'home' && <SettingsEditor key="home" settingsKey="home" schema={homeSchema} viewHref="/" intro="Everything on the homepage. Open a section to edit it." />}
+          {section === 'pages' && <Pages />}
+          {section === 'posts' && <SubTabs tabs={[['Posts', <Posts nav={nav} editId={editPostId} />], ['Blog page text', <SettingsEditor key="blog" settingsKey="blog" schema={blogSchema} viewHref="/blog" intro="The heading and intro on /blog." />]]} />}
+          {section === 'projects' && <SubTabs tabs={[['Projects', <Projects />], ['Projects page text', <SettingsEditor key="pp" settingsKey="projects_page" schema={projectsPageSchema} viewHref="/projects" intro="The heading on /projects." />]]} />}
+          {section === 'tools' && <SettingsEditor key="tools" settingsKey="tools" schema={toolsSchema} viewHref="/tools" intro="The tools page heading and the list of tools." />}
+          {section === 'site' && <SettingsEditor key="site" settingsKey="site" schema={siteSchema} intro="Logo, profile picture, menu, footer, social links and SEO for every page." />}
+          {section === 'theme' && <SettingsEditor key="theme" settingsKey="theme" schema={themeSchema} viewHref="/" intro="Override the site colours. Leave a colour blank to keep the original. Keep text readable against the background." />}
+          {section === 'media' && <Media />}
           {section === 'guest' && <Guest nav={nav} />}
           {section === 'messages' && <Messages nav={nav} />}
           {section === 'account' && <Account email={session?.user.email ?? ''} />}
         </div>
       </div>
     </div>
+  );
+}
+
+function SubTabs({ tabs }: { tabs: [string, preact.JSX.Element][] }) {
+  const [i, setI] = useState(0);
+  return (
+    <>
+      <div class="adm-subtabs" role="tablist">
+        {tabs.map(([label], idx) => <button role="tab" aria-selected={i === idx} onClick={() => setI(idx)}>{label}</button>)}
+      </div>
+      {tabs[i][1]}
+    </>
+  );
+}
+
+function PublishButton() {
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [title, setTitle] = useState('Refresh every page on the live site now');
+  return (
+    <button class="adm-btn" disabled={state === 'busy'} title={title} onClick={async () => {
+      setState('busy');
+      const m = await publish();
+      setTitle(m); setState('done');
+      setTimeout(() => setState('idle'), 2500);
+    }}>{state === 'busy' ? 'Publishing…' : state === 'done' ? 'Published ✓' : 'Publish now'}</button>
   );
 }
 

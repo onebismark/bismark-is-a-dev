@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { getProjects, type Project } from '../lib/supabase';
+import { getContent } from '../lib/content';
 
 // Rendered on Vercel and cached (ISR): edits in the dashboard show up within a minute.
 export const prerender = false;
@@ -14,18 +15,18 @@ const fallback: Omit<Project, 'id' | 'published'>[] = [
     tech: ['Photoshop', 'Portraits', 'Print & Flyers'], description: 'Portrait edits, monochrome film-grain silhouettes, flyers, and print-ready layouts crafted for clear visual hierarchy.' },
 ];
 
-const fromDb = await getProjects();
+const [fromDb, { projects_page: pp }] = await Promise.all([getProjects(), getContent()]);
 const list = fromDb && fromDb.length ? fromDb : fallback;
 const groups = new Map<string, typeof list>();
 for (const p of list) groups.set(p.category || 'Projects', [...(groups.get(p.category || 'Projects') ?? []), p]);
 ---
 
-<Layout title="Projects — Markmix Digital" description="Selected web utilities, responsive builds, and visual/photography work by Markmix Digital (2023 - present).">
+<Layout title={`${pp.title} ${pp.titleAccent} — Markmix Digital`} description={pp.metaDescription}>
   <div class="container">
 <header class="page-header">
-<div class="page-tag"><span>💼</span> Markmix Digital (2023 - present)</div>
-<h1 class="page-title">Selected <span class="accent">Projects</span></h1>
-<p class="page-subtitle">Browser utilities, web builds, and visual/photography work.</p>
+<div class="page-tag">{pp.tag}</div>
+<h1 class="page-title">{pp.title} <span class="accent">{pp.titleAccent}</span></h1>
+<p class="page-subtitle">{pp.subtitle}</p>
 </header>
 <div class="projects-grid">
 {[...groups].map(([category, items]) => (

@@ -2,170 +2,179 @@
 import { Image } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
 import avatar from '../assets/profile-pic.webp';
-import { profile, socials, doing, now, projects, tools, uses } from '../data/profile';
+import { getContent } from '../lib/content';
+
+// Rendered on demand and cached at the edge; edits in the dashboard show within a minute.
+export const prerender = false;
+
+const { site, home, tools } = await getContent();
+const show = home.showSections;
+const ext = (href: string) => (/^https?:\/\//.test(href) ? 'noopener' : undefined);
+const customAvatar = site.avatarUrl && /^https?:\/\//.test(site.avatarUrl) ? site.avatarUrl : '';
 
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
-  name: profile.name,
-  alternateName: profile.alias,
+  name: home.portraitName,
+  alternateName: home.name,
   url: 'https://lordbismark.me/',
-  image: 'https://lordbismark.me/profile-pic.webp',
-  jobTitle: 'Web Developer & Photographer',
-  worksFor: { '@type': 'Organization', name: profile.studio, url: 'https://lordbismark.me/company' },
-  alumniOf: { '@type': 'CollegeOrUniversity', name: 'Kwame Nkrumah University of Science and Technology' },
-  address: { '@type': 'PostalAddress', addressLocality: 'Kumasi', addressCountry: 'GH' },
-  sameAs: socials.map((s) => s.href),
+  image: customAvatar || 'https://lordbismark.me/profile-pic.webp',
+  description: home.metaDescription,
+  sameAs: site.socials.map((s) => s.href).filter((h) => /^https?:/.test(h)),
 };
 const arrow = '→';
 ---
 
-<Layout
-  title="Lord Bismark — Web Developer & Photographer • Markmix Digital"
-  description="Bismark Agyapong (Lord Bismark): web developer, photographer and IT student at KNUST in Kumasi, Ghana, and founder of Markmix Digital."
-  ogType="profile"
-  jsonLd={jsonLd}
->
+<Layout title={home.metaTitle} description={home.metaDescription} ogType="profile" jsonLd={jsonLd}>
   <!-- ── Hero ── -->
   <section class="hero wrap" aria-labelledby="hero-title">
     <div class="hero-copy">
-      <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Open to collaborations · {profile.location}</p>
+      {home.eyebrow && <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> {home.eyebrow}</p>}
       <h1 id="hero-title">
-        Hi, I'm <span class="accent">{profile.alias}</span>.
-        <span class="hero-sub">I build fast web tools and <em>clean visual work.</em></span>
+        {home.greeting} <span class="accent">{home.name}</span>.
+        <span class="hero-sub">{home.headline} <em>{home.headlineAccent}</em></span>
       </h1>
-      <p class="lead">{profile.intro}</p>
+      {home.intro && <p class="lead">{home.intro}</p>}
       <ul class="role-chips" aria-label="Roles">
-        {profile.roles.map((r) => <li>{r}</li>)}
-        <li>Founder, {profile.studio}</li>
+        {home.roles.filter(Boolean).map((r) => <li>{r}</li>)}
+        {home.highlightChip && <li>{home.highlightChip}</li>}
       </ul>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="/contact">Get in touch</a>
-        <a class="btn btn-ghost" href="/projects">See my work</a>
+        {home.ctaPrimary.label && <a class="btn btn-primary" href={home.ctaPrimary.href} rel={ext(home.ctaPrimary.href)}>{home.ctaPrimary.label}</a>}
+        {home.ctaSecondary.label && <a class="btn btn-ghost" href={home.ctaSecondary.href} rel={ext(home.ctaSecondary.href)}>{home.ctaSecondary.label}</a>}
       </div>
     </div>
     <figure class="hero-portrait">
       <div class="portrait-ring">
-        <Image src={avatar} alt="Portrait of Bismark Agyapong (Lord Bismark)" widths={[220, 340, 540]} sizes="(max-width: 820px) 220px, 340px" loading="eager" fetchpriority="high" class="portrait" />
+        {customAvatar
+          ? <img src={customAvatar} alt={home.portraitAlt} width="340" height="340" loading="eager" fetchpriority="high" decoding="async" class="portrait" />
+          : <Image src={avatar} alt={home.portraitAlt} widths={[220, 340, 540]} sizes="(max-width: 820px) 220px, 340px" loading="eager" fetchpriority="high" class="portrait" />}
       </div>
       <figcaption>
-        <strong>{profile.name}</strong>
-        <span>{profile.handle} · {profile.school}</span>
+        <strong>{home.portraitName}</strong>
+        <span>{home.portraitCaption}</span>
       </figcaption>
     </figure>
   </section>
 
-  <!-- ── Quick facts ── -->
-  <section class="facts wrap" aria-label="Quick facts">
-    <dl>
-      <div><dt>Based in</dt><dd>{profile.location}</dd></div>
-      <div><dt>Studying</dt><dd>BSc IT, {profile.school}</dd></div>
-      <div><dt>Studio</dt><dd>{profile.studio} · since {profile.studioSince}</dd></div>
-      <div><dt>Values</dt><dd>{profile.values.join(' · ')}</dd></div>
-    </dl>
-  </section>
-
-  <!-- ── What I do ── -->
-  <section class="section wrap" aria-labelledby="do-title">
-    <header class="section-head">
-      <p class="kicker">01 — What I do</p>
-      <h2 id="do-title">Practical builds, <em>made with care.</em></h2>
-      <a class="more" href="/services">Services {arrow}</a>
-    </header>
-    <div class="grid grid-4">
-      {doing.map((d, i) => (
-        <article class="card">
-          <span class="num" aria-hidden="true">0{i + 1}</span>
-          <h3>{d.title}</h3>
-          <p>{d.text}</p>
-        </article>
-      ))}
-    </div>
-  </section>
-
-  <!-- ── Now ── -->
-  <section class="section wrap" aria-labelledby="now-title">
-    <header class="section-head">
-      <p class="kicker">02 — Now · updated {now.updated}</p>
-      <h2 id="now-title">What I'm focused on <em>right now.</em></h2>
-      <a class="more" href="/now">Full /now page {arrow}</a>
-    </header>
-    <div class="grid grid-3">
-      {now.items.map((n) => (
-        <article class="card card-line">
-          <h3>{n.title}</h3>
-          <p>{n.text}</p>
-        </article>
-      ))}
-    </div>
-  </section>
-
-  <!-- ── Work ── -->
-  <section class="section wrap" aria-labelledby="work-title">
-    <header class="section-head">
-      <p class="kicker">03 — Selected work</p>
-      <h2 id="work-title">Things I've <em>shipped.</em></h2>
-      <a class="more" href="/projects">All projects {arrow}</a>
-    </header>
-    <div class="grid grid-3">
-      {projects.map((p) => (
-        <a class="card card-link" href={p.href}>
-          <span class="tag">{p.tag}</span>
-          <h3>{p.title}</h3>
-          <p>{p.text}</p>
-          <ul class="tech">{p.tech.map((t) => <li>{t}</li>)}</ul>
-          <span class="go" aria-hidden="true">{arrow}</span>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <!-- ── Tools + Uses ── -->
-  <section class="section wrap split" aria-label="Tools and setup">
-    <div>
-      <header class="section-head">
-        <p class="kicker">04 — Free tools</p>
-        <h2>Utilities that run <em>in your browser.</em></h2>
-      </header>
-      <ul class="tool-list">
-        {tools.map((t) => (
-          <li>
-            <a href={t.href}>
-              <span><strong>{t.name}</strong><small>{t.text}</small></span>
-              <span aria-hidden="true">{arrow}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <a class="more" href="/tools">All tools {arrow}</a>
-    </div>
-    <div>
-      <header class="section-head">
-        <p class="kicker">05 — Setup</p>
-        <h2>What I <em>use.</em></h2>
-      </header>
-      <dl class="uses">
-        {uses.map((u) => <div><dt>{u.label}</dt><dd>{u.value}</dd></div>)}
+  {show.facts && home.facts.length > 0 && (
+    <section class="facts wrap" aria-label="Quick facts">
+      <dl style={`--cols:${Math.min(home.facts.length, 4)}`}>
+        {home.facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
       </dl>
-      <a class="more" href="/uses">Full setup {arrow}</a>
-    </div>
-  </section>
+    </section>
+  )}
 
-  <!-- ── Contact ── -->
-  <section class="cta wrap" aria-labelledby="cta-title">
-    <div class="cta-box">
-      <p class="kicker">Let's work together</p>
-      <h2 id="cta-title">Need a site, a tool, or a <em>visual?</em></h2>
-      <p>Tell me what you need and your timeline. I'll reply with a straightforward plan and estimate.</p>
-      <div class="hero-cta">
-        <a class="btn btn-primary" href="/contact-company">Start a project</a>
-        <a class="btn btn-ghost" href="/contact">Just say hello</a>
+  {show.doing && (
+    <section class="section wrap" aria-labelledby="do-title">
+      <header class="section-head">
+        <p class="kicker">{home.doing.kicker}</p>
+        <h2 id="do-title">{home.doing.title} <em>{home.doing.titleAccent}</em></h2>
+        {home.doing.linkLabel && <a class="more" href={home.doing.linkHref}>{home.doing.linkLabel}</a>}
+      </header>
+      <div class="grid grid-4">
+        {home.doing.items.map((d, i) => (
+          <article class="card">
+            <span class="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <h3>{d.title}</h3>
+            <p>{d.text}</p>
+          </article>
+        ))}
       </div>
-      <ul class="socials" aria-label="Elsewhere">
-        {socials.map((s) => <li><a href={s.href} rel="noopener me">{s.label} <span>{s.handle}</span></a></li>)}
-      </ul>
-    </div>
-  </section>
+    </section>
+  )}
+
+  {show.now && (
+    <section class="section wrap" aria-labelledby="now-title">
+      <header class="section-head">
+        <p class="kicker">{home.now.kicker}</p>
+        <h2 id="now-title">{home.now.title} <em>{home.now.titleAccent}</em></h2>
+        {home.now.linkLabel && <a class="more" href={home.now.linkHref}>{home.now.linkLabel}</a>}
+      </header>
+      <div class="grid grid-3">
+        {home.now.items.map((n) => (
+          <article class="card card-line">
+            <h3>{n.title}</h3>
+            <p>{n.text}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {show.work && (
+    <section class="section wrap" aria-labelledby="work-title">
+      <header class="section-head">
+        <p class="kicker">{home.work.kicker}</p>
+        <h2 id="work-title">{home.work.title} <em>{home.work.titleAccent}</em></h2>
+        {home.work.linkLabel && <a class="more" href={home.work.linkHref}>{home.work.linkLabel}</a>}
+      </header>
+      <div class="grid grid-3">
+        {home.work.items.map((p) => (
+          <a class="card card-link" href={p.href || '#'} rel={ext(p.href)}>
+            {p.tag && <span class="tag">{p.tag}</span>}
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+            <ul class="tech">{(p.tech ?? []).map((t) => <li>{t}</li>)}</ul>
+            <span class="go" aria-hidden="true">{arrow}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {(show.tools || show.uses) && (
+    <section class="section wrap split" aria-label="Tools and setup">
+      {show.tools && (
+        <div>
+          <header class="section-head">
+            <p class="kicker">{home.toolsSection.kicker}</p>
+            <h2>{home.toolsSection.title} <em>{home.toolsSection.titleAccent}</em></h2>
+          </header>
+          <ul class="tool-list">
+            {tools.items.map((t) => (
+              <li>
+                <a href={t.href} rel={ext(t.href)}>
+                  <span><strong>{t.name}</strong><small>{t.text}</small></span>
+                  <span aria-hidden="true">{arrow}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {home.toolsSection.linkLabel && <a class="more" href={home.toolsSection.linkHref}>{home.toolsSection.linkLabel}</a>}
+        </div>
+      )}
+      {show.uses && (
+        <div>
+          <header class="section-head">
+            <p class="kicker">{home.uses.kicker}</p>
+            <h2>{home.uses.title} <em>{home.uses.titleAccent}</em></h2>
+          </header>
+          <dl class="uses">
+            {home.uses.items.map((u) => <div><dt>{u.label}</dt><dd>{u.value}</dd></div>)}
+          </dl>
+          {home.uses.linkLabel && <a class="more" href={home.uses.linkHref}>{home.uses.linkLabel}</a>}
+        </div>
+      )}
+    </section>
+  )}
+
+  {show.cta && (
+    <section class="cta wrap" aria-labelledby="cta-title">
+      <div class="cta-box">
+        <p class="kicker">{home.cta.kicker}</p>
+        <h2 id="cta-title">{home.cta.title} <em>{home.cta.titleAccent}</em></h2>
+        {home.cta.text && <p>{home.cta.text}</p>}
+        <div class="hero-cta">
+          {home.cta.primary.label && <a class="btn btn-primary" href={home.cta.primary.href} rel={ext(home.cta.primary.href)}>{home.cta.primary.label}</a>}
+          {home.cta.secondary.label && <a class="btn btn-ghost" href={home.cta.secondary.href} rel={ext(home.cta.secondary.href)}>{home.cta.secondary.label}</a>}
+        </div>
+        <ul class="socials" aria-label="Elsewhere">
+          {site.socials.map((s) => <li><a href={s.href} rel="noopener me">{s.label} <span>{s.handle}</span></a></li>)}
+        </ul>
+      </div>
+    </section>
+  )}
 </Layout>
 
 <style>
@@ -208,7 +217,7 @@ const arrow = '→';
   figcaption span { font-family: var(--font-mono); font-size: .75rem; color: var(--muted2); }
 
   .facts dl {
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr);
     border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden;
   }
   .facts dl > div { padding: 1.1rem 1.25rem; border-right: 1px solid var(--border); }

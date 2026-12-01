@@ -1,18 +1,21 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { tools } from '../../data/profile';
+import { getContent } from '../../lib/content';
+
+export const prerender = false;
+const { tools } = await getContent();
 import '../../styles/tools.css';
 ---
 
-<Layout title="Web Tools — Markmix Digital" description="Free, private browser utilities from Markmix Digital: QR code generator, ZIP creator, ZIP extractor and age calculator. Nothing is uploaded.">
+<Layout title={`${tools.title} ${tools.titleAccent} — Markmix Digital`} description={tools.metaDescription}>
   <div class="tool">
     <header class="tool-head">
       <a class="tool-crumb" href="/">← Home</a>
-      <h1>Web <em>tools</em></h1>
-      <p>Practical utilities from Markmix Digital. Everything runs in your browser, so your files never leave your device.</p>
+      <h1>{tools.title} <em>{tools.titleAccent}</em></h1>
+      {tools.intro && <p>{tools.intro}</p>}
     </header>
     <ul class="tools-grid">
-      {tools.map((t) => (
+      {tools.items.map((t) => (
         <li>
           <a href={t.href}>
             <h2>{t.name}</h2>

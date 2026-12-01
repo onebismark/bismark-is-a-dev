@@ -1,0 +1,131 @@
+import type { Field } from './fields';
+
+const link: Field[] = [
+  { k: 'label', label: 'Text', type: 'text' },
+  { k: 'href', label: 'Link (URL or /page)', type: 'url' },
+];
+const cta = (k: string, label: string): Field => ({ k, label, type: 'group', fields: link });
+const sectionHead: Field[] = [
+  { k: 'kicker', label: 'Small label above', type: 'text' },
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'titleAccent', label: 'Heading (gold italic part)', type: 'text' },
+  { k: 'linkLabel', label: 'Link text', type: 'text', help: 'Leave blank to hide the link.' },
+  { k: 'linkHref', label: 'Link URL', type: 'url' },
+];
+
+export const siteSchema: Field[] = [
+  { k: 'brandFirst', label: 'Logo text (first word)', type: 'text' },
+  { k: 'brandSecond', label: 'Logo text (gold word)', type: 'text' },
+  { k: 'avatarUrl', label: 'Profile picture', type: 'image', help: 'Used on the homepage and for social previews. Upload in Media, or paste an image URL.' },
+  { k: 'defaultTitle', label: 'Site name (browser tab / social shares)', type: 'text' },
+  { k: 'description', label: 'Default description (search results)', type: 'textarea', rows: 2 },
+  { k: 'author', label: 'Author name', type: 'text' },
+  { k: 'twitterHandle', label: 'X / Twitter handle', type: 'text', placeholder: '@onebismark_' },
+  { k: 'nav', label: 'Top navigation', type: 'list', itemLabel: 'link', fields: link, help: 'The links in the menu at the top of every page.' },
+  { k: 'socials', label: 'Social profiles', type: 'list', itemLabel: 'profile', fields: [
+    { k: 'label', label: 'Name', type: 'text' },
+    { k: 'href', label: 'URL', type: 'url' },
+    { k: 'handle', label: 'Handle shown', type: 'text' },
+  ] },
+  { k: 'footerBrandFirst', label: 'Footer logo (first word)', type: 'text' },
+  { k: 'footerBrandSecond', label: 'Footer logo (gold word)', type: 'text' },
+  { k: 'footerBlurb', label: 'Footer description', type: 'textarea', rows: 2 },
+  { k: 'footerColumns', label: 'Footer link columns', type: 'list', itemLabel: 'column', titleKey: 'title', fields: [
+    { k: 'title', label: 'Column heading', type: 'text' },
+    { k: 'links', label: 'Links', type: 'list', itemLabel: 'link', fields: link },
+  ] },
+  { k: 'copyrightStartYear', label: 'Copyright start year', type: 'text' },
+  { k: 'copyright', label: 'Copyright text', type: 'text' },
+];
+
+export const homeSchema: Field[] = [
+  { k: 'eyebrow', label: 'Status badge', type: 'text', help: 'Small pill above your name. Blank hides it.' },
+  { k: 'greeting', label: 'Greeting', type: 'text' },
+  { k: 'name', label: 'Name (gold)', type: 'text' },
+  { k: 'headline', label: 'Tagline', type: 'text' },
+  { k: 'headlineAccent', label: 'Tagline (gold italic end)', type: 'text' },
+  { k: 'intro', label: 'Intro paragraph', type: 'textarea', rows: 4 },
+  { k: 'roles', label: 'Role chips', type: 'strings' },
+  { k: 'highlightChip', label: 'Highlighted chip', type: 'text' },
+  cta('ctaPrimary', 'Main button'),
+  cta('ctaSecondary', 'Second button'),
+  { k: 'portraitName', label: 'Name under photo', type: 'text' },
+  { k: 'portraitCaption', label: 'Caption under photo', type: 'text' },
+  { k: 'portraitAlt', label: 'Photo description (for screen readers)', type: 'text' },
+  { k: 'showSections', label: 'Show / hide sections', type: 'group', fields: [
+    { k: 'facts', label: 'Quick facts', type: 'bool' },
+    { k: 'doing', label: 'What I do', type: 'bool' },
+    { k: 'now', label: 'Now', type: 'bool' },
+    { k: 'work', label: 'Selected work', type: 'bool' },
+    { k: 'tools', label: 'Free tools', type: 'bool' },
+    { k: 'uses', label: 'Setup / uses', type: 'bool' },
+    { k: 'cta', label: 'Contact box', type: 'bool' },
+  ] },
+  { k: 'facts', label: 'Quick facts', type: 'list', itemLabel: 'fact', fields: [
+    { k: 'label', label: 'Label', type: 'text' }, { k: 'value', label: 'Value', type: 'text' },
+  ] },
+  { k: 'doing', label: 'Section: What I do', type: 'group', fields: [...sectionHead, { k: 'items', label: 'Cards', type: 'list', itemLabel: 'card', fields: [
+    { k: 'title', label: 'Title', type: 'text' }, { k: 'text', label: 'Text', type: 'textarea' },
+  ] }] },
+  { k: 'now', label: 'Section: Now', type: 'group', fields: [...sectionHead, { k: 'items', label: 'Cards', type: 'list', itemLabel: 'card', fields: [
+    { k: 'title', label: 'Title', type: 'text' }, { k: 'text', label: 'Text', type: 'textarea' },
+  ] }] },
+  { k: 'work', label: 'Section: Selected work', type: 'group', fields: [...sectionHead, { k: 'items', label: 'Projects', type: 'list', itemLabel: 'project', fields: [
+    { k: 'title', label: 'Title', type: 'text' }, { k: 'tag', label: 'Tag', type: 'text' },
+    { k: 'text', label: 'Description', type: 'textarea' }, { k: 'tech', label: 'Tech / tags', type: 'strings' },
+    { k: 'href', label: 'Link', type: 'url' },
+  ] }] },
+  { k: 'toolsSection', label: 'Section: Free tools (heading)', type: 'group', help: 'The tools listed come from the Tools section of the dashboard.', fields: sectionHead },
+  { k: 'uses', label: 'Section: Setup', type: 'group', fields: [...sectionHead, { k: 'items', label: 'Rows', type: 'list', itemLabel: 'row', fields: [
+    { k: 'label', label: 'Label', type: 'text' }, { k: 'value', label: 'Value', type: 'text' },
+  ] }] },
+  { k: 'cta', label: 'Section: Contact box', type: 'group', fields: [
+    { k: 'kicker', label: 'Small label', type: 'text' },
+    { k: 'title', label: 'Heading', type: 'text' },
+    { k: 'titleAccent', label: 'Heading (gold italic end)', type: 'text' },
+    { k: 'text', label: 'Text', type: 'textarea' },
+    cta('primary', 'Main button'),
+    cta('secondary', 'Second button'),
+  ] },
+  { k: 'metaTitle', label: 'Browser tab title', type: 'text' },
+  { k: 'metaDescription', label: 'Search result description', type: 'textarea', rows: 2 },
+];
+
+export const toolsSchema: Field[] = [
+  { k: 'title', label: 'Page heading', type: 'text' },
+  { k: 'titleAccent', label: 'Heading (gold italic part)', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea' },
+  { k: 'items', label: 'Tools listed (on /tools and the homepage)', type: 'list', itemLabel: 'tool', titleKey: 'name', fields: [
+    { k: 'name', label: 'Name', type: 'text' }, { k: 'href', label: 'Link', type: 'url' }, { k: 'text', label: 'Short description', type: 'textarea', rows: 2 },
+  ] },
+  { k: 'metaDescription', label: 'Search result description', type: 'textarea', rows: 2 },
+];
+
+export const blogSchema: Field[] = [
+  { k: 'kicker', label: 'Small label', type: 'text' },
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'titleAccent', label: 'Heading (gold italic end)', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea' },
+  { k: 'guestCtaLabel', label: 'Guest-post button text', type: 'text', help: 'Blank hides the button.' },
+  { k: 'metaDescription', label: 'Search result description', type: 'textarea', rows: 2 },
+];
+
+export const projectsPageSchema: Field[] = [
+  { k: 'tag', label: 'Small label', type: 'text' },
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'titleAccent', label: 'Heading (gold part)', type: 'text' },
+  { k: 'subtitle', label: 'Subtitle', type: 'textarea', rows: 2 },
+  { k: 'metaDescription', label: 'Search result description', type: 'textarea', rows: 2 },
+];
+
+const colors: Field[] = [
+  { k: 'bg', label: 'Background', type: 'color' },
+  { k: 'surface', label: 'Cards / panels', type: 'color' },
+  { k: 'text', label: 'Text', type: 'color' },
+  { k: 'muted', label: 'Secondary text', type: 'color' },
+  { k: 'accent', label: 'Accent (gold)', type: 'color' },
+];
+export const themeSchema: Field[] = [
+  { k: 'dark', label: 'Dark mode (default)', type: 'group', open: true, fields: colors, help: 'Built-in: background #09090e, cards #0f0f17, text #edeae2, secondary #9d99ab, accent #cfaa5a.' },
+  { k: 'light', label: 'Light mode', type: 'group', open: true, fields: colors, help: 'Built-in: background #f5f3ee, cards #ffffff, text #1c1a16, secondary #5c5348, accent #7a5414.' },
+];

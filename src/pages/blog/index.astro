@@ -1,12 +1,13 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getPublishedPosts, supabaseConfigured } from '../../lib/supabase';
+import { getContent } from '../../lib/content';
 import { formatDate, readingTime } from '../../lib/text';
 
 // Rendered on Vercel and cached (ISR), so new posts from the dashboard appear within a minute.
 export const prerender = false;
 
-const posts = await getPublishedPosts();
+const [posts, { blog }] = await Promise.all([getPublishedPosts(), getContent()]);
 
 // Posts that live as hand-made pages in this repo.
 const staticPosts = [
@@ -33,13 +34,13 @@ const items = [
 ];
 ---
 
-<Layout title="Blog — Lord Bismark • Markmix Digital" description="Notes on web development, browser tools, design, photography and the craft behind Markmix Digital.">
+<Layout title={`${blog.kicker} — ${blog.title} ${blog.titleAccent}`.replace(/\s+/g, ' ')} description={blog.metaDescription}>
   <div class="blog wrap">
     <header class="blog-head">
-      <p class="kicker">Blog</p>
-      <h1>Notes on the <em>craft.</em></h1>
-      <p>Web development, browser tools, design and photography: what I'm learning and building.</p>
-      <a class="btn btn-ghost" href="/guest">Write a guest post</a>
+      <p class="kicker">{blog.kicker}</p>
+      <h1>{blog.title} <em>{blog.titleAccent}</em></h1>
+      {blog.intro && <p>{blog.intro}</p>}
+      {blog.guestCtaLabel && <a class="btn btn-ghost" href="/guest">{blog.guestCtaLabel}</a>}
     </header>
 
     <ul class="posts">

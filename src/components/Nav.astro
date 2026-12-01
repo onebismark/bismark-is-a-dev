@@ -1,26 +1,22 @@
 ---
-const links = [
-  { href: '/about', label: 'About' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/services', label: 'Services' },
-  { href: '/tools', label: 'Tools' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/now', label: 'Now' },
-  { href: '/contact', label: 'Contact' },
-];
+import type { SiteSettings } from '../content/defaults';
+interface Props { site: SiteSettings }
+const { site } = Astro.props;
+const links = site.nav.filter((l) => l.label && l.href);
 const current = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
-const isCurrent = (href: string) => current === href || current.startsWith(href + '/');
+const isCurrent = (href: string) => href !== '/' && (current === href || current.startsWith(href + '/'));
+const external = (href: string) => /^https?:\/\//.test(href);
 ---
 
 <header class="site-nav" data-open="false">
   <nav class="wrap" aria-label="Main">
-    <a class="brand" href="/" aria-label="Lord Bismark — home">
+    <a class="brand" href="/" aria-label={`${site.brandFirst} ${site.brandSecond} — home`}>
       <span class="brand-mark" aria-hidden="true">⬡</span>
-      <span>Lord <em>Bismark</em></span>
+      <span>{site.brandFirst} <em>{site.brandSecond}</em></span>
     </a>
     <ul class="nav-links" id="nav-links">
       {links.map((l) => (
-        <li><a href={l.href} aria-current={isCurrent(l.href) ? 'page' : undefined}>{l.label}</a></li>
+        <li><a href={l.href} aria-current={isCurrent(l.href) ? 'page' : undefined} rel={external(l.href) ? 'noopener' : undefined}>{l.label}</a></li>
       ))}
     </ul>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle light/dark mode">
