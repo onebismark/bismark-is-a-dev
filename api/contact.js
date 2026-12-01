@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   const name = String(body.name || "").trim();
   const email = String(body.email || "").trim();
   const company = String(body.company || "").trim();
-  const rawSubject = String(body.subject || "other").trim();
+  const rawSubject = String(body.subject || "").trim();
   const message = String(body.message || "").trim();
 
   if (!name || !email || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -33,18 +33,22 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Please select a service type." });
   }
 
-  const topicLabel = TOPIC_LABELS[rawSubject] || rawSubject;
+  const hasTopic = Boolean(rawSubject);
+  const topicLabel = hasTopic ? (TOPIC_LABELS[rawSubject] || rawSubject) : "";
+
   const mailSubject =
     source === "contact-company"
       ? `[Studio Brief] ${name} — ${topicLabel}`
-      : `[${topicLabel}] ${name}`;
+      : hasTopic
+        ? `[${topicLabel}] ${name}`
+        : `New Message from ${name}`;
 
   const text = [
     `Page: https://lordbismark.me/${source}`,
     `Name / Org: ${name}`,
     `Email: ${email}`,
     ...(company && company !== name ? [`Organization: ${company}`] : []),
-    `Topic / Service: ${topicLabel}`,
+    ...(hasTopic ? [`Topic / Service: ${topicLabel}`] : []),
     "",
     message
   ].join("\n");
