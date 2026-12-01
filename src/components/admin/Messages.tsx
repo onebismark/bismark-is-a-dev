@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate } from './db';
 import type { Nav } from './AdminApp';
+import { ReplyBox } from './extras';
 
-interface Msg { id: string; source: string; name: string; email: string; company: string | null; subject: string | null; message: string; is_read: boolean; created_at: string }
+interface Msg { id: string; source: string; name: string; email: string; company: string | null; subject: string | null; message: string; is_read: boolean; created_at: string; replied_at?: string | null }
 
 export function Messages({ nav }: { nav: Nav }) {
   const [list, setList] = useState<Msg[] | null>(null);
@@ -61,8 +62,10 @@ export function Messages({ nav }: { nav: Nav }) {
               {openId === m.id && (
                 <div class="adm-msg-body">
                   <p class="adm-pre">{m.message}</p>
+                  <ReplyBox kind="message" id={m.id} to={m.email} defaultSubject={`Re: ${m.subject || 'your message'}`} repliedAt={m.replied_at}
+                    onSent={() => setList((l) => l?.map((x) => (x.id === m.id ? { ...x, replied_at: new Date().toISOString() } : x)) ?? l)} />
                   <div class="adm-actions">
-                    <a class="adm-btn primary" href={`mailto:${m.email}?subject=${encodeURIComponent('Re: ' + (m.subject || 'your message'))}`}>Reply to {m.email}</a>
+                    <a class="adm-btn" href={`mailto:${m.email}?subject=${encodeURIComponent('Re: ' + (m.subject || 'your message'))}`}>Open in my email app</a>
                     <button class="adm-btn" onClick={() => markUnread(m)}>Mark unread</button>
                     <button class="adm-btn danger" onClick={() => remove(m)}>Delete</button>
                   </div>

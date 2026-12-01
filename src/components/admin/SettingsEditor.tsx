@@ -5,6 +5,7 @@ import { defaults, type SettingsKey } from '../../content/defaults';
 import { merge } from '../../lib/content-merge';
 import { publish } from './publish';
 import { pickMedia } from './Media';
+import { showHistory, openPreview } from './extras';
 
 /** Edits one settings section (merged over the built-in defaults) and saves it to the database. */
 export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { settingsKey: SettingsKey; schema: Field[]; intro?: string; viewHref?: string }) {
@@ -57,6 +58,13 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
         <p class="adm-muted adm-small">{intro} {customised ? '' : <em>(showing built-in content)</em>}</p>
         <div class="adm-actions">
           {viewHref && <a class="adm-btn" href={viewHref} target="_blank" rel="noopener">View ↗</a>}
+          {['home', 'site', 'theme'].includes(settingsKey) && (
+            <button class="adm-btn" title="See your unsaved changes on the homepage" onClick={() => openPreview(`settings:${settingsKey}`, value, '')}>Preview</button>
+          )}
+          <button class="adm-btn" onClick={() => showHistory('settings', settingsKey, intro?.split('.')[0] || settingsKey, (d) => {
+            setValue(merge(defaults[settingsKey], d.value ?? {}) as Record<string, any>);
+            setMsg({ kind: 'ok', text: 'Older version loaded. Review it, then click Save & publish to make it live.' });
+          })}>History</button>
           {customised && <button class="adm-btn" disabled={busy} onClick={reset}>Reset to original</button>}
           <button class="adm-btn primary" disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : dirty ? 'Save & publish' : 'Saved'}</button>
         </div>

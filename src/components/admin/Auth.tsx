@@ -66,3 +66,35 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
     </div>
   );
 }
+
+/** Second login step when two-factor is on: the 6-digit code from the authenticator app. */
+export function MfaChallenge({ onDone, email }: { onDone: () => void; email?: string }) {
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  async function submit(e: Event) {
+    e.preventDefault();
+    setBusy(true); setMsg('');
+    const { data: factors, error: fe } = await db()!.auth.mfa.listFactors();
+    const factor = factors?.totp?.find((f) => f.status === 'verified');
+    if (fe || !factor) { setBusy(false); setMsg(fe?.message ?? 'No authenticator found for this account.'); return; }
+    const { error } = await db()!.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.replace(/\s/g, '') });
+    setBusy(false);
+    if (error) { setMsg(error.message.includes('Invalid') ? 'That code is wrong or expired. Try the newest one.' : error.message); return; }
+    onDone();
+  }
+  return (
+    <div class="adm-center">
+      <form class="adm-card adm-narrow" onSubmit={submit}>
+        <h1>Two-factor check</h1>
+        <p class="adm-muted">Enter the 6-digit code from your authenticator app{email ? ` for ${email}` : ''}.</p>
+        <label class="adm-field"><span>Code</span>
+          <input class="adm-input lg" inputMode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required value={code} onInput={(e) => setCode(e.currentTarget.value)} autoFocus />
+        </label>
+        {msg && <p class="adm-msg error" role="alert">{msg}</p>}
+        <button class="adm-btn primary wide" disabled={busy}>{busy ? 'Checking…' : 'Verify'}</button>
+        <button type="button" class="adm-link" onClick={() => db()!.auth.signOut()}>Sign out</button>
+      </form>
+    </div>
+  );
+}

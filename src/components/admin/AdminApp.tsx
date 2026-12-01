@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Session } from '@supabase/supabase-js';
 import { db } from './db';
-import { Login, SetPassword } from './Auth';
+import { Login, SetPassword, MfaChallenge } from './Auth';
 import { Overview } from './Overview';
 import { Posts } from './Posts';
 import { Projects } from './Projects';
@@ -11,15 +11,17 @@ import { Account } from './Account';
 import { Pages } from './Pages';
 import { Media } from './Media';
 import { SettingsEditor } from './SettingsEditor';
-import { siteSchema, homeSchema, toolsSchema, blogSchema, projectsPageSchema, themeSchema } from './schemas';
+import { siteSchema, homeSchema, toolsSchema, blogSchema, projectsPageSchema, themeSchema, emailsSchema, notFoundSchema } from './schemas';
+import { Analytics, Subscribers, Redirects } from './Insights';
 import { publish } from './publish';
 import './admin.css';
 
-export type Section = 'overview' | 'home' | 'pages' | 'posts' | 'projects' | 'tools' | 'site' | 'theme' | 'media' | 'guest' | 'messages' | 'account';
+export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'projects' | 'tools' | 'site' | 'theme' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'account';
 export interface Nav { go: (s: Section, opts?: { editPostId?: string }) => void; refreshCounts: () => void }
 
 const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'analytics', label: 'Analytics' },
   { id: 'home', label: 'Homepage', group: 'Content' },
   { id: 'pages', label: 'Pages', group: 'Content' },
   { id: 'posts', label: 'Blog', group: 'Content' },
@@ -28,15 +30,18 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'site', label: 'Site & navigation', group: 'Site' },
   { id: 'theme', label: 'Colours', group: 'Site' },
   { id: 'media', label: 'Media library', group: 'Site' },
+  { id: 'redirects', label: 'Redirects', group: 'Site' },
   { id: 'guest', label: 'Guest posts', group: 'Inbox' },
   { id: 'messages', label: 'Messages', group: 'Inbox' },
+  { id: 'subscribers', label: 'Subscribers', group: 'Inbox' },
+  { id: 'emails', label: 'Auto-replies', group: 'Inbox' },
   { id: 'account', label: 'Account', group: 'You' },
 ];
 
 export default function AdminApp({ initial = 'overview' }: { initial?: Section }) {
   const supabase = db();
   const [session, setSession] = useState<Session | null>(null);
-  const [status, setStatus] = useState<'loading' | 'out' | 'denied' | 'in' | 'recovery'>('loading');
+  const [status, setStatus] = useState<'loading' | 'out' | 'denied' | 'in' | 'recovery' | 'mfa'>('loading');
   const [section, setSection] = useState<Section>(() => {
     const h = location.hash.slice(1) as Section;
     return SECTIONS.some((s) => s.id === h) ? h : initial;
@@ -48,6 +53,8 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   async function checkAdmin(s: Session | null) {
     setSession(s);
     if (!s || !supabase) { setStatus('out'); return; }
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') { setStatus('mfa'); return; }
     const { data } = await supabase.from('admins').select('user_id').eq('user_id', s.user.id).maybeSingle();
     setStatus(data ? 'in' : 'denied');
   }
@@ -66,7 +73,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
     supabase.auth.getSession().then(({ data }) => checkAdmin(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') { setSession(s); setStatus('recovery'); return; }
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') checkAdmin(s);
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'MFA_CHALLENGE_VERIFIED') checkAdmin(s);
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -82,6 +89,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   if (status === 'loading') return <div class="adm-center"><p class="adm-muted">Loading…</p></div>;
   if (status === 'recovery') return <SetPassword onDone={() => checkAdmin(session)} />;
   if (status === 'out') return <Login />;
+  if (status === 'mfa') return <MfaChallenge email={session?.user.email} onDone={() => supabase.auth.getSession().then(({ data }) => checkAdmin(data.session))} />;
   if (status === 'denied') {
     return (
       <div class="adm-center">
@@ -129,7 +137,11 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
         <div class="adm-body">
           {section === 'overview' && <Overview nav={nav} />}
           {section === 'home' && <SettingsEditor key="home" settingsKey="home" schema={homeSchema} viewHref="/" intro="Everything on the homepage. Open a section to edit it." />}
-          {section === 'pages' && <Pages />}
+          {section === 'pages' && <SubTabs tabs={[['Pages', <Pages />], ['404 page', <SettingsEditor key="nf" settingsKey="notfound" schema={notFoundSchema} viewHref="/this-page-does-not-exist" intro="What visitors see at an address that doesn't exist." />]]} />}
+          {section === 'analytics' && <Analytics />}
+          {section === 'redirects' && <Redirects />}
+          {section === 'subscribers' && <Subscribers />}
+          {section === 'emails' && <SettingsEditor key="emails" settingsKey="emails" schema={emailsSchema} intro="Automatic emails to people who use your forms, your signature, and the newsletter signup text." />}
           {section === 'posts' && <SubTabs tabs={[['Posts', <Posts nav={nav} editId={editPostId} />], ['Blog page text', <SettingsEditor key="blog" settingsKey="blog" schema={blogSchema} viewHref="/blog" intro="The heading and intro on /blog." />]]} />}
           {section === 'projects' && <SubTabs tabs={[['Projects', <Projects />], ['Projects page text', <SettingsEditor key="pp" settingsKey="projects_page" schema={projectsPageSchema} viewHref="/projects" intro="The heading on /projects." />]]} />}
           {section === 'tools' && <SettingsEditor key="tools" settingsKey="tools" schema={toolsSchema} viewHref="/tools" intro="The tools page heading and the list of tools." />}

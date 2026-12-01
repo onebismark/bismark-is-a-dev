@@ -1,0 +1,82 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+export const prerender = false;
+const q = Astro.url.searchParams.get('q') ?? '';
+---
+
+<Layout title="Search — Lord Bismark" description="Search pages, blog posts and tools on lordbismark.me.">
+  <div class="search wrap">
+    <h1>Search</h1>
+    <form role="search" action="/search" method="get" class="search-form">
+      <label class="sr-only" for="q">Search the site</label>
+      <input id="q" name="q" type="search" value={q} placeholder="Search pages, posts and tools…" autocomplete="off" autofocus />
+    </form>
+    <p class="count" id="count" aria-live="polite"></p>
+    <ul class="results" id="results"></ul>
+  </div>
+</Layout>
+
+<style>
+  .search { max-width: 760px; padding-top: clamp(2rem, 6vw, 4rem); padding-bottom: 3rem; }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -0.03em; color: var(--text-strong); }
+  .search-form { margin-top: 1.2rem; }
+  input { width: 100%; padding: 1rem 1.2rem; font-size: 1.1rem; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  input:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .count { margin-top: 1rem; color: var(--muted2); font-family: var(--font-mono); font-size: .8rem; min-height: 1.2em; }
+  .results { list-style: none; display: grid; gap: .6rem; margin-top: .6rem; }
+  .results :global(a) { display: grid; gap: .3rem; padding: 1rem 1.2rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); text-decoration: none; color: inherit; }
+  .results :global(a:hover) { border-color: var(--border-h); }
+  .results :global(.k) { font-family: var(--font-mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+  .results :global(.t) { color: var(--text-strong); font-size: 1.05rem; }
+  .results :global(.x) { color: var(--muted2); font-size: .9rem; }
+  .results :global(mark) { background: var(--gold-soft); color: var(--text-strong); border-radius: 3px; padding: 0 2px; }
+</style>
+
+<script>
+  type Item = { t: string; u: string; k: string; x: string; d?: string };
+  const input = document.getElementById('q') as HTMLInputElement;
+  const list = document.getElementById('results')!;
+  const count = document.getElementById('count')!;
+  let index: Item[] | null = null;
+
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+
+  function snippet(text: string, terms: string[]) {
+    const n = norm(text);
+    const at = Math.max(0, Math.min(...terms.map((t) => { const i = n.indexOf(t); return i < 0 ? Infinity : i; })) - 60);
+    let s = esc((at > 0 ? '…' : '') + text.slice(Number.isFinite(at) ? at : 0, (Number.isFinite(at) ? at : 0) + 180) + '…');
+    for (const t of terms) s = s.replace(new RegExp(`(${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>');
+    return s;
+  }
+
+  async function run() {
+    const q = input.value.trim();
+    history.replaceState(null, '', q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+    if (!q) { list.replaceChildren(); count.textContent = ''; return; }
+    index ??= await fetch('/search.json').then((r) => r.json()).catch(() => []);
+    const terms = norm(q).split(/\s+/).filter(Boolean);
+    const scored = index!
+      .map((it) => {
+        const t = norm(it.t), x = norm(`${it.d ?? ''} ${it.x}`);
+        let score = 0;
+        for (const term of terms) {
+          if (t.includes(term)) score += t.startsWith(term) ? 12 : 8;
+          else if (x.includes(term)) score += 2;
+          else return { it, score: 0 };
+        }
+        return { it, score };
+      })
+      .filter((r) => r.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 30);
+    count.textContent = `${scored.length} result${scored.length === 1 ? '' : 's'}`;
+    list.innerHTML = scored.map(({ it }) => `<li><a href="${esc(it.u)}"><span class="k">${esc(it.k)}</span><span class="t">${esc(it.t)}</span><span class="x">${snippet(it.d || it.x, terms)}</span></a></li>`).join('');
+  }
+
+  let timer: number | undefined;
+  input.addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(run, 120); });
+  input.closest('form')!.addEventListener('submit', (e) => { e.preventDefault(); run(); });
+  if (input.value) run();
+</script>

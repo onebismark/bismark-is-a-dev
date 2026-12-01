@@ -59,10 +59,30 @@ Edits go live within about a minute on their own. To make the dashboard's **Publ
   - **Site & navigation**: logo text, profile picture, top menu, footer columns, social links, copyright, SEO defaults.
   - **Colours**: background, card, text and accent colours for dark and light mode.
   - **Media library**: upload images and use them anywhere.
-  - **Guest posts / Messages**: your inbox.
+  - **Guest posts / Messages**: your inbox. Reply by email straight from the dashboard.
+  - **Subscribers**: newsletter list (double opt-in) with CSV export. Send a post to subscribers from the post editor.
+  - **Auto-replies**: automatic emails to people who use your forms, plus your email signature.
+  - **Analytics**: views per day, top pages and referrers (no cookies, no IP addresses).
+  - **Redirects**: send old addresses to new ones (changing a page's URL adds one automatically).
+  - **History & Preview**: every page, post and settings section keeps its last 50 versions, and **Preview** shows unsaved changes on the real site, visible only to you.
+  - **Account**: password, two-factor login, and a one-click backup download.
 - **`/guest-admin`**: the same dashboard, opened straight on guest submissions.
 - Approving a guest post turns it into a **draft** blog post credited to the author. Review it, then click **Publish**.
 - Published posts appear at `/blog` within about a minute. Pages are cached at Vercel's edge, so visitors still get instant loads.
+
+## Extra features: one-time setup
+
+After merging, **re-run `supabase/schema.sql`** once more (it adds history, previews, analytics, subscribers and redirects, and keeps your data). Then:
+
+| Feature | What to do |
+| --- | --- |
+| **Spam protection** (contact, guest and newsletter forms) | Create a free widget at Cloudflare → Turnstile (add `lordbismark.me`). In Vercel add `PUBLIC_TURNSTILE_SITE_KEY` (site key) and `TURNSTILE_SECRET_KEY` (secret key), then redeploy. Without these, the forms work as before. |
+| **Emails to visitors** (auto-replies, newsletter, replies from the dashboard) | Resend can only email *other people* once your domain is verified: Resend → Domains → add `lordbismark.me` and add the DNS records it shows. Your `RESEND_API_KEY` is already set. |
+| **Weekly backups** | GitHub → your repo → Settings → Secrets and variables → Actions → add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (same values as in Vercel). Backups then run every Monday, and you can download them under Actions → Weekly backup → Artifacts. You can also click **Run workflow** to make one now. |
+| **Two-factor login** | Dashboard → Account → Set up two-factor login, then scan the QR code with an authenticator app. |
+| **Instant "Publish now"** | Optional: `ISR_BYPASS_TOKEN` (see 4b above). |
+
+Analytics, RSS (`/rss.xml`), search (`/search`), share images, edit history, previews, scheduled posts, redirects, image resizing and the editable 404 page need no setup.
 
 ## Troubleshooting
 

@@ -1,0 +1,61 @@
+---
+import type { SiteContent } from '../content/defaults';
+import { getContent } from '../lib/content';
+
+interface Props { content?: SiteContent }
+const { emails } = Astro.props.content ?? (await getContent());
+const id = `nl-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<section class="newsletter" aria-labelledby={`${id}-t`}>
+  <h2 id={`${id}-t`}>{emails.newsletterSignupTitle}</h2>
+  {emails.newsletterSignupText && <p>{emails.newsletterSignupText}</p>}
+  <form data-newsletter novalidate>
+    <label class="sr-only" for={`${id}-e`}>Email address</label>
+    <input id={`${id}-e`} type="email" name="email" required placeholder="you@example.com" autocomplete="email" />
+    <div class="sr-only" aria-hidden="true"><input type="text" name="company_url" tabindex="-1" autocomplete="off" /></div>
+    <button class="btn btn-primary" type="submit">Subscribe</button>
+    <p class="nl-msg" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<style>
+  .newsletter { margin-top: 3rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border-h); background: radial-gradient(120% 140% at 0% 0%, var(--gold-soft), transparent 60%), var(--surface); }
+  h2 { font-size: 1.2rem; color: var(--text-strong); letter-spacing: -0.01em; }
+  p { color: var(--muted2); margin-top: .35rem; font-size: .95rem; }
+  form { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; align-items: center; }
+  input[type="email"] { flex: 1 1 240px; padding: .75rem .95rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  input[type="email"]:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .nl-msg { flex-basis: 100%; margin: 0; min-height: 1.2em; font-size: .9rem; }
+  .nl-msg[data-kind="ok"] { color: var(--green); }
+  .nl-msg[data-kind="error"] { color: var(--red); }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-newsletter]').forEach((form) => {
+    if (form.dataset.ready) return;
+    form.dataset.ready = '1';
+    const msg = form.querySelector<HTMLElement>('.nl-msg')!;
+    const btn = form.querySelector<HTMLButtonElement>('button')!;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = (form.elements.namedItem('email') as HTMLInputElement).value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; msg.dataset.kind = 'error'; return; }
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/subscribe', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, company_url: (form.elements.namedItem('company_url') as HTMLInputElement).value }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+        msg.textContent = data.message || 'Check your inbox to confirm your subscription.';
+        msg.dataset.kind = 'ok';
+        form.reset();
+      } catch (err) {
+        msg.textContent = err instanceof Error ? err.message : 'Network error. Please try again.';
+        msg.dataset.kind = 'error';
+      } finally { btn.disabled = false; }
+    });
+  });
+</script>

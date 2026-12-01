@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { db, slugify, fmtDate, friendlyError } from './db';
 import { publish } from './publish';
 import { pickMedia } from './Media';
+import { showHistory, openPreview } from './extras';
 import seedPages from '../../content/seed-pages.json';
 
 interface Page {
@@ -153,6 +154,33 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
     if (isNew) onClose();
   }
 
+  async function changeUrl() {
+    const input = prompt(`New URL for this page (the part after lordbismark.me/).\nThe old address /${p.slug} will redirect to the new one automatically.`, p.slug);
+    if (!input) return;
+    const next = slugify(input);
+    if (next === p.slug) return;
+    if (RESERVED.includes(next)) { setMsg({ kind: 'error', text: `"/${next}" is used by the site itself.` }); return; }
+    const { data: exists } = await db()!.from('pages').select('slug').eq('slug', next).maybeSingle();
+    if (exists || seeds.some((x) => x.slug === next)) { setMsg({ kind: 'error', text: `A page at /${next} already exists.` }); return; }
+    setBusy(true);
+    const data = current();
+    const row = { slug: next, title: data.title, description: data.description, noindex: data.noindex, og_type: data.og_type || 'website',
+      body_html: data.body_html, page_css: data.page_css, page_js: data.page_js, published: true, sort_order: data.sort_order ?? 100 };
+    let { error } = await db()!.from('pages').insert(row);
+    if (!error) {
+      // the built-in page at the old URL is hidden; a custom page is removed
+      ({ error } = isSeed
+        ? await db()!.from('pages').upsert({ ...row, slug: p.slug, published: false })
+        : await db()!.from('pages').delete().eq('slug', p.slug));
+    }
+    if (!error) ({ error } = await db()!.from('redirects').upsert({ from_path: `/${p.slug}`, to_path: `/${next}`, permanent: true }));
+    setBusy(false);
+    if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
+    await publish();
+    alert(`Moved to /${next}. Visitors to /${p.slug} are redirected there.`);
+    onClose();
+  }
+
   async function restore() {
     if (!confirm('Restore the original version of this page? Your edits will be lost.')) return;
     setBusy(true);
@@ -175,6 +203,12 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
         <button class="adm-btn" onClick={() => { if (!dirty() || confirm('Leave without saving your changes?')) onClose(); }}>← All pages</button>
         <div class="adm-actions">
           {!isNew && p.published && <a class="adm-btn" href={`/${p.slug}`} target="_blank" rel="noopener">View ↗</a>}
+          <button class="adm-btn" title="See your unsaved changes" onClick={() => { const d = current(); const slug = isNew ? slugify(d.slug || d.title) : d.slug; openPreview(`page:${slug}`, d, slug); }}>Preview</button>
+          {!isNew && <button class="adm-btn" onClick={() => showHistory('pages', p.slug, p.title.split(' — ')[0], (d) => {
+            setP({ ...p, ...d } as Page); setTab('html');
+            setMsg({ kind: 'ok', text: 'Older version loaded. Check it, then click Save & publish to make it live.' });
+          })}>History</button>}
+          {!isNew && <button class="adm-btn" disabled={busy} onClick={changeUrl}>Change URL</button>}
           {!isNew && isSeed && <button class="adm-btn" disabled={busy} onClick={restore}>Restore original</button>}
           {!isNew && !isSeed && <button class="adm-btn danger" disabled={busy} onClick={del}>Delete</button>}
           {!isNew && (p.published

@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { getContent, themeCss } from '../lib/content';
+import type { SiteContent } from '../content/defaults';
 import syne800 from '@fontsource/syne/files/syne-latin-800-normal.woff2?url';
 import syne600 from '@fontsource/syne/files/syne-latin-600-normal.woff2?url';
 
@@ -16,9 +17,17 @@ interface Props {
   bare?: boolean;
   /** Extra JSON-LD object for this page. */
   jsonLd?: Record<string, unknown>;
+  /** Pre-loaded content (used by previews so drafts show everywhere). */
+  content?: SiteContent;
+  /** Show the "preview" banner and never index. */
+  preview?: boolean;
+  /** Small label on the generated share image (e.g. "Blog"). */
+  ogKicker?: string;
+  /** Use this image for social shares instead of the generated one. */
+  ogImageUrl?: string;
 }
 
-const content = await getContent();
+const content = Astro.props.content ?? (await getContent());
 const { site } = content;
 const {
   title = site.defaultTitle,
@@ -27,11 +36,19 @@ const {
   ogType = 'website',
   bare = false,
   jsonLd,
+  preview = false,
+  ogKicker = '',
+  ogImageUrl,
 } = Astro.props;
 
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = new URL(path, Astro.site).href.replace(/\/$/, path === '/' ? '/' : '');
-const ogImage = site.avatarUrl && /^https?:\/\//.test(site.avatarUrl) ? site.avatarUrl : new URL('/profile-pic.webp', Astro.site).href;
+// Branded share image generated per page (title + label); a post cover can override it.
+const shareTitle = title.split(/\s[—|•]\s/)[0];
+const ogImage = ogImageUrl && /^https?:\/\//.test(ogImageUrl)
+  ? ogImageUrl
+  : new URL(`/api/og?title=${encodeURIComponent(shareTitle.slice(0, 120))}&kicker=${encodeURIComponent(ogKicker.slice(0, 40))}`, Astro.site).href;
+const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 const customTheme = themeCss(content.theme);
 const darkBg = content.theme.dark.bg || '#09090e';
 const lightBg = content.theme.light.bg || '#f5f3ee';
@@ -45,7 +62,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex, follow" />}
+    {(noindex || preview) && <meta name="robots" content="noindex, nofollow" />}
     <meta name="author" content={site.author} />
 
     <meta property="og:title" content={title} />
@@ -54,7 +71,9 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <meta property="og:image" content={ogImage} />
         <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={site.defaultTitle} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     {site.twitterHandle && <meta name="twitter:site" content={site.twitterHandle} />}
 
     <!-- Preload the heading/body font so text doesn't shift when it loads -->
@@ -64,6 +83,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <meta name="theme-color" content={darkBg} id="meta-theme-color" data-dark={darkBg} data-light={lightBg} />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23cfaa5a'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='%2309090e' font-family='monospace'%3E%E2%AC%A1%3C/text%3E%3C/svg%3E" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.defaultTitle} — Blog`} href="/rss.xml" />
 
     <!-- Apply the saved/system theme before first paint (no flash). -->
     <script is:inline>
@@ -83,6 +103,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
+    {preview && <div class="preview-bar" role="status">Preview — only you can see this. Changes aren't live until you save in the dashboard.</div>}
     {!bare && <Nav site={site} />}
     <main id="main" class="site-main">
       <slot />
@@ -93,5 +114,65 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
       import { initTheme } from '../lib/theme';
       initTheme();
     </script>
+
+    {!bare && !preview && (
+      <script is:inline>
+        // Privacy-friendly page-view count: no cookies, no IP stored. Waits until a
+        // prerendered page is actually shown.
+        (function () {
+          function send() {
+            try {
+              var ref = document.referrer ? new URL(document.referrer).hostname : '';
+              if (ref === location.hostname) ref = '';
+              var body = JSON.stringify({ path: location.pathname, ref: ref });
+              if (!(navigator.sendBeacon && navigator.sendBeacon('/api/hit', new Blob([body], { type: 'application/json' })))) {
+                fetch('/api/hit', { method: 'POST', body: body, keepalive: true, headers: { 'Content-Type': 'application/json' } });
+              }
+            } catch (e) {}
+          }
+          if (document.prerendering) document.addEventListener('prerenderingchange', send, { once: true });
+          else send();
+        })();
+      </script>
+    )}
+
+    {turnstileKey && !bare && (
+      <script is:inline define:vars={{ turnstileKey }}>
+        // Spam protection (Cloudflare Turnstile) for the site's forms. Adds a token to
+        // form submissions sent to the site's API, whatever script the page uses.
+        (function () {
+          var forms = document.querySelectorAll('form#contactForm, form#guestForm, form[data-newsletter]');
+          if (!forms.length) return;
+          var token = '';
+          window.__tsDone = function (t) { token = t; };
+          forms.forEach(function (f) {
+            var box = document.createElement('div');
+            box.className = 'cf-turnstile';
+            box.setAttribute('data-sitekey', turnstileKey);
+            box.setAttribute('data-callback', '__tsDone');
+            box.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+            box.style.margin = '0.75rem 0';
+            var btn = f.querySelector('button[type="submit"], .submit-btn');
+            (btn && btn.parentNode === f ? f.insertBefore(box, btn) : f.appendChild(box));
+          });
+          var s = document.createElement('script');
+          s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+          s.async = true; s.defer = true;
+          document.head.appendChild(s);
+          var orig = window.fetch;
+          window.fetch = function (input, init) {
+            var url = typeof input === 'string' ? input : input && input.url;
+            if (url && /\/api\/(contact|guest|subscribe)\b/.test(url)) {
+              init = init || {};
+              var h = new Headers(init.headers || {});
+              h.set('cf-turnstile-response', token);
+              init.headers = h;
+              setTimeout(function () { if (window.turnstile) { window.turnstile.reset(); token = ''; } }, 0);
+            }
+            return orig.call(this, input, init);
+          };
+        })();
+      </script>
+    )}
   </body>
 </html>

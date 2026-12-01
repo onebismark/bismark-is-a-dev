@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly CONTACT_TO_EMAIL?: string;
   readonly CONTACT_FROM_EMAIL?: string;
   readonly ISR_BYPASS_TOKEN?: string;
+  readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
+  readonly TURNSTILE_SECRET_KEY?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

@@ -3,10 +3,11 @@ import { marked } from 'marked';
 import { db, slugify, fmtDate, words } from './db';
 import type { Nav } from './AdminApp';
 import { publish } from './publish';
+import { showHistory, openPreview, accessToken } from './extras';
 
 interface Post {
   id?: string; slug: string; title: string; excerpt: string | null; content: string; category: string | null;
-  cover_url: string | null; author_name: string; status: 'draft' | 'published'; published_at: string | null; updated_at?: string;
+  cover_url: string | null; author_name: string; status: 'draft' | 'published'; published_at: string | null; updated_at?: string; newsletter_sent_at?: string | null;
 }
 const empty = (): Post => ({ slug: '', title: '', excerpt: '', content: '', category: '', cover_url: '', author_name: 'Bismark Agyapong', status: 'draft', published_at: null });
 
@@ -16,7 +17,7 @@ export function Posts({ nav, editId }: { nav: Nav; editId?: string }) {
   const [filter, setFilter] = useState<'all' | 'published' | 'draft'>('all');
 
   async function load() {
-    const { data } = await db()!.from('posts').select('id,slug,title,excerpt,category,status,published_at,updated_at,author_name,cover_url,content').order('updated_at', { ascending: false });
+    const { data } = await db()!.from('posts').select('id,slug,title,excerpt,category,status,published_at,updated_at,author_name,cover_url,content,newsletter_sent_at').order('updated_at', { ascending: false });
     setPosts((data as Post[]) ?? []);
     return (data as Post[]) ?? [];
   }
@@ -55,7 +56,7 @@ export function Posts({ nav, editId }: { nav: Nav; editId?: string }) {
               {shown.map((p) => (
                 <tr>
                   <td><button class="adm-linkish" onClick={() => setEditing(p)}>{p.title}</button><div class="adm-muted adm-small">/blog/{p.slug}</div></td>
-                  <td><span class={`adm-pill ${p.status}`}>{p.status}</span></td>
+                  <td><span class={`adm-pill ${p.status}`}>{p.status === 'published' && p.published_at && new Date(p.published_at) > new Date() ? 'scheduled' : p.status}</span></td>
                   <td class="adm-small">{fmtDate(p.updated_at)}</td>
                   <td class="adm-row-actions">
                     {p.status === 'published' && <a class="adm-btn sm" href={`/blog/${p.slug}`} target="_blank" rel="noopener">View</a>}
@@ -78,6 +79,22 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
   const [tab, setTab] = useState<'write' | 'preview'>('write');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [nlBusy, setNlBusy] = useState(false);
+  const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+  const scheduled = p.status === 'published' && p.published_at && new Date(p.published_at) > new Date();
+
+  async function sendNewsletter(test: boolean) {
+    if (!p.id || p.status !== 'published') { setMsg({ kind: 'error', text: 'Publish the post first.' }); return; }
+    if (!test && !confirm(p.newsletter_sent_at ? 'This post was already emailed. Send it again to all subscribers?' : 'Email this post to all confirmed subscribers now?')) return;
+    setNlBusy(true);
+    const res = await fetch('/api/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await accessToken()}` }, body: JSON.stringify({ postId: p.id, test }) });
+    const data = await res.json().catch(() => ({}));
+    setNlBusy(false);
+    if (!res.ok) { setMsg({ kind: 'error', text: data.error || 'Could not send.' }); return; }
+    if (!test) setP((o) => ({ ...o, newsletter_sent_at: new Date().toISOString() }));
+    setMsg({ kind: 'ok', text: test ? 'Test email sent to you.' : `Emailed to ${data.sent} subscriber${data.sent === 1 ? '' : 's'}.` });
+  }
+
   const preview = useMemo(() => (tab === 'preview' ? (marked.parse(p.content || '*Nothing to preview yet.*', { async: false }) as string) : ''), [tab, p.content]);
 
   const set = <K extends keyof Post>(k: K, v: Post[K]) => setP((old) => {
@@ -114,7 +131,9 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
       <div class="adm-toolbar">
         <button class="adm-btn" onClick={onClose}>← Back to posts</button>
         <div class="adm-actions">
-          {p.id && p.status === 'published' && <a class="adm-btn" href={`/blog/${p.slug}`} target="_blank" rel="noopener">View live ↗</a>}
+          {p.id && p.status === 'published' && !scheduled && <a class="adm-btn" href={`/blog/${p.slug}`} target="_blank" rel="noopener">View live ↗</a>}
+          <button class="adm-btn" onClick={() => { const slug = slugify(p.slug || p.title); openPreview(`post:${slug}`, { ...p, slug, created_at: p.published_at ?? new Date().toISOString(), updated_at: new Date().toISOString() }, `blog/${slug}`); }}>Preview</button>
+          {p.id && <button class="adm-btn" onClick={() => showHistory('posts', p.id!, p.title, (d) => { setP({ ...p, ...d } as Post); setMsg({ kind: 'ok', text: 'Older version loaded. Click Update/Save to keep it.' }); })}>History</button>}
           {p.status === 'published'
             ? <button class="adm-btn" disabled={busy} onClick={() => save('draft')}>Unpublish</button>
             : <button class="adm-btn" disabled={busy} onClick={() => save('draft')}>Save draft</button>}
@@ -153,7 +172,19 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
           <label class="adm-field"><span>Author</span>
             <input class="adm-input" value={p.author_name} onInput={(e) => set('author_name', e.currentTarget.value)} />
           </label>
-          <p class="adm-muted adm-small">Status: <span class={`adm-pill ${p.status}`}>{p.status}</span>{p.published_at && <> · first published {fmtDate(p.published_at)}</>}</p>
+          <label class="adm-field"><span>Publish date</span>
+            <input class="adm-input" type="datetime-local" value={toLocal(p.published_at)} onInput={(e) => set('published_at', e.currentTarget.value ? new Date(e.currentTarget.value).toISOString() : null)} />
+            <small class="adm-muted">Blank = now. Pick a future date, then Publish, to schedule the post.</small>
+          </label>
+          <p class="adm-muted adm-small">Status: <span class={`adm-pill ${p.status}`}>{scheduled ? 'scheduled' : p.status}</span>{p.published_at && <> · {scheduled ? 'goes live' : 'published'} {fmtDate(p.published_at)}</>}</p>
+          <div class="adm-nl">
+            <span class="adm-label">Newsletter</span>
+            {p.newsletter_sent_at ? <p class="adm-small adm-muted">Emailed to subscribers {fmtDate(p.newsletter_sent_at)}</p> : <p class="adm-small adm-muted">Not emailed yet.</p>}
+            <div class="adm-actions">
+              <button class="adm-btn sm" disabled={nlBusy || !p.id || p.status !== 'published'} onClick={() => sendNewsletter(true)}>Send me a test</button>
+              <button class="adm-btn sm primary" disabled={nlBusy || !p.id || p.status !== 'published' || !!scheduled} onClick={() => sendNewsletter(false)}>{nlBusy ? 'Sending…' : 'Email to subscribers'}</button>
+            </div>
+          </div>
         </aside>
       </div>
     </div>

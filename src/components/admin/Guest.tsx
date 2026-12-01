@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { marked } from 'marked';
 import { db, fmtDate, slugify, words } from './db';
 import type { Nav } from './AdminApp';
+import { ReplyBox } from './extras';
 
 interface Sub {
   id: string; full_name: string; email: string; website: string | null; bio: string | null; title: string;
   category: string | null; excerpt: string | null; content: string; topics: string[]; image_urls: string[];
-  status: 'pending' | 'approved' | 'rejected'; admin_notes: string | null; post_id: string | null; created_at: string; reviewed_at: string | null;
+  status: 'pending' | 'approved' | 'rejected'; admin_notes: string | null; post_id: string | null; created_at: string; reviewed_at: string | null; replied_at?: string | null;
 }
 type Filter = 'pending' | 'approved' | 'rejected' | 'all';
 
@@ -141,6 +142,9 @@ function Review({ sub, nav, onBack }: { sub: Sub; nav: Nav; onBack: () => void }
           {s.image_urls?.length > 0 && (
             <div><span class="adm-label">Images</span><ul class="adm-small">{s.image_urls.map((u) => <li><a class="adm-link" href={u} target="_blank" rel="noopener nofollow">{u}</a></li>)}</ul></div>
           )}
+          <div class="adm-field"><span>Reply to the author</span>
+            <ReplyBox kind="guest" id={s.id} to={s.email} defaultSubject={`Your guest post: ${s.title}`} repliedAt={s.replied_at} onSent={() => setS({ ...s, replied_at: new Date().toISOString() })} />
+          </div>
           <label class="adm-field"><span>Private notes</span>
             <textarea class="adm-input" rows={4} value={notes} onInput={(e) => setNotes(e.currentTarget.value)} onBlur={() => notes !== (s.admin_notes ?? '') && update({}).catch(() => {})} />
           </label>

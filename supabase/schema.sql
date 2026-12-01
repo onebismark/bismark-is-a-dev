@@ -11,12 +11,18 @@ create table if not exists public.admins (
   created_at timestamptz not null default now()
 );
 
+-- An admin is someone in public.admins. If they've turned on two-factor login,
+-- their session must also have passed the second step (aal2) to change anything.
 create or replace function public.is_admin()
 returns boolean
 language sql stable security definer
-set search_path = public
+set search_path = public, auth
 as $$
-  select exists (select 1 from public.admins where user_id = auth.uid());
+  select exists (select 1 from public.admins where user_id = auth.uid())
+     and (
+       coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+       or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified')
+     );
 $$;
 
 -- keep updated_at fresh
@@ -98,7 +104,7 @@ create index if not exists messages_created_idx on public.messages (created_at d
 -- ── Site settings (navigation, footer, homepage, theme, …) ───────
 -- One row per section; the value is merged over the site's built-in defaults.
 create table if not exists public.settings (
-  key        text primary key check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page')),
+  key        text primary key,
   value      jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
@@ -124,6 +130,91 @@ create table if not exists public.pages (
 drop trigger if exists pages_touch on public.pages;
 create trigger pages_touch before update on public.pages for each row execute function public.touch_updated_at();
 
+-- ═══ Additions (history, previews, analytics, newsletter, redirects) ═══
+
+alter table public.posts add column if not exists newsletter_sent_at timestamptz;
+alter table public.messages add column if not exists replied_at timestamptz;
+alter table public.guest_submissions add column if not exists replied_at timestamptz;
+
+alter table public.settings drop constraint if exists settings_key_check;
+alter table public.settings add constraint settings_key_check
+  check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page', 'emails', 'notfound'));
+
+-- Edit history: every save of a setting, page or post is kept (last 50 each).
+create table if not exists public.revisions (
+  id         bigint generated always as identity primary key,
+  entity     text not null,            -- 'settings' | 'pages' | 'posts'
+  entity_key text not null,            -- settings key, page slug or post id
+  action     text not null,            -- INSERT | UPDATE | DELETE
+  data       jsonb not null,
+  created_at timestamptz not null default now(),
+  created_by uuid default auth.uid()
+);
+create index if not exists revisions_lookup on public.revisions (entity, entity_key, id desc);
+
+create or replace function public.record_revision()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare d jsonb; k text;
+begin
+  d := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
+  k := case tg_table_name when 'settings' then d ->> 'key' when 'pages' then d ->> 'slug' else d ->> 'id' end;
+  insert into public.revisions (entity, entity_key, action, data) values (tg_table_name, k, tg_op, d);
+  delete from public.revisions where id in (
+    select id from public.revisions where entity = tg_table_name and entity_key = k order by id desc offset 50
+  );
+  return null;
+end; $$;
+
+drop trigger if exists settings_history on public.settings;
+create trigger settings_history after insert or update or delete on public.settings for each row execute function public.record_revision();
+drop trigger if exists pages_history on public.pages;
+create trigger pages_history after insert or update or delete on public.pages for each row execute function public.record_revision();
+drop trigger if exists posts_history on public.posts;
+create trigger posts_history after insert or update or delete on public.posts for each row execute function public.record_revision();
+
+-- Unpublished previews from the dashboard ("settings:home", "page:about", …)
+create table if not exists public.drafts (
+  key        text primary key,
+  value      jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+-- Privacy-friendly analytics: page views per day, no cookies, no IP addresses.
+create table if not exists public.page_views (
+  day      date not null default current_date,
+  path     text not null,
+  referrer text not null default '',
+  views    int not null default 0,
+  primary key (day, path, referrer)
+);
+create or replace function public.track_view(p_path text, p_referrer text)
+returns void language sql security definer set search_path = public as $$
+  insert into public.page_views (day, path, referrer, views)
+  values (current_date, left(p_path, 200), left(coalesce(p_referrer, ''), 120), 1)
+  on conflict (day, path, referrer) do update set views = public.page_views.views + 1;
+$$;
+revoke all on function public.track_view(text, text) from public, anon, authenticated;
+grant execute on function public.track_view(text, text) to service_role;
+
+-- Newsletter subscribers (double opt-in)
+create table if not exists public.subscribers (
+  id           uuid primary key default gen_random_uuid(),
+  email        text not null,
+  status       text not null default 'pending' check (status in ('pending', 'confirmed', 'unsubscribed')),
+  token        uuid not null default gen_random_uuid(),
+  created_at   timestamptz not null default now(),
+  confirmed_at timestamptz
+);
+create unique index if not exists subscribers_email_key on public.subscribers (lower(email));
+
+-- Redirects (old URL → new URL)
+create table if not exists public.redirects (
+  from_path  text primary key check (from_path ~ '^/[^?#]*$'),
+  to_path    text not null,
+  permanent  boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
 -- ═══ Table access for the Data API ══════════════════════════════
 -- Newer Supabase projects don't automatically expose new tables to the
 -- API roles. Grant access explicitly; the RLS policies below still decide
@@ -133,6 +224,10 @@ grant select on public.posts, public.projects, public.settings, public.pages to 
 grant select, insert, update, delete on public.posts, public.projects,
   public.guest_submissions, public.messages, public.settings, public.pages to authenticated;
 grant select on public.admins to authenticated;
+grant select on public.redirects to anon;
+grant select, insert, update, delete on public.revisions, public.drafts, public.page_views,
+  public.subscribers, public.redirects to authenticated;
+grant all on public.revisions, public.drafts, public.page_views, public.subscribers, public.redirects to service_role;
 grant execute on function public.is_admin() to anon, authenticated;
 grant all on public.posts, public.projects, public.guest_submissions,
   public.messages, public.admins, public.settings, public.pages to service_role;
@@ -145,6 +240,11 @@ alter table public.guest_submissions enable row level security;
 alter table public.messages          enable row level security;
 alter table public.settings          enable row level security;
 alter table public.pages             enable row level security;
+alter table public.revisions         enable row level security;
+alter table public.drafts            enable row level security;
+alter table public.page_views        enable row level security;
+alter table public.subscribers       enable row level security;
+alter table public.redirects         enable row level security;
 
 -- admins: a signed-in user can only see whether they themselves are an admin
 drop policy if exists "admins read self" on public.admins;
@@ -152,7 +252,8 @@ create policy "admins read self" on public.admins for select to authenticated us
 
 -- posts: everyone reads published; admins do everything
 drop policy if exists "posts public read" on public.posts;
-create policy "posts public read" on public.posts for select to anon, authenticated using (status = 'published');
+create policy "posts public read" on public.posts for select to anon, authenticated
+  using (status = 'published' and (published_at is null or published_at <= now()));
 drop policy if exists "posts admin all" on public.posts;
 create policy "posts admin all" on public.posts for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
@@ -181,6 +282,21 @@ drop policy if exists "pages public read" on public.pages;
 create policy "pages public read" on public.pages for select to anon, authenticated using (published);
 drop policy if exists "pages admin all" on public.pages;
 create policy "pages admin all" on public.pages for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- history, drafts, analytics, subscribers: admins only (the site's server uses the service key)
+drop policy if exists "revisions admin read" on public.revisions;
+create policy "revisions admin read" on public.revisions for select to authenticated using (public.is_admin());
+drop policy if exists "drafts admin all" on public.drafts;
+create policy "drafts admin all" on public.drafts for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "views admin read" on public.page_views;
+create policy "views admin read" on public.page_views for select to authenticated using (public.is_admin());
+drop policy if exists "subscribers admin all" on public.subscribers;
+create policy "subscribers admin all" on public.subscribers for all to authenticated using (public.is_admin()) with check (public.is_admin());
+-- redirects: public read (the site needs them), admins edit
+drop policy if exists "redirects public read" on public.redirects;
+create policy "redirects public read" on public.redirects for select to anon, authenticated using (true);
+drop policy if exists "redirects admin all" on public.redirects;
+create policy "redirects admin all" on public.redirects for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- ═══ Media uploads (images for pages, posts, avatar) ═════════════
 -- A public bucket: anyone can view files, only admins can upload/replace/delete.

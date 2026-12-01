@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { serviceClient } from '../../lib/supabase';
-import { json, isEmail, clean, looksLikeGibberish, readBody, rateLimited, sendMail } from '../../lib/api';
+import { json, isEmail, clean, looksLikeGibberish, readBody, rateLimited, sendMail, sendTo, verifyTurnstile, fill } from '../../lib/api';
+import { getContent } from '../../lib/content';
 
 export const prerender = false;
 
@@ -20,6 +21,7 @@ export const POST: APIRoute = async ({ request }) => {
   // Honeypot: real visitors never fill the hidden "website" field.
   if (clean(body.website)) return json({ ok: true, id: 'filtered' });
   if (rateLimited(request, 'contact')) return json({ error: 'Too many messages. Please try again in a few minutes.' }, 429);
+  if (!(await verifyTurnstile(request, body))) return json({ error: 'Please complete the "I am human" check and try again.' }, 400);
 
   const source = body.source === 'contact-company' ? 'contact-company' : 'contact';
   const name = clean(body.name, 120);
@@ -59,6 +61,13 @@ export const POST: APIRoute = async ({ request }) => {
   const mail = await sendMail({ subject, text, replyTo: email });
 
   if (!saved && !mail.ok) return json({ error: 'Failed to send message. Please email hello@lordbismark.me directly.' }, 502);
+
+  // Auto-reply to the sender (editable in the dashboard under Auto-replies)
+  const { emails } = await getContent();
+  if (emails.contactAutoReply) {
+    const vars = { name: name.split(' ')[0] || name, message, topic };
+    await sendTo({ to: email, subject: fill(emails.contactSubject, vars), text: `${fill(emails.contactBody, vars)}\n\n${emails.signature}` });
+  }
   return json({ ok: true });
 };
 
