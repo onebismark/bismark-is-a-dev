@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { db, slugify, fmtDate } from './db';
+import { db, slugify, fmtDate, friendlyError } from './db';
 import { publish } from './publish';
 import { pickMedia } from './Media';
 import seedPages from '../../content/seed-pages.json';
@@ -147,7 +147,7 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
     };
     const { error } = await db()!.from('pages').upsert(row);
     setBusy(false);
-    if (error) { setMsg({ kind: 'error', text: error.message }); return; }
+    if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
     setP(row as Page); setSavedJson(JSON.stringify(row));
     setMsg({ kind: 'ok', text: `${published ? '' : 'Page hidden. '}${await publish()}` });
     if (isNew) onClose();

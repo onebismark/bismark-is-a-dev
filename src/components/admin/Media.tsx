@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { render } from 'preact';
-import { db } from './db';
+import { db, friendlyError } from './db';
 
 interface FileItem { name: string; url: string; size: number; created_at: string }
 const BUCKET = 'media';
@@ -45,7 +45,7 @@ export function Media({ onPick }: { onPick?: (url: string) => void }) {
       await load();
       if (onPick && urls.length === 1) onPick(urls[0]);
     } catch (e: any) {
-      setMsg({ kind: 'error', text: e.message ?? 'Upload failed.' });
+      setMsg({ kind: 'error', text: /bucket not found/i.test(e.message ?? '') ? 'The "media" storage bucket is missing. Re-run supabase/schema.sql, or create a public bucket named "media" in Supabase → Storage.' : friendlyError(e.message) });
     } finally { setBusy(false); if (input.current) input.current.value = ''; }
   }
 
