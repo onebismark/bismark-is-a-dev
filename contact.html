@@ -83,6 +83,10 @@
           <label class="form-label" for="email">Email</label>
           <input type="email" id="email" name="email" class="form-input" required placeholder="you@example.com" />
         </div>
+        <div style="position:absolute;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
+          <label for="website">Website</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+        </div>
         <div class="form-group">
           <label class="form-label" for="message">Message</label>
           <textarea id="message" name="message" class="form-textarea" required placeholder="How can we help?"></textarea>
@@ -148,7 +152,8 @@
           source: "contact",
           name: (raw.name || "").trim(),
           email: (raw.email || "").trim(),
-          message: (raw.message || "").trim()
+          message: (raw.message || "").trim(),
+          website: (raw.website || "").trim()
         };
 
         const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email);
