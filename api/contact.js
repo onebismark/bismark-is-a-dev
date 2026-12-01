@@ -12,12 +12,22 @@ const TOPIC_LABELS = {
   "other": "Other"
 };
 
+function looksLikeGibberish(text) {
+  const trimmed = text.trim();
+  return /^[a-z0-9]{15,}$/i.test(trimmed) || (!/\s/.test(trimmed) && trimmed.length > 24);
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   const body = req.body && typeof req.body === "object" ? req.body : {};
+
+  if (String(body.website || "").trim()) {
+    return res.status(200).json({ ok: true, id: "filtered" });
+  }
+
   const source = body.source === "contact-company" ? "contact-company" : "contact";
   const name = String(body.name || "").trim();
   const email = String(body.email || "").trim();
@@ -31,6 +41,10 @@ export default async function handler(req, res) {
 
   if (source === "contact-company" && !rawSubject) {
     return res.status(400).json({ error: "Please select a service type." });
+  }
+
+  if (looksLikeGibberish(message)) {
+    return res.status(400).json({ error: "Please enter a clear message." });
   }
 
   const hasTopic = Boolean(rawSubject);
