@@ -17,7 +17,7 @@ const fallback: Omit<Project, 'id' | 'published'>[] = [
 const fromDb = await getProjects();
 const list = fromDb && fromDb.length ? fromDb : fallback;
 const groups = new Map<string, typeof list>();
-for (const p of list) groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
+for (const p of list) groups.set(p.category || 'Projects', [...(groups.get(p.category || 'Projects') ?? []), p]);
 ---
 
 <Layout title="Projects — Markmix Digital" description="Selected web utilities, responsive builds, and visual/photography work by Markmix Digital (2023 - present).">
@@ -38,7 +38,7 @@ for (const p of list) groups.set(p.category, [...(groups.get(p.category) ?? []),
 <h3 class="project-title">{p.title}</h3>
 </div>
 <div class="project-tech">
-{p.tech.map((t) => <span class="tech-tag">{t}</span>)}
+{(p.tech ?? []).map((t) => <span class="tech-tag">{t}</span>)}
 </div>
 <p class="project-description">{p.description}</p>
 {p.url && <a class="project-link" href={p.url} rel={p.url.startsWith('http') ? 'noopener' : undefined}>{p.link_label || 'View project'} →</a>}

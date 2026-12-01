@@ -95,6 +95,19 @@ create table if not exists public.messages (
 );
 create index if not exists messages_created_idx on public.messages (created_at desc);
 
+-- ═══ Table access for the Data API ══════════════════════════════
+-- Newer Supabase projects don't automatically expose new tables to the
+-- API roles. Grant access explicitly; the RLS policies below still decide
+-- which rows each role can actually see or change.
+grant usage on schema public to anon, authenticated;
+grant select on public.posts, public.projects to anon;
+grant select, insert, update, delete on public.posts, public.projects,
+  public.guest_submissions, public.messages to authenticated;
+grant select on public.admins to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+grant all on public.posts, public.projects, public.guest_submissions,
+  public.messages, public.admins to service_role;
+
 -- ═══ Row Level Security ═════════════════════════════════════════
 alter table public.admins            enable row level security;
 alter table public.posts             enable row level security;

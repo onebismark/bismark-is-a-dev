@@ -49,6 +49,19 @@ Then **redeploy** (Deployments → ⋯ → Redeploy).
 - Approving a guest post turns it into a **draft** blog post credited to the author. Review it, then click **Publish**.
 - Published posts appear at `/blog` within about a minute. Pages are cached at Vercel's edge, so visitors still get instant loads.
 
+## Troubleshooting
+
+Open **`/api/health`** on your site. It shows (yes/no only, never the keys themselves):
+
+- whether each environment variable is present in that deployment,
+- whether `/blog` can read published posts, and whether the forms can save.
+
+Common fixes:
+
+- **Blog shows no posts but the dashboard works:** re-run `supabase/schema.sql`. Newer Supabase projects don't expose new tables to visitors until they're granted access, and the script now does that.
+- **Env vars "missing":** in Vercel, tick **Production** *and* **Preview** for each variable, then redeploy.
+- **A new post isn't showing yet:** `/blog` is cached for 60 seconds. Wait a minute and refresh twice.
+
 ## Local development
 
 ```bash
