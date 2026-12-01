@@ -29,9 +29,9 @@
     .page-title { font-family: var(--font-head); font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.6rem; }
     .page-title span.accent { color: var(--gold); }
     .page-subtitle { font-family: var(--font-serif); font-style: italic; font-size: 1rem; color: var(--muted2); }
-    .contact-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
-    .contact-info, .contact-form { display: flex; flex-direction: column; gap: 1.2rem; }
-    .info-card, .contact-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.2rem; }
+    .contact-stack { width: 100%; display: flex; flex-direction: column; gap: 1.2rem; }
+    .contact-info { display: flex; flex-direction: column; gap: 1.2rem; }
+    .info-card, .contact-form { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.2rem; }
     .info-title, .form-title { font-family: var(--font-head); font-size: 1rem; font-weight: 700; color: var(--gold); margin-bottom: 0.5rem; }
     .info-content { font-family: var(--font-head); font-size: 0.85rem; line-height: 1.5; color: var(--muted2); }
     .info-content a { color: var(--text); text-decoration: none; }
@@ -41,15 +41,14 @@
     .social-link:hover { border-color: var(--gold); color: var(--gold); }
     .form-group { margin-bottom: 1rem; }
     .form-label { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 0.3rem; }
-    .form-input, .form-textarea, .form-select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1rem; font-family: var(--font-head); font-size: 0.85rem; color: var(--text); outline: none; }
-    .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
+    .form-input, .form-textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1rem; font-family: var(--font-head); font-size: 0.85rem; color: var(--text); outline: none; }
+    .form-input:focus, .form-textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
     .form-textarea { resize: vertical; min-height: 110px; }
     .submit-btn { background: var(--gold); border: none; border-radius: 100px; padding: 0.8rem 1.5rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--bg); cursor: pointer; width: 100%; transition: opacity 0.2s; }
     .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .form-note { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); text-align: center; margin-top: 0.75rem; }
     .success-message { background: rgba(74,222,128,0.1); border: 1px solid #4ade80; border-radius: var(--radius); padding: 0.9rem; margin-bottom: 1rem; font-size: 0.8rem; color: #4ade80; display: none; }
     .error-message { background: rgba(239,68,68,0.1); border: 1px solid #ef4444; border-radius: var(--radius); padding: 0.9rem; margin-bottom: 1rem; font-size: 0.8rem; color: #ef4444; display: none; }
-    @media (max-width: 768px) { .contact-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -68,7 +67,26 @@
       <h1 class="page-title"><span class="accent">Contact</span></h1>
       <p class="page-subtitle">Send a note regarding web builds, photography, or collaborations.</p>
     </header>
-    <div class="contact-grid">
+    <div class="contact-stack">
+      <form id="contactForm" class="contact-form" action="/api/contact" method="POST" novalidate>
+        <h2 class="form-title">Send a Message</h2>
+        <div id="successMessage" class="success-message" role="status">Message sent. I will get back to you shortly.</div>
+        <div id="errorMessage" class="error-message" role="alert">Please enter a valid name, email address, and message.</div>
+        <div class="form-group">
+          <label class="form-label" for="name">Name</label>
+          <input type="text" id="name" name="name" class="form-input" required placeholder="Your name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="email">Email</label>
+          <input type="email" id="email" name="email" class="form-input" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="message">Message</label>
+          <textarea id="message" name="message" class="form-textarea" required placeholder="How can we help?"></textarea>
+        </div>
+        <button type="submit" class="submit-btn">Send Message →</button>
+        <p class="form-note">Direct delivery to hello@lordbismark.me • Replies within 24–48 hours.</p>
+      </form>
       <div class="contact-info">
         <div class="info-card">
           <h2 class="info-title">Email</h2>
@@ -87,34 +105,6 @@
           </div>
         </div>
       </div>
-      <form id="contactForm" class="contact-form" action="/api/contact" method="POST" novalidate>
-        <h2 class="form-title">Send a Message</h2>
-        <div id="successMessage" class="success-message" role="status">Message sent. I will get back to you shortly.</div>
-        <div id="errorMessage" class="error-message" role="alert">Please enter a valid name, email address, and message.</div>
-        <div class="form-group">
-          <label class="form-label" for="name">Name</label>
-          <input type="text" id="name" name="name" class="form-input" required placeholder="Your name" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="email">Email</label>
-          <input type="email" id="email" name="email" class="form-input" required placeholder="you@example.com" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="subject">Topic</label>
-          <select id="subject" name="subject" class="form-select">
-            <option value="web-development">Web Development</option>
-            <option value="photography">Photography & Design</option>
-            <option value="collaboration">Collaboration</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="message">Message</label>
-          <textarea id="message" name="message" class="form-textarea" required placeholder="How can we help?"></textarea>
-        </div>
-        <button type="submit" class="submit-btn">Send Message →</button>
-        <p class="form-note">Direct delivery to hello@lordbismark.me • Replies within 24–48 hours.</p>
-      </form>
     </div>
     <footer class="site-footer">
       <div class="footer-brand"><span class="footer-mark">⬡</span> Markmix Digital</div>
@@ -147,7 +137,6 @@
           source: "contact",
           name: (raw.name || "").trim(),
           email: (raw.email || "").trim(),
-          subject: (raw.subject || "").trim(),
           message: (raw.message || "").trim()
         };
 
