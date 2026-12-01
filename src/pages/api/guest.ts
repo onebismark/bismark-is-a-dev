@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { serviceClient } from '../../lib/supabase';
-import { json, isEmail, clean, readBody, rateLimited, sendMail } from '../../lib/api';
+import { json, isEmail, clean, readBody, rateLimited, sendMail, sendTo, verifyTurnstile, fill } from '../../lib/api';
+import { getContent } from '../../lib/content';
 
 export const prerender = false;
 
@@ -11,6 +12,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   if (clean(b.company_url)) return json({ ok: true }); // honeypot
   if (rateLimited(request, 'guest', 3)) return json({ error: 'Too many submissions. Please try again later.' }, 429);
+  if (!(await verifyTurnstile(request, b))) return json({ error: 'Please complete the "I am human" check and try again.' }, 400);
 
   const sub = {
     full_name: clean(b.fullname, 120),
@@ -47,6 +49,12 @@ export const POST: APIRoute = async ({ request }) => {
     text: `New guest post submission\n\nTitle: ${sub.title}\nBy: ${sub.full_name} <${sub.email}>\nCategory: ${sub.category}\nWords: ${words}\n\n${sub.excerpt}\n\nReview it at https://lordbismark.me/guest-admin`,
     replyTo: sub.email,
   });
+
+  const { emails } = await getContent();
+  if (emails.guestAutoReply) {
+    const vars = { name: sub.full_name.split(' ')[0] || sub.full_name, title: sub.title };
+    await sendTo({ to: sub.email, subject: fill(emails.guestSubject, vars), text: `${fill(emails.guestBody, vars)}\n\n${emails.signature}` });
+  }
 
   return json({ ok: true });
 };

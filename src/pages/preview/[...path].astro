@@ -1,0 +1,57 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Home from '../../components/Home.astro';
+import PageView from '../../components/PageView.astro';
+import PostView from '../../components/PostView.astro';
+import { getContent, getPage } from '../../lib/content';
+import { isAdminToken } from '../../lib/admin-auth';
+import { serviceClient, type Post } from '../../lib/supabase';
+
+// Draft previews from the dashboard. Never cached, never indexed, admins only.
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+const token = Astro.url.searchParams.get('t');
+const allowed = await isAdminToken(token);
+const path = (Astro.params.path ?? '').toString().replace(/^\/+|\/+$/g, '');
+
+let kind: 'home' | 'page' | 'post' = 'home';
+let post: Post | null = null;
+let postSlug = '';
+const content = allowed ? await getContent({ preview: true }) : null;
+const page = allowed && path && !path.startsWith('blog/') ? await getPage(path, { preview: true }) : null;
+
+if (allowed && path.startsWith('blog/')) {
+  kind = 'post';
+  postSlug = path.slice(5);
+  const db = serviceClient();
+  if (db) {
+    const [{ data: saved }, { data: draft }] = await Promise.all([
+      db.from('posts').select('*').eq('slug', postSlug).maybeSingle(),
+      db.from('drafts').select('value').eq('key', `post:${postSlug}`).maybeSingle(),
+    ]);
+    post = (draft?.value as Post) ?? (saved as Post) ?? null;
+  }
+} else if (path) kind = 'page';
+
+if (!allowed) Astro.response.status = 401;
+---
+
+{!allowed || !content ? (
+  <Layout title="Preview" noindex bare>
+    <div class="wrap" style="max-width:560px;padding:4rem 1.5rem">
+      <h1 style="font-size:1.8rem;color:var(--text-strong)">Preview link expired</h1>
+      <p style="color:var(--muted2);margin-top:.8rem">Open the preview again from the dashboard. Preview links only work for signed-in admins and expire after about an hour.</p>
+      <p style="margin-top:1.4rem"><a class="btn btn-primary" href="/cms-dashboard">Open dashboard</a></p>
+    </div>
+  </Layout>
+) : kind === 'home' ? (
+  <Layout title={content.home.metaTitle} content={content} preview>
+    <Home content={content} />
+  </Layout>
+) : kind === 'post' ? (
+  <PostView post={post} slug={postSlug} content={content} preview />
+) : (
+  <PageView page={page} content={content} preview />
+)}

@@ -22,7 +22,7 @@ export default defineConfig({
   adapter: vercel({
     isr: {
       expiration: 60,
-      exclude: [/^\/api\/.+/],
+      exclude: [/^\/api\/.+/, /^\/preview(\/.*)?$/],
       exposeErrBody: true,
       // Lets the dashboard's "Publish now" refresh cached pages instantly (optional).
       ...(process.env.ISR_BYPASS_TOKEN ? { bypassToken: process.env.ISR_BYPASS_TOKEN } : {}),

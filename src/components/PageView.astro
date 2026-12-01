@@ -1,0 +1,37 @@
+---
+import Layout from '../layouts/Layout.astro';
+import type { SitePage } from '../lib/content';
+import type { SiteContent } from '../content/defaults';
+
+interface Props { page: SitePage | null; content: SiteContent; preview?: boolean }
+const { page, content, preview = false } = Astro.props;
+const nf = content.notfound;
+---
+
+{page ? (
+  <Layout title={page.title} description={page.description || undefined} noindex={page.noindex} ogType={(page.og_type as 'website' | 'article' | 'profile') || 'website'} content={content} preview={preview}>
+    {page.page_css && <style slot="head" set:html={page.page_css} />}
+    <Fragment set:html={page.body_html} />
+    {page.page_js && <script is:inline set:html={page.page_js} />}
+  </Layout>
+) : (
+  <Layout title={nf.title} noindex content={content} preview={preview}>
+    <div class="nf wrap">
+      <p class="kicker">{nf.kicker}</p>
+      <h1>{nf.title}</h1>
+      {nf.text && <p>{nf.text}</p>}
+      <p class="actions">
+        {nf.primary.label && <a class="btn btn-primary" href={nf.primary.href}>{nf.primary.label}</a>}
+        {nf.secondary.label && <a class="btn btn-ghost" href={nf.secondary.href}>{nf.secondary.label}</a>}
+      </p>
+    </div>
+  </Layout>
+)}
+
+<style>
+  .nf { max-width: 640px; padding-top: clamp(3rem, 10vw, 6rem); padding-bottom: 3rem; display: grid; gap: .9rem; }
+  .kicker { font-family: var(--font-mono); font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -0.03em; color: var(--text-strong); line-height: 1.1; }
+  .nf > p:not(.kicker) { color: var(--muted2); }
+  .actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .6rem; }
+</style>

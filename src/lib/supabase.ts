@@ -92,6 +92,7 @@ export async function getPublishedPosts(): Promise<Post[]> {
       .from('posts')
       .select('*')
       .eq('status', 'published')
+      .or(`published_at.is.null,published_at.lte.${new Date().toISOString()}`) // scheduled posts wait
       .order('published_at', { ascending: false });
     if (error) { console.error('[posts]', error.message); return []; }
     return (data as Post[]) ?? [];
@@ -105,7 +106,8 @@ export async function getPost(slug: string): Promise<Post | null> {
   try {
     const db = publicClient();
     if (!db) return null;
-    const { data, error } = await db.from('posts').select('*').eq('slug', slug).eq('status', 'published').maybeSingle();
+    const { data, error } = await db.from('posts').select('*').eq('slug', slug).eq('status', 'published')
+      .or(`published_at.is.null,published_at.lte.${new Date().toISOString()}`).maybeSingle();
     if (error) { console.error('[post]', error.message); return null; }
     return data as Post | null;
   } catch (e) {

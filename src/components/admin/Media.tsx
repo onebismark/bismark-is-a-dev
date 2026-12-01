@@ -13,9 +13,30 @@ async function listFiles(): Promise<FileItem[]> {
     .map((f) => ({ name: f.name, url: db()!.storage.from(BUCKET).getPublicUrl(f.name).data.publicUrl, size: (f.metadata as any)?.size ?? 0, created_at: f.created_at ?? '' }));
 }
 
+/** Shrink large photos (max 2000px, WebP) in the browser before uploading. GIF/SVG/PDF are left alone. */
+async function optimise(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 400_000) { bmp.close(); return file; }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' });
+  } catch {
+    return file;
+  }
+}
+
 async function upload(files: File[]): Promise<string[]> {
   const urls: string[] = [];
-  for (const file of files) {
+  for (const original of files) {
+    const file = await optimise(original);
     const safe = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '');
     const name = `${Date.now().toString(36)}-${safe}`;
     const { error } = await db()!.storage.from(BUCKET).upload(name, file, { cacheControl: '31536000', upsert: false, contentType: file.type });
@@ -63,7 +84,7 @@ export function Media({ onPick }: { onPick?: (url: string) => void }) {
   return (
     <div>
       <div class="adm-toolbar">
-        <p class="adm-muted adm-small">Images up to 10 MB (PNG, JPG, WebP, GIF, SVG, AVIF) and PDFs. Files are public once uploaded.</p>
+        <p class="adm-muted adm-small">Images up to 10 MB (PNG, JPG, WebP, GIF, SVG, AVIF) and PDFs. Big photos are resized to 2000px WebP automatically. Files are public once uploaded.</p>
         <label class="adm-btn primary">
           {busy ? 'Uploading…' : 'Upload files'}
           <input ref={input} class="sr-only" type="file" multiple accept="image/*,application/pdf" onChange={(e) => onFiles(e.currentTarget.files)} disabled={busy} />

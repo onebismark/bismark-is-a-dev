@@ -16,7 +16,7 @@ export interface SitePage {
 }
 
 /** URLs that belong to code, so a CMS page can't take them over. */
-export const RESERVED_SLUGS = ['', 'index', 'blog', 'tools', 'projects', 'api', 'cms-dashboard', 'guest-admin', '404', '_astro', '_image', 'sitemap-index.xml', 'robots.txt'];
+export const RESERVED_SLUGS = ['', 'index', 'blog', 'tools', 'projects', 'api', 'cms-dashboard', 'guest-admin', '404', '_astro', '_image', 'sitemap-index.xml', 'robots.txt', 'rss.xml', 'search', 'search.json', 'preview', 'og', 'subscribe'];
 
 import { merge } from './content-merge';
 export { merge };
@@ -26,24 +26,33 @@ const reader = () => serviceClient() ?? publicClient();
 
 let cache: { at: number; value: SiteContent } | null = null;
 
-/** All site settings, merged over the defaults. Cached for a few seconds per server instance. */
-export async function getContent(): Promise<SiteContent> {
-  if (cache && Date.now() - cache.at < 5_000) return cache.value;
-  let value: SiteContent = defaults;
+async function loadDrafts(prefix: string): Promise<Record<string, unknown>> {
+  const db = serviceClient();
+  if (!db) return {};
+  const { data } = await db.from('drafts').select('key,value').like('key', `${prefix}%`);
+  return Object.fromEntries((data ?? []).map((r: { key: string; value: unknown }) => [r.key.slice(prefix.length), r.value]));
+}
+
+/**
+ * All site settings, merged over the defaults. Cached for a few seconds per server instance.
+ * In preview mode, unpublished drafts from the dashboard are applied on top.
+ */
+export async function getContent(opts: { preview?: boolean } = {}): Promise<SiteContent> {
+  if (!opts.preview && cache && Date.now() - cache.at < 5_000) return cache.value;
+  let saved: Record<string, unknown> = {};
   try {
     const db = reader();
     if (db) {
       const { data, error } = await db.from('settings').select('key,value').in('key', SETTINGS_KEYS);
       if (error) console.error('[content] settings', error.message);
-      else {
-        const saved = Object.fromEntries((data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
-        value = Object.fromEntries(SETTINGS_KEYS.map((k) => [k, merge(defaults[k], saved[k])])) as unknown as SiteContent;
-      }
+      else saved = Object.fromEntries((data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
     }
+    if (opts.preview) saved = { ...saved, ...(await loadDrafts('settings:')) };
   } catch (e) {
     console.error('[content] settings', e);
   }
-  cache = { at: Date.now(), value };
+  const value = Object.fromEntries(SETTINGS_KEYS.map((k) => [k, merge(defaults[k], saved[k])])) as unknown as SiteContent;
+  if (!opts.preview) cache = { at: Date.now(), value };
   return value;
 }
 
@@ -51,11 +60,15 @@ const seeds = seedPages as SitePage[];
 export const defaultPages = seeds;
 
 /** A CMS page by slug: the saved version if there is one, otherwise the built-in default. */
-export async function getPage(slug: string): Promise<SitePage | null> {
+export async function getPage(slug: string, opts: { preview?: boolean } = {}): Promise<SitePage | null> {
   const clean = slug.replace(/^\/+|\/+$/g, '').toLowerCase();
   if (RESERVED_SLUGS.includes(clean)) return null;
   const fallback = seeds.find((p) => p.slug === clean) ?? null;
   try {
+    if (opts.preview) {
+      const draft = (await loadDrafts(`page:${clean}`))[''] as SitePage | undefined;
+      if (draft) return { ...(fallback ?? ({} as SitePage)), ...draft, slug: clean, published: true };
+    }
     const db = reader();
     if (!db) return fallback;
     const { data, error } = await db.from('pages').select('*').eq('slug', clean).maybeSingle();
@@ -65,6 +78,19 @@ export async function getPage(slug: string): Promise<SitePage | null> {
   } catch (e) {
     console.error('[content] page', e);
     return fallback;
+  }
+}
+
+/** A redirect for this path, if one was set up in the dashboard. */
+export async function getRedirect(path: string): Promise<{ to: string; permanent: boolean } | null> {
+  try {
+    const db = reader();
+    if (!db) return null;
+    const clean = '/' + path.replace(/^\/+|\/+$/g, '');
+    const { data } = await db.from('redirects').select('to_path,permanent').eq('from_path', clean).maybeSingle();
+    return data ? { to: (data as { to_path: string }).to_path, permanent: (data as { permanent: boolean }).permanent } : null;
+  } catch {
+    return null;
   }
 }
 

@@ -2,12 +2,14 @@
 import Layout from '../../layouts/Layout.astro';
 import { getPublishedPosts, supabaseConfigured } from '../../lib/supabase';
 import { getContent } from '../../lib/content';
+import Newsletter from '../../components/Newsletter.astro';
 import { formatDate, readingTime } from '../../lib/text';
 
 // Rendered on Vercel and cached (ISR), so new posts from the dashboard appear within a minute.
 export const prerender = false;
 
-const [posts, { blog }] = await Promise.all([getPublishedPosts(), getContent()]);
+const [posts, content] = await Promise.all([getPublishedPosts(), getContent()]);
+const { blog } = content;
 
 // Posts that live as hand-made pages in this repo.
 const staticPosts = [
@@ -34,7 +36,7 @@ const items = [
 ];
 ---
 
-<Layout title={`${blog.kicker} — ${blog.title} ${blog.titleAccent}`.replace(/\s+/g, ' ')} description={blog.metaDescription}>
+<Layout title={`${blog.kicker} — ${blog.title} ${blog.titleAccent}`.replace(/\s+/g, ' ')} description={blog.metaDescription} content={content} ogKicker="Blog">
   <div class="blog wrap">
     <header class="blog-head">
       <p class="kicker">{blog.kicker}</p>
@@ -58,6 +60,7 @@ const items = [
         </li>
       ))}
     </ul>
+    <Newsletter content={content} />
     {!supabaseConfigured && import.meta.env.DEV && (
       <p class="dev-note">Dev note: connect Supabase (see SETUP.md) to list posts from the dashboard.</p>
     )}

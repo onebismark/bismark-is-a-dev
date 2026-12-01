@@ -62,6 +62,19 @@ export interface BlogContent { kicker: string; title: string; titleAccent: strin
 export interface ProjectsPageContent { tag: string; title: string; titleAccent: string; subtitle: string; metaDescription: string }
 export interface ThemeContent { dark: ThemeColors; light: ThemeColors }
 
+export interface EmailsContent {
+  contactAutoReply: boolean;
+  contactSubject: string;
+  contactBody: string;
+  guestAutoReply: boolean;
+  guestSubject: string;
+  guestBody: string;
+  signature: string;
+  newsletterSignupTitle: string;
+  newsletterSignupText: string;
+}
+export interface NotFoundContent { kicker: string; title: string; text: string; primary: Cta; secondary: Cta }
+
 export interface SiteContent {
   site: SiteSettings;
   theme: ThemeContent;
@@ -69,6 +82,8 @@ export interface SiteContent {
   tools: ToolsContent;
   blog: BlogContent;
   projects_page: ProjectsPageContent;
+  emails: EmailsContent;
+  notfound: NotFoundContent;
 }
 
 const head = (kicker: string, title: string, titleAccent: string, linkLabel = '', linkHref = ''): SectionHead => ({ kicker, title, titleAccent, linkLabel, linkHref });
@@ -214,6 +229,26 @@ export const defaults: SiteContent = {
     titleAccent: 'Projects',
     subtitle: 'Browser utilities, web builds, and visual/photography work.',
     metaDescription: 'Selected projects by Bismark Agyapong and Markmix Digital: browser utilities, web builds, and visual/photography work.',
+  },
+
+  emails: {
+    contactAutoReply: true,
+    contactSubject: 'Thanks for getting in touch',
+    contactBody: "Hi {name},\n\nThanks for your message. I've received it and will reply within 24–48 hours.\n\nFor reference, here's what you sent:\n\n{message}",
+    guestAutoReply: true,
+    guestSubject: 'We received your guest post: {title}',
+    guestBody: 'Hi {name},\n\nThanks for submitting "{title}". I review every submission personally and will get back to you within 5–7 business days.',
+    signature: '— Bismark Agyapong\nMarkmix Digital · https://lordbismark.me',
+    newsletterSignupTitle: 'Get new posts by email',
+    newsletterSignupText: 'An occasional email when I publish something new. No spam, unsubscribe anytime.',
+  },
+
+  notfound: {
+    kicker: '404',
+    title: "This page doesn't exist.",
+    text: 'It may have been moved or hidden. Try the home page or the blog instead.',
+    primary: { label: 'Go home', href: '/' },
+    secondary: { label: 'Read the blog', href: '/blog' },
   },
 };
 

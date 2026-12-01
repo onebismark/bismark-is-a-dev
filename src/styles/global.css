@@ -229,3 +229,11 @@ main p a:not([class]), main li a:not([class]), main dd a:not([class]) {
   }
   @view-transition { navigation: none; }
 }
+
+/* ── Preview banner ── */
+.preview-bar {
+  position: sticky; top: 0; z-index: 200; text-align: center;
+  padding: .55rem 1rem; background: var(--gold); color: var(--on-gold);
+  font-family: var(--font-mono); font-size: .76rem; letter-spacing: .04em;
+}
+.preview-bar + .site-nav { top: 2.1rem; }

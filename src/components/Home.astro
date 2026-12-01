@@ -1,0 +1,285 @@
+---
+import { Image } from 'astro:assets';
+import avatar from '../assets/profile-pic.webp';
+import type { SiteContent } from '../content/defaults';
+
+interface Props { content: SiteContent }
+const { site, home, tools } = Astro.props.content;
+const show = home.showSections;
+const ext = (href: string) => (/^https?:\/\//.test(href) ? 'noopener' : undefined);
+const customAvatar = site.avatarUrl && /^https?:\/\//.test(site.avatarUrl) ? site.avatarUrl : '';
+const arrow = '→';
+---
+  <!-- ── Hero ── -->
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      {home.eyebrow && <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> {home.eyebrow}</p>}
+      <h1 id="hero-title">
+        {home.greeting} <span class="accent">{home.name}</span>.
+        <span class="hero-sub">{home.headline} <em>{home.headlineAccent}</em></span>
+      </h1>
+      {home.intro && <p class="lead">{home.intro}</p>}
+      <ul class="role-chips" aria-label="Roles">
+        {home.roles.filter(Boolean).map((r) => <li>{r}</li>)}
+        {home.highlightChip && <li>{home.highlightChip}</li>}
+      </ul>
+      <div class="hero-cta">
+        {home.ctaPrimary.label && <a class="btn btn-primary" href={home.ctaPrimary.href} rel={ext(home.ctaPrimary.href)}>{home.ctaPrimary.label}</a>}
+        {home.ctaSecondary.label && <a class="btn btn-ghost" href={home.ctaSecondary.href} rel={ext(home.ctaSecondary.href)}>{home.ctaSecondary.label}</a>}
+      </div>
+    </div>
+    <figure class="hero-portrait">
+      <div class="portrait-ring">
+        {customAvatar
+          ? <img src={customAvatar} alt={home.portraitAlt} width="340" height="340" loading="eager" fetchpriority="high" decoding="async" class="portrait" />
+          : <Image src={avatar} alt={home.portraitAlt} widths={[220, 340, 540]} sizes="(max-width: 820px) 220px, 340px" loading="eager" fetchpriority="high" class="portrait" />}
+      </div>
+      <figcaption>
+        <strong>{home.portraitName}</strong>
+        <span>{home.portraitCaption}</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  {show.facts && home.facts.length > 0 && (
+    <section class="facts wrap" aria-label="Quick facts">
+      <dl style={`--cols:${Math.min(home.facts.length, 4)}`}>
+        {home.facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+      </dl>
+    </section>
+  )}
+
+  {show.doing && (
+    <section class="section wrap" aria-labelledby="do-title">
+      <header class="section-head">
+        <p class="kicker">{home.doing.kicker}</p>
+        <h2 id="do-title">{home.doing.title} <em>{home.doing.titleAccent}</em></h2>
+        {home.doing.linkLabel && <a class="more" href={home.doing.linkHref}>{home.doing.linkLabel}</a>}
+      </header>
+      <div class="grid grid-4">
+        {home.doing.items.map((d, i) => (
+          <article class="card">
+            <span class="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <h3>{d.title}</h3>
+            <p>{d.text}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {show.now && (
+    <section class="section wrap" aria-labelledby="now-title">
+      <header class="section-head">
+        <p class="kicker">{home.now.kicker}</p>
+        <h2 id="now-title">{home.now.title} <em>{home.now.titleAccent}</em></h2>
+        {home.now.linkLabel && <a class="more" href={home.now.linkHref}>{home.now.linkLabel}</a>}
+      </header>
+      <div class="grid grid-3">
+        {home.now.items.map((n) => (
+          <article class="card card-line">
+            <h3>{n.title}</h3>
+            <p>{n.text}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {show.work && (
+    <section class="section wrap" aria-labelledby="work-title">
+      <header class="section-head">
+        <p class="kicker">{home.work.kicker}</p>
+        <h2 id="work-title">{home.work.title} <em>{home.work.titleAccent}</em></h2>
+        {home.work.linkLabel && <a class="more" href={home.work.linkHref}>{home.work.linkLabel}</a>}
+      </header>
+      <div class="grid grid-3">
+        {home.work.items.map((p) => (
+          <a class="card card-link" href={p.href || '#'} rel={ext(p.href)}>
+            {p.tag && <span class="tag">{p.tag}</span>}
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+            <ul class="tech">{(p.tech ?? []).map((t) => <li>{t}</li>)}</ul>
+            <span class="go" aria-hidden="true">{arrow}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {(show.tools || show.uses) && (
+    <section class="section wrap split" aria-label="Tools and setup">
+      {show.tools && (
+        <div>
+          <header class="section-head">
+            <p class="kicker">{home.toolsSection.kicker}</p>
+            <h2>{home.toolsSection.title} <em>{home.toolsSection.titleAccent}</em></h2>
+          </header>
+          <ul class="tool-list">
+            {tools.items.map((t) => (
+              <li>
+                <a href={t.href} rel={ext(t.href)}>
+                  <span><strong>{t.name}</strong><small>{t.text}</small></span>
+                  <span aria-hidden="true">{arrow}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {home.toolsSection.linkLabel && <a class="more" href={home.toolsSection.linkHref}>{home.toolsSection.linkLabel}</a>}
+        </div>
+      )}
+      {show.uses && (
+        <div>
+          <header class="section-head">
+            <p class="kicker">{home.uses.kicker}</p>
+            <h2>{home.uses.title} <em>{home.uses.titleAccent}</em></h2>
+          </header>
+          <dl class="uses">
+            {home.uses.items.map((u) => <div><dt>{u.label}</dt><dd>{u.value}</dd></div>)}
+          </dl>
+          {home.uses.linkLabel && <a class="more" href={home.uses.linkHref}>{home.uses.linkLabel}</a>}
+        </div>
+      )}
+    </section>
+  )}
+
+  {show.cta && (
+    <section class="cta wrap" aria-labelledby="cta-title">
+      <div class="cta-box">
+        <p class="kicker">{home.cta.kicker}</p>
+        <h2 id="cta-title">{home.cta.title} <em>{home.cta.titleAccent}</em></h2>
+        {home.cta.text && <p>{home.cta.text}</p>}
+        <div class="hero-cta">
+          {home.cta.primary.label && <a class="btn btn-primary" href={home.cta.primary.href} rel={ext(home.cta.primary.href)}>{home.cta.primary.label}</a>}
+          {home.cta.secondary.label && <a class="btn btn-ghost" href={home.cta.secondary.href} rel={ext(home.cta.secondary.href)}>{home.cta.secondary.label}</a>}
+        </div>
+        <ul class="socials" aria-label="Elsewhere">
+          {site.socials.map((s) => <li><a href={s.href} rel="noopener me">{s.label} <span>{s.handle}</span></a></li>)}
+        </ul>
+      </div>
+    </section>
+  )}
+
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1.35fr 1fr; gap: 3rem; align-items: center;
+    padding-top: clamp(2.5rem, 7vw, 5.5rem); padding-bottom: 3rem;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: .55rem;
+    font-family: var(--font-mono); font-size: .74rem; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted2); border: 1px solid var(--border); background: var(--surface);
+    padding: .4rem .8rem; border-radius: 999px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse-green 2.5s ease-in-out infinite; }
+  h1 {
+    margin-top: 1.2rem; font-size: clamp(2.3rem, 6vw, 4rem); line-height: 1.04; letter-spacing: -0.03em;
+    font-weight: 800; color: var(--text-strong);
+  }
+  .accent { color: var(--gold); }
+  .hero-sub { display: block; font-size: .62em; font-weight: 600; color: var(--text); margin-top: .5rem; letter-spacing: -0.02em; }
+  em { font-family: var(--font-serif); font-style: italic; font-weight: 400; color: var(--gold); }
+  .lead { margin-top: 1.25rem; font-size: 1.05rem; color: var(--muted2); max-width: 56ch; line-height: 1.65; }
+  .role-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.4rem; }
+  .role-chips li {
+    font-family: var(--font-mono); font-size: .72rem; letter-spacing: .05em;
+    padding: .35rem .7rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text); background: var(--surface);
+  }
+  .role-chips li:last-child { color: var(--gold); background: var(--gold-soft); border-color: var(--border-h); }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.8rem; }
+
+  .hero-portrait { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+  .portrait-ring {
+    padding: 8px; border-radius: 50%;
+    background: conic-gradient(from 140deg, var(--gold), transparent 30%, var(--gold-soft) 60%, var(--gold));
+    box-shadow: 0 30px 80px -30px var(--gold-glow);
+  }
+  .portrait { width: min(340px, 70vw); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: var(--surface2); border: 4px solid var(--bg); }
+  figcaption { text-align: center; display: grid; gap: .15rem; }
+  figcaption strong { color: var(--text-strong); }
+  figcaption span { font-family: var(--font-mono); font-size: .75rem; color: var(--muted2); }
+
+  .facts dl {
+    display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr);
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden;
+  }
+  .facts dl > div { padding: 1.1rem 1.25rem; border-right: 1px solid var(--border); }
+  .facts dl > div:last-child { border-right: 0; }
+  dt { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  dd { margin-top: .3rem; color: var(--text); font-size: .95rem; }
+
+  .section { padding-top: clamp(3.5rem, 8vw, 6rem); }
+  .section-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .4rem 1rem; margin-bottom: 1.75rem; }
+  .kicker { grid-column: 1 / -1; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  .section-head h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); line-height: 1.1; letter-spacing: -0.02em; color: var(--text-strong); }
+  .more { font-family: var(--font-mono); font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted2); text-decoration: none; white-space: nowrap; }
+  .more:hover { color: var(--gold); }
+
+  .grid { display: grid; gap: 1rem; }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .card {
+    position: relative; display: flex; flex-direction: column; gap: .6rem;
+    padding: 1.4rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border);
+    text-decoration: none; color: inherit; transition: border-color .15s, transform .15s, background .15s;
+  }
+  .card h3 { font-size: 1.05rem; color: var(--text-strong); letter-spacing: -0.01em; }
+  .card p { color: var(--muted2); font-size: .92rem; line-height: 1.6; }
+  .num { font-family: var(--font-mono); font-size: .72rem; color: var(--gold); }
+  .card-line { border-left: 3px solid var(--gold); }
+  .card-link:hover { border-color: var(--border-h); transform: translateY(-2px); background: var(--surface2); }
+  .tag { align-self: flex-start; font-family: var(--font-mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); background: var(--gold-soft); padding: .25rem .55rem; border-radius: 999px; }
+  .tech { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; margin-top: auto; padding-top: .4rem; }
+  .tech li { font-family: var(--font-mono); font-size: .68rem; color: var(--muted2); border: 1px solid var(--border); padding: .2rem .5rem; border-radius: 6px; }
+  .go { position: absolute; top: 1.2rem; right: 1.3rem; color: var(--muted); transition: color .15s, transform .15s; }
+  .card-link:hover .go { color: var(--gold); transform: translateX(3px); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .split .section-head { grid-template-columns: 1fr; }
+  .tool-list { list-style: none; display: grid; gap: .6rem; margin-bottom: 1.2rem; }
+  .tool-list a {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1rem 1.15rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface);
+    text-decoration: none; color: inherit; transition: border-color .15s, background .15s;
+  }
+  .tool-list a:hover { border-color: var(--border-h); background: var(--surface2); }
+  .tool-list strong { display: block; color: var(--text-strong); font-size: .98rem; }
+  .tool-list small { display: block; color: var(--muted2); font-size: .85rem; margin-top: .15rem; }
+  .uses { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.2rem; }
+  .uses > div { background: var(--surface); padding: 1rem 1.15rem; }
+
+  .cta { padding-top: clamp(3.5rem, 8vw, 6rem); }
+  .cta-box {
+    text-align: center; padding: clamp(2rem, 6vw, 3.5rem); border-radius: 22px;
+    border: 1px solid var(--border-h);
+    background: radial-gradient(120% 140% at 50% 0%, var(--gold-soft), transparent 60%), var(--surface);
+  }
+  .cta-box h2 { font-size: clamp(1.8rem, 4.4vw, 2.8rem); letter-spacing: -0.02em; color: var(--text-strong); margin-top: .6rem; }
+  .cta-box > p:not(.kicker) { color: var(--muted2); margin: .9rem auto 0; max-width: 52ch; }
+  .cta-box .hero-cta { justify-content: center; }
+  .socials { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.4rem; margin-top: 2rem; }
+  .socials a { color: var(--text); text-decoration: none; font-size: .9rem; }
+  .socials a span { color: var(--muted2); font-family: var(--font-mono); font-size: .75rem; margin-left: .25rem; }
+  .socials a:hover, .socials a:hover span { color: var(--gold); }
+
+  @media (max-width: 960px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; text-align: left; gap: 2rem; }
+    .hero-portrait { order: -1; align-items: flex-start; flex-direction: row; }
+    .portrait { width: 96px; border-width: 3px; }
+    .portrait-ring { padding: 4px; }
+    figcaption { text-align: left; }
+    .facts dl { grid-template-columns: 1fr 1fr; }
+    .facts dl > div:nth-child(2) { border-right: 0; }
+    .facts dl > div:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .grid-4, .grid-3 { grid-template-columns: 1fr; }
+    .section-head { grid-template-columns: 1fr; }
+    .uses { grid-template-columns: 1fr; }
+  }
+</style>

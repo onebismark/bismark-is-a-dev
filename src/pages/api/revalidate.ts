@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { serviceClient } from '../../lib/supabase';
 import { listPages, getContent } from '../../lib/content';
 import { json } from '../../lib/api';
+import { isAdminToken, bearer } from '../../lib/admin-auth';
 
 export const prerender = false;
 
@@ -14,21 +15,16 @@ export const POST: APIRoute = async ({ request, site }) => {
   const token = import.meta.env.ISR_BYPASS_TOKEN as string | undefined;
   if (!token) return json({ ok: false, error: 'not-configured' }, 200);
 
-  // Only signed-in admins may trigger this.
-  const auth = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  // Only signed-in admins (with 2FA when enabled) may trigger this.
+  if (!(await isAdminToken(bearer(request)))) return json({ error: 'Unauthorized' }, 401);
   const db = serviceClient();
-  if (!auth || !db) return json({ error: 'Unauthorized' }, 401);
-  const { data: userData } = await db.auth.getUser(auth);
-  const uid = userData.user?.id;
-  if (!uid) return json({ error: 'Unauthorized' }, 401);
-  const { data: admin } = await db.from('admins').select('user_id').eq('user_id', uid).maybeSingle();
-  if (!admin) return json({ error: 'Forbidden' }, 403);
+  if (!db) return json({ error: 'Not configured' }, 503);
 
   const origin = new URL(request.url).origin || site?.origin || 'https://lordbismark.me';
   const [pages, { tools }] = await Promise.all([listPages(), getContent()]);
   const { data: posts } = await db.from('posts').select('slug').eq('status', 'published');
   const paths = [
-    '/', '/blog', '/projects', '/tools', '/sitemap-index.xml',
+    '/', '/blog', '/projects', '/tools', '/search', '/sitemap-index.xml', '/rss.xml', '/search.json',
     ...tools.items.map((t) => t.href).filter((h) => h.startsWith('/')),
     ...pages.map((p) => `/${p.slug}`),
     ...(posts ?? []).map((p: { slug: string }) => `/blog/${p.slug}`),

@@ -129,3 +129,23 @@ export const themeSchema: Field[] = [
   { k: 'dark', label: 'Dark mode (default)', type: 'group', open: true, fields: colors, help: 'Built-in: background #09090e, cards #0f0f17, text #edeae2, secondary #9d99ab, accent #cfaa5a.' },
   { k: 'light', label: 'Light mode', type: 'group', open: true, fields: colors, help: 'Built-in: background #f5f3ee, cards #ffffff, text #1c1a16, secondary #5c5348, accent #7a5414.' },
 ];
+
+export const emailsSchema: Field[] = [
+  { k: 'contactAutoReply', label: 'Send an automatic reply to contact-form messages', type: 'bool' },
+  { k: 'contactSubject', label: 'Contact reply: subject', type: 'text' },
+  { k: 'contactBody', label: 'Contact reply: message', type: 'textarea', rows: 6, help: 'You can use {name}, {message} and {topic}.' },
+  { k: 'guestAutoReply', label: 'Send an automatic reply to guest-post submissions', type: 'bool' },
+  { k: 'guestSubject', label: 'Guest reply: subject', type: 'text', help: 'You can use {name} and {title}.' },
+  { k: 'guestBody', label: 'Guest reply: message', type: 'textarea', rows: 5, help: 'You can use {name} and {title}.' },
+  { k: 'signature', label: 'Email signature (added to every email)', type: 'textarea', rows: 3 },
+  { k: 'newsletterSignupTitle', label: 'Newsletter signup box: heading', type: 'text' },
+  { k: 'newsletterSignupText', label: 'Newsletter signup box: text', type: 'textarea', rows: 2 },
+];
+
+export const notFoundSchema: Field[] = [
+  { k: 'kicker', label: 'Small label', type: 'text' },
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'text', label: 'Text', type: 'textarea', rows: 2 },
+  cta('primary', 'Main button'),
+  cta('secondary', 'Second button'),
+];
