@@ -42,6 +42,7 @@
     .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
     .form-textarea { resize: vertical; min-height: 120px; }
     .submit-btn { background: var(--gold); border: none; border-radius: 100px; padding: 0.8rem 1.5rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--bg); cursor: pointer; width: 100%; }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .form-note { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); text-align: center; margin-top: 0.75rem; }
     .success-message { background: rgba(74,222,128,0.1); border: 1px solid #4ade80; border-radius: var(--radius); padding: 0.9rem; margin-bottom: 1rem; font-size: 0.8rem; color: #4ade80; display: none; }
     .error-message { background: rgba(239,68,68,0.1); border: 1px solid #ef4444; border-radius: var(--radius); padding: 0.9rem; margin-bottom: 1rem; font-size: 0.8rem; color: #ef4444; display: none; }
@@ -68,7 +69,7 @@
       <div class="contact-info">
         <div class="info-card">
           <h2 class="info-title">Direct Email</h2>
-          <div class="info-content"><a href="mailto:bismarkagyapong2007@gmail.com">bismarkagyapong2007@gmail.com</a></div>
+          <div class="info-content"><a href="mailto:hello@lordbismark.me">hello@lordbismark.me</a></div>
         </div>
         <div class="info-card">
           <h2 class="info-title">Base</h2>
@@ -79,9 +80,9 @@
           <div class="info-content">Responsive web applications, browser utilities, visual design, and photography.</div>
         </div>
       </div>
-      <form id="companyContactForm" class="contact-form" action="/api/studio-inquiry" method="POST" novalidate>
+      <form id="companyContactForm" class="contact-form" action="/api/contact" method="POST" novalidate>
         <h2 class="form-title">Project Brief</h2>
-        <div id="companySuccess" class="success-message" role="status">Brief validated locally. Connect `/api/studio-inquiry` on your backend to store or forward inquiries.</div>
+        <div id="companySuccess" class="success-message" role="status">Brief sent via hello@lordbismark.me. We will follow up shortly.</div>
         <div id="companyError" class="error-message" role="alert">Please fill out your name, valid email, inquiry type, and project details.</div>
         <div class="form-group">
           <label class="form-label" for="company-name">Name *</label>
@@ -105,8 +106,8 @@
           <label class="form-label" for="company-details">Project Details *</label>
           <textarea id="company-details" name="details" class="form-textarea" required placeholder="Describe what you need built, target timeline, and key links..."></textarea>
         </div>
-        <button type="submit" class="submit-btn">Submit Brief →</button>
-        <p class="form-note">Connect `/api/studio-inquiry` before deploying to production.</p>
+        <button type="submit" id="companySubmitBtn" class="submit-btn">Submit Brief →</button>
+        <p class="form-note">Delivered via hello@lordbismark.me</p>
       </form>
     </div>
     <footer class="site-footer">
@@ -125,21 +126,62 @@
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const form = document.getElementById("companyContactForm");
+      const btn = document.getElementById("companySubmitBtn");
       const ok = document.getElementById("companySuccess");
       const err = document.getElementById("companyError");
-      if (!form || !ok || !err) return;
-      form.addEventListener("submit", (e) => {
+      if (!form || !btn || !ok || !err) return;
+
+      form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const data = Object.fromEntries(new FormData(form).entries());
-        const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((data.email || "").trim());
-        if (!(data.name || "").trim() || !validEmail || !(data.type || "").trim() || !(data.details || "").trim()) {
+        const fd = new FormData(form);
+        const name = String(fd.get("name") || "").trim();
+        const email = String(fd.get("email") || "").trim();
+        const type = String(fd.get("type") || "").trim();
+        const details = String(fd.get("details") || "").trim();
+        const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+        if (!name || !validEmail || !type || !details) {
           ok.style.display = "none";
+          err.textContent = "Please fill out your name, valid email, inquiry type, and project details.";
           err.style.display = "block";
           return;
         }
+
         err.style.display = "none";
-        ok.style.display = "block";
-        form.reset();
+        ok.style.display = "none";
+        btn.disabled = true;
+        btn.textContent = "Submitting...";
+
+        try {
+          const res = await fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              source: "contact-company",
+              name,
+              email,
+              company: name,
+              subject: type,
+              message: details
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            err.textContent = data.error || "Could not submit brief. Please try again.";
+            err.style.display = "block";
+            return;
+          }
+
+          form.reset();
+          ok.style.display = "block";
+        } catch {
+          err.textContent = "Network error while submitting brief.";
+          err.style.display = "block";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Submit Brief →";
+        }
       });
     });
   </script>
