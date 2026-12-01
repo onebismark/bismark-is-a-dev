@@ -92,6 +92,10 @@
           <label class="form-label" for="company-email">Email *</label>
           <input type="email" id="company-email" name="email" class="form-input" required placeholder="name@domain.com" />
         </div>
+        <div style="position:absolute;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
+          <label for="website">Website</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+        </div>
         <div class="form-group">
           <label class="form-label" for="company-type">Service Type *</label>
           <select id="company-type" name="type" class="form-select" required>
@@ -138,6 +142,7 @@
         const email = String(fd.get("email") || "").trim();
         const type = String(fd.get("type") || "").trim();
         const details = String(fd.get("details") || "").trim();
+        const website = String(fd.get("website") || "").trim();
         const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
         if (!name || !validEmail || !type || !details) {
@@ -162,7 +167,8 @@
               email,
               company: name,
               subject: type,
-              message: details
+              message: details,
+              website
             })
           });
           const data = await res.json().catch(() => ({}));
