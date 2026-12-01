@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { db } from './db';
+import { db, friendlyError } from './db';
 import { Fields, type Field } from './fields';
 import { defaults, type SettingsKey } from '../../content/defaults';
 import { merge } from '../../lib/content-merge';
@@ -15,7 +15,8 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    db()!.from('settings').select('value').eq('key', settingsKey).maybeSingle().then(({ data }) => {
+    db()!.from('settings').select('value').eq('key', settingsKey).maybeSingle().then(({ data, error }) => {
+      if (error) setMsg({ kind: 'error', text: friendlyError(error.message) });
       const v = merge(defaults[settingsKey], data?.value ?? {}) as Record<string, any>;
       setValue(v); setSaved(JSON.stringify(v)); setCustomised(Boolean(data));
     });
@@ -34,7 +35,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
     setBusy(true); setMsg(null);
     const { error } = await db()!.from('settings').upsert({ key: settingsKey, value });
     setBusy(false);
-    if (error) { setMsg({ kind: 'error', text: error.message }); return; }
+    if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
     setSaved(JSON.stringify(value)); setCustomised(true);
     setMsg({ kind: 'ok', text: await publish() });
   }

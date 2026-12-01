@@ -184,18 +184,27 @@ create policy "pages admin all" on public.pages for all to authenticated using (
 
 -- ═══ Media uploads (images for pages, posts, avatar) ═════════════
 -- A public bucket: anyone can view files, only admins can upload/replace/delete.
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('media', 'media', true, 10485760, array['image/png','image/jpeg','image/webp','image/gif','image/svg+xml','image/avif','application/pdf'])
-on conflict (id) do update set public = true;
+-- Wrapped so that if Supabase ever refuses a storage change, the rest of this
+-- script (tables, security rules) still runs. If you see a warning about it,
+-- create a public bucket named "media" in Supabase → Storage instead.
+do $$
+begin
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('media', 'media', true, 10485760, array['image/png','image/jpeg','image/webp','image/gif','image/svg+xml','image/avif','application/pdf'])
+  on conflict (id) do update set public = true;
 
-drop policy if exists "media public read" on storage.objects;
-create policy "media public read" on storage.objects for select to anon, authenticated using (bucket_id = 'media');
-drop policy if exists "media admin insert" on storage.objects;
-create policy "media admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'media' and public.is_admin());
-drop policy if exists "media admin update" on storage.objects;
-create policy "media admin update" on storage.objects for update to authenticated using (bucket_id = 'media' and public.is_admin()) with check (bucket_id = 'media' and public.is_admin());
-drop policy if exists "media admin delete" on storage.objects;
-create policy "media admin delete" on storage.objects for delete to authenticated using (bucket_id = 'media' and public.is_admin());
+  execute 'drop policy if exists "media public read" on storage.objects';
+  execute 'create policy "media public read" on storage.objects for select to anon, authenticated using (bucket_id = ''media'')';
+  execute 'drop policy if exists "media admin insert" on storage.objects';
+  execute 'create policy "media admin insert" on storage.objects for insert to authenticated with check (bucket_id = ''media'' and public.is_admin())';
+  execute 'drop policy if exists "media admin update" on storage.objects';
+  execute 'create policy "media admin update" on storage.objects for update to authenticated using (bucket_id = ''media'' and public.is_admin()) with check (bucket_id = ''media'' and public.is_admin())';
+  execute 'drop policy if exists "media admin delete" on storage.objects';
+  execute 'create policy "media admin delete" on storage.objects for delete to authenticated using (bucket_id = ''media'' and public.is_admin())';
+exception when others then
+  raise warning 'Media storage setup skipped: %. Create a public bucket named "media" in Supabase → Storage.', sqlerrm;
+end
+$$;
 
 -- ═══ Starter content (only if the tables are empty) ═════════════
 insert into public.projects (title, category, description, tech, url, link_label, sort_order)
@@ -218,3 +227,8 @@ where not exists (select 1 from public.projects);
 --    insert into public.admins (user_id)
 --    select id from auth.users where email = 'iamlordbismark@gmail.com'
 --    on conflict do nothing;
+
+-- ═══ Refresh the API ════════════════════════════════════════════
+-- Tell Supabase's API about new tables right away (fixes "Could not find the
+-- table … in the schema cache").
+notify pgrst, 'reload schema';
