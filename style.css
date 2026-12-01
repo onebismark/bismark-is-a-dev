@@ -29,8 +29,8 @@
   --cyan:        #5ac8cf;
   --text:        #edeae2;
   --text-strong: #ffffff;
-  --muted:       #5c5968;
-  --muted2:      #7e7a8c;
+  --muted:       #8b8799; /* was #5c5968 — raised to meet WCAG AA 4.5:1 */
+  --muted2:      #9d99ab; /* was #7e7a8c */
   --radius:      14px;
 
   /* scanline / orb strengths */
@@ -60,14 +60,14 @@
   --surface2:    #ede9e1;
   --border:      rgba(0, 0, 0, 0.08);
   --border-h:    rgba(160, 120, 40, 0.4);
-  --gold:        #9a6f1e;
+  --gold:        #7a5414; /* was #9a6f1e — darker for AA contrast on light bg */
   --gold-soft:   rgba(160, 120, 40, 0.1);
   --gold-glow:   rgba(160, 120, 40, 0.18);
   --cyan:        #1a8e96;
   --text:        #1c1a16;
   --text-strong: #000000;
-  --muted:       #998f80;
-  --muted2:      #6b6155;
+  --muted:       #6f6659; /* was #998f80 */
+  --muted2:      #5c5348; /* was #6b6155 */
 
   --scanline-opacity: 0;
   --orb1-color:  rgba(207,170,90,0.18);
@@ -554,7 +554,37 @@ body {
   .avatar-spin, .orb, .status-dot, .studio-dot { animation: none; }
   .link-card { transition: none; }
   .theme-toggle { transition: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
+
+/* ── Links inside running text: underline so they aren't told apart by colour alone (WCAG 1.4.1) ── */
+main p a:not([class]),
+main li a:not([class]),
+main dd a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+/* ── Skip link ── */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 10000;
+  padding: 0.6rem 1rem;
+  background: var(--gold);
+  color: var(--bg);
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus { top: 1rem; }
 
 /* ════════════════════════════════
    GLOBAL CURSOR & FOCUS OVERRIDE
@@ -582,3 +612,6 @@ button:focus:not(:focus-visible) {
   outline: none !important;
   box-shadow: none !important;
 }
+
+/* ── Links inside callout boxes: use the accent colour instead of browser-default blue ── */
+.callout a:not([class]) { color: var(--gold); }

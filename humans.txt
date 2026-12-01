@@ -1,7 +1,7 @@
 /* TEAM */
 Founder & Developer: Bismark Agyapong (Lord Bismark)
 Studio: Markmix Digital (2023 - present)
-Site: https://lordbismark.vercel.app
+Site: https://lordbismark.me
 GitHub: https://github.com/onebismark
 X: https://x.com/onebismark_
 LinkedIn: https://www.linkedin.com/in/bismark-agyapong

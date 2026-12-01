@@ -24,12 +24,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Markmix ZipFile Creator</title>
+  <link rel="canonical" href="https://lordbismark.me/tools/zip-creator" />
+    <meta name="description" content="Bundle files into a ZIP archive right in your browser. Nothing is uploaded to a server." />
+    <meta property="og:title" content="ZIP Creator — Markmix Digital Tools" />
+    <meta property="og:description" content="Bundle files into a ZIP archive right in your browser. Nothing is uploaded to a server." />
+    <meta property="og:url" content="https://lordbismark.me/tools/zip-creator" />
+    <meta property="og:image" content="https://lordbismark.me/profile-pic.webp" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
   <link rel="stylesheet" href="/tools/zip-creator/style.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="/tools/zip-creator/script.js" defer></script>
 </head>
 <body>
-  <div class="container">
+  <div class="container" role="main">
     <header>
       <h1>Markmix ZipFile Creator</h1>
       <p>Create compressed zip files from your files easily</p>
@@ -51,7 +59,7 @@
         <button type="button" class="clear-btn" id="clearBtn" disabled>Clear Files</button>
       </div>
 
-      <input type="file" class="file-input" id="fileInput" multiple />
+      <input type="file" class="file-input" id="fileInput" aria-label="Choose files" multiple />
 
       <div class="file-list" id="fileList"></div>
 

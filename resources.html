@@ -6,14 +6,14 @@
   <title>Resources — Markmix Digital</title>
   <meta name="description" content="Practical web utilities and clean HTML/CSS/JS snippets from Markmix Digital (2023 - present)." />
   <meta name="author" content="Markmix Digital" />
-  <link rel="canonical" href="https://bismark.is-a.dev/resources.html" />
+  <link rel="canonical" href="https://lordbismark.me/resources" />
   <meta property="og:title" content="Resources — Markmix Digital" />
   <meta property="og:description" content="Practical web utilities and clean HTML/CSS/JS snippets from Markmix Digital (2023 - present)." />
-  <meta property="og:image" content="https://cdn.jsdelivr.net/gh/onebismark/files@refs/heads/main/profile.avif" />
-  <meta property="og:url" content="https://bismark.is-a.dev/resources.html" />
+  <meta property="og:image" content="https://lordbismark.me/profile-pic.webp" />
+  <meta property="og:url" content="https://lordbismark.me/resources" />
   <meta property="og:site_name" content="Markmix Digital" />
   <meta property="og:type" content="website" />
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:card" content="summary" />
   <meta name="theme-color" content="#09090e" id="meta-theme-color" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23cfaa5a'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='%2309090e' font-family='monospace'%3E%E2%AC%A1%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,6 +41,7 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <div class="ambient ambient-1" aria-hidden="true"></div>
   <div class="ambient ambient-2" aria-hidden="true"></div>
   <div class="ambient ambient-3" aria-hidden="true"></div>
@@ -49,8 +50,8 @@
     <span class="theme-toggle__icon theme-toggle__icon--moon">🌙</span>
     <span class="theme-toggle__icon theme-toggle__icon--sun">☀️</span>
   </button>
-  <main class="container">
-    <a href="index.html" class="back-btn">← Back to Home</a>
+  <main id="main" class="container">
+    <a href="/" class="back-btn">← Back to Home</a>
     <header class="page-header">
       <div class="page-tag"><span>📚</span> Resources</div>
       <h1 class="page-title">Tools & <span class="accent">Snippets</span></h1>
@@ -60,17 +61,17 @@
       <div class="resource-card">
         <h2 class="resource-title">ZIP Creator & Extractor</h2>
         <p class="resource-description">Client-side archive creation and extraction workflow for bundling or unpacking files in the browser.</p>
-        <a href="projects.html" class="resource-link">View project →</a>
+        <a href="/projects" class="resource-link">View project →</a>
       </div>
       <div class="resource-card">
         <h2 class="resource-title">QR Code & Age Utilities</h2>
         <p class="resource-description">Focused browser utilities built with clean markup, instant feedback, and zero heavy dependencies.</p>
-        <a href="projects.html" class="resource-link">View project →</a>
+        <a href="/projects" class="resource-link">View project →</a>
       </div>
       <div class="resource-card">
         <h2 class="resource-title">File Converter Workflow</h2>
         <p class="resource-description">Straightforward client-side format conversion designed for fast, predictable results.</p>
-        <a href="contact.html" class="resource-link">Ask about custom tools →</a>
+        <a href="/contact" class="resource-link">Ask about custom tools →</a>
       </div>
     </div>
     <section style="width:100%; display:flex; flex-direction:column; gap:1.25rem;">
@@ -80,7 +81,7 @@
           <h3 style="font-family:var(--font-head); font-size:0.9rem; font-weight:600; color:var(--text);">Theme Toggle Helper</h3>
           <button type="button" class="copy-btn" data-copy-target="snippet1">Copy Code</button>
         </div>
-        <pre id="snippet1" class="code-snippet">const root = document.documentElement;
+        <pre id="snippet1" class="code-snippet" tabindex="0">const root = document.documentElement;
 const toggle = document.getElementById("theme-toggle");
 toggle?.addEventListener("click", () => {
   const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -94,11 +95,11 @@ toggle?.addEventListener("click", () => {
       <div class="footer-brand"><span class="footer-mark">⬡</span> Markmix Digital</div>
       <p class="footer-copy">© <span id="year">2026</span> Markmix Digital (2023 - present). All rights reserved.</p>
       <nav class="footer-links" aria-label="Footer pages">
-        <a href="about-company.html">About Markmix Digital</a>
-        <a href="projects.html">Projects</a>
-        <a href="resources.html">Resources</a>
-        <a href="privacy.html">Privacy Policy</a>
-        <a href="terms.html">Terms of Service</a>
+        <a href="/company">About Markmix Digital</a>
+        <a href="/projects">Projects</a>
+        <a href="/resources">Resources</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
       </nav>
     </footer>
   </main>

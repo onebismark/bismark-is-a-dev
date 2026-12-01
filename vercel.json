@@ -6,5 +6,37 @@
       "source": "/tools/:slug",
       "destination": "/tools/:slug/index.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/about-company",
+      "destination": "/company",
+      "permanent": true
+    },
+    {
+      "source": "/index-blog",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)\\.(webp|avif|png|jpg|jpeg|svg|ico|woff2)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(css|js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    }
   ]
 }

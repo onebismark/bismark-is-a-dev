@@ -33,7 +33,7 @@ header h1 {
 }
 
 header p {
-    color: #7f8c8d;
+    color: #5f6b6c;
     font-size: 1.1rem;
 }
 
@@ -54,7 +54,7 @@ header p {
 
 .upload-area i {
     font-size: 48px;
-    color: #3498db;
+    color: #1f6fb2;
     margin-bottom: 15px;
 }
 
@@ -65,7 +65,7 @@ header p {
 
 .upload-area p {
     margin-bottom: 20px;
-    color: #7f8c8d;
+    color: #5f6b6c;
 }
 
 .file-input {
@@ -81,7 +81,7 @@ header p {
 }
 
 .browse-btn {
-    background: #3498db;
+    background: #1f6fb2;
     color: white;
     border: none;
     padding: 12px 25px;
@@ -197,7 +197,7 @@ header p {
 
 .progress-text {
     text-align: center;
-    color: #7f8c8d;
+    color: #5f6b6c;
     font-weight: 500;
 }
 
@@ -247,7 +247,7 @@ header p {
 footer {
     text-align: center;
     padding: 20px;
-    color: #7f8c8d;
+    color: #5f6b6c;
     border-top: 1px solid #eee;
     background: white;
 }
@@ -257,7 +257,7 @@ footer {
 }
 
 .footer-links a {
-    color: #3498db;
+    color: #1f6fb2;
     text-decoration: none;
     margin: 0 10px;
     transition: color 0.3s ease;
@@ -290,7 +290,7 @@ footer {
 
 .empty-state {
     text-align: center;
-    color: #7f8c8d;
+    color: #5f6b6c;
     padding: 20px;
     font-style: italic;
 }

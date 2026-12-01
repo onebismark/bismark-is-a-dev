@@ -3,9 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, follow" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23cfaa5a'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='%2309090e' font-family='monospace'%3E%E2%AC%A1%3C/text%3E%3C/svg%3E" />
   <title>Markmix Archive Extractor</title>
+  <link rel="canonical" href="https://lordbismark.me/tools/zip-extractor" />
+    <meta name="description" content="Open ZIP archives and download the files inside, right in your browser. Nothing is uploaded to a server." />
+    <meta property="og:title" content="ZIP Extractor — Markmix Digital Tools" />
+    <meta property="og:description" content="Open ZIP archives and download the files inside, right in your browser. Nothing is uploaded to a server." />
+    <meta property="og:url" content="https://lordbismark.me/tools/zip-extractor" />
+    <meta property="og:image" content="https://lordbismark.me/profile-pic.webp" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
   <style>
     /* Reset and Global Styles */
     * {
@@ -533,7 +544,7 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="container" role="main">
     <div class="header">
       <i class="fas fa-file-archive icon"></i>
       <h1>Markmix Archive Extractor</h1>
@@ -543,7 +554,7 @@
     <div class="upload-area" id="dropArea">
       <i class="fas fa-cloud-upload-alt upload-icon"></i>
       <p class="upload-text">Drag & drop your archive here or click to browse</p>
-      <input type="file" id="fileInput" accept=".zip,.rar,.7z,.tar,.gz,.bz2,.xz,.iso,.cab,.arj,.lzh,.zipx" />
+      <input type="file" id="fileInput" aria-label="Choose files" accept=".zip,.rar,.7z,.tar,.gz,.bz2,.xz,.iso,.cab,.arj,.lzh,.zipx" />
       <div class="file-info" id="fileInfo"></div>
     </div>
     

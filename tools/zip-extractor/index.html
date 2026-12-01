@@ -24,8 +24,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Markmix ZipFile Extractor</title>
+  <link rel="canonical" href="https://lordbismark.me/tools/zip-extractor" />
+    <meta name="description" content="Open ZIP archives and download the files inside, right in your browser. Nothing is uploaded to a server." />
+    <meta property="og:title" content="ZIP Extractor — Markmix Digital Tools" />
+    <meta property="og:description" content="Open ZIP archives and download the files inside, right in your browser. Nothing is uploaded to a server." />
+    <meta property="og:url" content="https://lordbismark.me/tools/zip-extractor" />
+    <meta property="og:image" content="https://lordbismark.me/profile-pic.webp" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
   <link rel="stylesheet" href="/tools/zip-extractor/style.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js" defer></script>
@@ -33,7 +42,7 @@
   <script src="/tools/zip-extractor/script.js" defer></script>
 </head>
 <body>
-  <div class="container">
+  <div class="container" role="main">
     <div class="header">
       <i class="fas fa-file-archive icon"></i>
       <h1>Markmix ZipFile Extractor</h1>
@@ -43,7 +52,7 @@
     <div class="upload-area" id="dropArea">
       <i class="fas fa-cloud-upload-alt upload-icon"></i>
       <p class="upload-text">Drag &amp; drop your file here or click to select your zip file</p>
-      <input type="file" id="fileInput" accept=".zip,.rar,.7z,.tar,.gz,.bz2" />
+      <input type="file" id="fileInput" aria-label="Choose files" accept=".zip,.rar,.7z,.tar,.gz,.bz2" />
       <div class="file-info" id="fileInfo"></div>
     </div>
 
@@ -82,7 +91,7 @@
         <a href="/tools/zip-creator" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-file-zipper"></i>Use ZipFile Creator</a>
       </div>
       <div class="footer-copyright">
-        Made with <i class="fas fa-heart"></i> by <a href="https://lordbismark.me">Markmix Digital</a>
+        Made with <i class="fas fa-heart"></i> by <a href="https://lordbismark.me/">Markmix Digital</a>
       </div>
     </div>
   </footer>

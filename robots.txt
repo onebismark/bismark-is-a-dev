@@ -1,5 +1,7 @@
 # robots.txt for Markmix Digital (2023 - present)
 User-agent: *
 Allow: /
-Sitemap: https://lordbismark.vercel.app/sitemap.xml
 Disallow: /cdn-cgi/
+Disallow: /api/
+
+Sitemap: https://lordbismark.me/sitemap.xml

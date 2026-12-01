@@ -3,9 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23cfaa5a'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='%2309090e' font-family='monospace'%3E%E2%AC%A1%3C/text%3E%3C/svg%3E" />
     <title>Markmix QR Code Generator</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="canonical" href="https://lordbismark.me/tools/qr-code-generator" />
+    <meta name="description" content="Create QR codes for links, text, Wi-Fi and contacts, then download them as images. Free and runs in your browser." />
+    <meta property="og:title" content="QR Code Generator — Markmix Digital Tools" />
+    <meta property="og:description" content="Create QR codes for links, text, Wi-Fi and contacts, then download them as images. Free and runs in your browser." />
+    <meta property="og:url" content="https://lordbismark.me/tools/qr-code-generator" />
+    <meta property="og:image" content="https://lordbismark.me/profile-pic.webp" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
     <style>
         * {
             margin: 0;
@@ -65,13 +75,13 @@
 
         input:focus, select:focus {
             outline: none;
-            border-color: #667eea;
+            border-color: #4c51bf;
             background: white;
             box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
         }
 
         input::placeholder {
-            color: #999;
+            color: #6b6b6b;
         }
 
         #qrContainer {
@@ -94,7 +104,7 @@
         }
 
         .no-qr-message {
-            color: #999;
+            color: #6b6b6b;
             font-style: italic;
             padding: 40px;
         }
@@ -121,7 +131,7 @@
         }
 
         #generateBtn {
-            background: #667eea;
+            background: #4c51bf;
             color: white;
         }
 
@@ -169,7 +179,7 @@
         }
 
         .footer a {
-            color: #667eea;
+            color: #4c51bf;
             text-decoration: none;
             font-weight: 600;
         }
@@ -200,9 +210,9 @@
         }
 
         .size-btn.active {
-            background: #667eea;
+            background: #4c51bf;
             color: white;
-            border-color: #667eea;
+            border-color: #4c51bf;
         }
 
         .qr-options {
@@ -235,7 +245,7 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <div class="container" role="main">
         <h1><i class="fas fa-qrcode"></i> QR Code Generator</h1>
         
         <div class="input-group">
@@ -594,11 +604,13 @@
         // Generate on page load if there's text in input (but there shouldn't be)
         window.addEventListener('load', init);
 
-        // Handle QRious library loading
-        if (typeof QRious === 'undefined') {
-            console.error('QRious library failed to load');
-            showMessage('QR code library failed to load. Please refresh the page.', 'error');
-        }
+        // Handle QRious library loading (the library is deferred, so check after load)
+        window.addEventListener('load', () => {
+            if (typeof QRious === 'undefined') {
+                console.error('QRious library failed to load');
+                showMessage('QR code library failed to load. Please refresh the page.', 'error');
+            }
+        });
     </script>
 </body>
 </html>
