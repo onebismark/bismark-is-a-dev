@@ -1,32 +1,48 @@
-import { marked } from 'marked';
-import sanitizeHtml from 'sanitize-html';
+import { Marked } from 'marked';
 
-/** Markdown → safe HTML. Guest posts are written by outsiders, so everything is sanitized. */
-export function renderMarkdown(md: string): string {
-  const raw = marked.parse(md || '', { async: false, gfm: true, breaks: false }) as string;
-  return sanitizeHtml(raw, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'h1', 'h2', 'del', 'figure', 'figcaption']),
-    allowedAttributes: {
-      a: ['href', 'title', 'rel', 'target'],
-      img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
-      code: ['class'],
-      '*': ['id'],
-    },
-    allowedSchemes: ['http', 'https', 'mailto'],
-    transformTags: {
-      img: (tag, attribs) => ({ tagName: 'img', attribs: { ...attribs, loading: 'lazy', decoding: 'async' } }),
-      a: (tag, attribs) =>
-        /^https?:\/\//.test(attribs.href || '') && !attribs.href.includes('lordbismark.me')
-          ? { tagName: 'a', attribs: { ...attribs, rel: 'noopener nofollow' } }
-          : { tagName: 'a', attribs },
-    },
-  });
+// Markdown → HTML for blog posts.
+// Guest posts come from outsiders, so this renderer never lets raw HTML through
+// (it's shown as text) and only allows http(s), mailto, relative and #anchor links.
+
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+function safeUrl(raw: string | null | undefined): string | null {
+  const url = (raw || '').trim();
+  if (!url || url.startsWith('//')) return null;
+  if (/^(https?:|mailto:)/i.test(url) || /^[/#?]/.test(url) || !/^[a-z][a-z0-9+.-]*:/i.test(url)) return url;
+  return null; // javascript:, data:, vbscript:, etc.
 }
 
-export function readingTime(md: string) {
-  const words = (md || '').trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 220));
+const md = new Marked({
+  gfm: true,
+  breaks: false,
+  renderer: {
+    html({ text }) {
+      return esc(text);
+    },
+    link({ href, title, tokens }) {
+      const inner = this.parser.parseInline(tokens);
+      const url = safeUrl(href);
+      if (!url) return inner;
+      const external = /^https?:/i.test(url) && !/^https?:\/\/(www\.)?lordbismark\.me/i.test(url);
+      return `<a href="${esc(url)}"${title ? ` title="${esc(title)}"` : ''}${external ? ' rel="noopener nofollow"' : ''}>${inner}</a>`;
+    },
+    image({ href, title, text }) {
+      const url = safeUrl(href);
+      if (!url) return esc(text);
+      return `<img src="${esc(url)}" alt="${esc(text)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy" decoding="async" />`;
+    },
+  },
+});
+
+export function renderMarkdown(source: string | null | undefined): string {
+  try {
+    return md.parse(source || '', { async: false }) as string;
+  } catch (e) {
+    console.error('[markdown]', e);
+    return `<p>${esc(source || '')}</p>`;
+  }
 }
 
-export const formatDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+export { readingTime, formatDate } from './text';

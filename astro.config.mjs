@@ -20,7 +20,7 @@ export default defineConfig({
   // Static HTML by default. Blog, projects and the API run on demand (cached with ISR).
   output: 'static',
   adapter: vercel({
-    isr: { expiration: 60, exclude: [/^\/api\/.+/] },
+    isr: { expiration: 60, exclude: [/^\/api\/.+/], exposeErrBody: true },
   }),
 
   // Instant navigation: prefetch every link as it scrolls into view, and in

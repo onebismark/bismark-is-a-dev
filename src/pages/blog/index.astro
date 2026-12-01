@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getPublishedPosts, supabaseConfigured } from '../../lib/supabase';
-import { formatDate, readingTime } from '../../lib/markdown';
+import { formatDate, readingTime } from '../../lib/text';
 
 // Rendered on Vercel and cached (ISR), so new posts from the dashboard appear within a minute.
 export const prerender = false;
