@@ -95,18 +95,47 @@ create table if not exists public.messages (
 );
 create index if not exists messages_created_idx on public.messages (created_at desc);
 
+-- ── Site settings (navigation, footer, homepage, theme, …) ───────
+-- One row per section; the value is merged over the site's built-in defaults.
+create table if not exists public.settings (
+  key        text primary key check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page')),
+  value      jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+drop trigger if exists settings_touch on public.settings;
+create trigger settings_touch before update on public.settings for each row execute function public.touch_updated_at();
+
+-- ── Pages (About, Now, Services, … and any new page) ────────────
+-- A row here overrides the built-in version of that page; published=false hides it.
+create table if not exists public.pages (
+  slug        text primary key check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$'),
+  title       text not null,
+  description text not null default '',
+  noindex     boolean not null default false,
+  og_type     text not null default 'website' check (og_type in ('website', 'article', 'profile')),
+  body_html   text not null default '',
+  page_css    text not null default '',
+  page_js     text not null default '',
+  published   boolean not null default true,
+  sort_order  int not null default 100,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+drop trigger if exists pages_touch on public.pages;
+create trigger pages_touch before update on public.pages for each row execute function public.touch_updated_at();
+
 -- ═══ Table access for the Data API ══════════════════════════════
 -- Newer Supabase projects don't automatically expose new tables to the
 -- API roles. Grant access explicitly; the RLS policies below still decide
 -- which rows each role can actually see or change.
 grant usage on schema public to anon, authenticated;
-grant select on public.posts, public.projects to anon;
+grant select on public.posts, public.projects, public.settings, public.pages to anon;
 grant select, insert, update, delete on public.posts, public.projects,
-  public.guest_submissions, public.messages to authenticated;
+  public.guest_submissions, public.messages, public.settings, public.pages to authenticated;
 grant select on public.admins to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
 grant all on public.posts, public.projects, public.guest_submissions,
-  public.messages, public.admins to service_role;
+  public.messages, public.admins, public.settings, public.pages to service_role;
 
 -- ═══ Row Level Security ═════════════════════════════════════════
 alter table public.admins            enable row level security;
@@ -114,6 +143,8 @@ alter table public.posts             enable row level security;
 alter table public.projects          enable row level security;
 alter table public.guest_submissions enable row level security;
 alter table public.messages          enable row level security;
+alter table public.settings          enable row level security;
+alter table public.pages             enable row level security;
 
 -- admins: a signed-in user can only see whether they themselves are an admin
 drop policy if exists "admins read self" on public.admins;
@@ -138,6 +169,33 @@ drop policy if exists "guest admin all" on public.guest_submissions;
 create policy "guest admin all" on public.guest_submissions for all to authenticated using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "messages admin all" on public.messages;
 create policy "messages admin all" on public.messages for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- settings: public read (it's what the site displays); admins edit
+drop policy if exists "settings public read" on public.settings;
+create policy "settings public read" on public.settings for select to anon, authenticated using (true);
+drop policy if exists "settings admin all" on public.settings;
+create policy "settings admin all" on public.settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- pages: everyone reads published pages; admins do everything (including hidden pages)
+drop policy if exists "pages public read" on public.pages;
+create policy "pages public read" on public.pages for select to anon, authenticated using (published);
+drop policy if exists "pages admin all" on public.pages;
+create policy "pages admin all" on public.pages for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ═══ Media uploads (images for pages, posts, avatar) ═════════════
+-- A public bucket: anyone can view files, only admins can upload/replace/delete.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('media', 'media', true, 10485760, array['image/png','image/jpeg','image/webp','image/gif','image/svg+xml','image/avif','application/pdf'])
+on conflict (id) do update set public = true;
+
+drop policy if exists "media public read" on storage.objects;
+create policy "media public read" on storage.objects for select to anon, authenticated using (bucket_id = 'media');
+drop policy if exists "media admin insert" on storage.objects;
+create policy "media admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'media' and public.is_admin());
+drop policy if exists "media admin update" on storage.objects;
+create policy "media admin update" on storage.objects for update to authenticated using (bucket_id = 'media' and public.is_admin()) with check (bucket_id = 'media' and public.is_admin());
+drop policy if exists "media admin delete" on storage.objects;
+create policy "media admin delete" on storage.objects for delete to authenticated using (bucket_id = 'media' and public.is_admin());
 
 -- ═══ Starter content (only if the tables are empty) ═════════════
 insert into public.projects (title, category, description, tech, url, link_label, sort_order)

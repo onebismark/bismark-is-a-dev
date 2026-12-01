@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'preact/hooks';
+import { db } from './db';
+import { Fields, type Field } from './fields';
+import { defaults, type SettingsKey } from '../../content/defaults';
+import { merge } from '../../lib/content-merge';
+import { publish } from './publish';
+import { pickMedia } from './Media';
+
+/** Edits one settings section (merged over the built-in defaults) and saves it to the database. */
+export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { settingsKey: SettingsKey; schema: Field[]; intro?: string; viewHref?: string }) {
+  const [value, setValue] = useState<Record<string, any> | null>(null);
+  const [saved, setSaved] = useState<string>('');
+  const [customised, setCustomised] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    db()!.from('settings').select('value').eq('key', settingsKey).maybeSingle().then(({ data }) => {
+      const v = merge(defaults[settingsKey], data?.value ?? {}) as Record<string, any>;
+      setValue(v); setSaved(JSON.stringify(v)); setCustomised(Boolean(data));
+    });
+  }, [settingsKey]);
+
+  const dirty = value !== null && JSON.stringify(value) !== saved;
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
+    addEventListener('beforeunload', warn);
+    return () => removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  async function save() {
+    if (!value) return;
+    setBusy(true); setMsg(null);
+    const { error } = await db()!.from('settings').upsert({ key: settingsKey, value });
+    setBusy(false);
+    if (error) { setMsg({ kind: 'error', text: error.message }); return; }
+    setSaved(JSON.stringify(value)); setCustomised(true);
+    setMsg({ kind: 'ok', text: await publish() });
+  }
+
+  async function reset() {
+    if (!confirm('Reset this section to the original built-in content? Your edits here will be lost.')) return;
+    setBusy(true);
+    await db()!.from('settings').delete().eq('key', settingsKey);
+    const v = merge(defaults[settingsKey], {}) as Record<string, any>;
+    setValue(v); setSaved(JSON.stringify(v)); setCustomised(false); setBusy(false);
+    setMsg({ kind: 'ok', text: 'Reset to the original content. ' + (await publish()) });
+  }
+
+  if (!value) return <p class="adm-muted">Loading…</p>;
+
+  return (
+    <div class="adm-settings">
+      <div class="adm-toolbar adm-sticky">
+        <p class="adm-muted adm-small">{intro} {customised ? '' : <em>(showing built-in content)</em>}</p>
+        <div class="adm-actions">
+          {viewHref && <a class="adm-btn" href={viewHref} target="_blank" rel="noopener">View ↗</a>}
+          {customised && <button class="adm-btn" disabled={busy} onClick={reset}>Reset to original</button>}
+          <button class="adm-btn primary" disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : dirty ? 'Save & publish' : 'Saved'}</button>
+        </div>
+      </div>
+      {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
+      <div class="adm-card">
+        <Fields schema={schema} value={value} onChange={setValue} pickImage={pickMedia} />
+      </div>
+    </div>
+  );
+}

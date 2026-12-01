@@ -150,3 +150,41 @@ textarea.adm-input { resize: vertical; line-height: 1.55; }
   .adm-cols, .adm-grid2 { grid-template-columns: 1fr; }
   .adm-tiles { grid-template-columns: 1fr 1fr; }
 }
+
+/* ── Editable-content additions ── */
+.adm-nav-group { display: block; margin: .9rem .75rem .3rem; font-family: var(--font-mono); font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.adm-side { overflow-y: auto; }
+.adm-sticky { position: sticky; top: 64px; z-index: 5; background: var(--bg); padding: .6rem 0; margin-top: -.6rem; }
+.adm-subtabs { display: flex; gap: .3rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.adm-subtabs button { padding: .55rem .9rem; border: 0; background: none; cursor: pointer; color: var(--muted2); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: .9rem; }
+.adm-subtabs button[aria-selected="true"] { color: var(--gold); border-bottom-color: var(--gold); }
+.adm-fields { display: grid; gap: .1rem; }
+.adm-group { border: 1px solid var(--border); border-radius: 12px; padding: .2rem 1rem; margin: .4rem 0 .9rem; background: var(--bg); }
+.adm-group > summary { cursor: pointer; padding: .7rem 0; font-weight: 600; color: var(--text-strong); }
+.adm-group[open] > summary { margin-bottom: .4rem; border-bottom: 1px solid var(--border); }
+.adm-list ol { list-style: none; display: grid; gap: .4rem; margin: .3rem 0 .5rem; }
+.adm-list li { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.adm-list li.open { border-color: var(--border-h); }
+.adm-list-head { display: flex; align-items: center; gap: .35rem; padding: .35rem .45rem; }
+.adm-list-title { flex: 1; min-width: 0; text-align: left; background: none; border: 0; cursor: pointer; color: var(--text); font-size: .9rem; padding: .3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-list-body { padding: .3rem .9rem .6rem; border-top: 1px solid var(--border); }
+.adm-color > div, .adm-image-field { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.adm-color input[type="color"] { width: 44px; height: 38px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); padding: 3px; cursor: pointer; }
+.adm-color .adm-input { width: 140px; }
+.adm-image-field img, .adm-image-ph { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); background: var(--surface2); display: grid; place-items: center; font-size: .7rem; color: var(--muted2); }
+.adm-image-field .adm-input { flex: 1; min-width: 200px; }
+.adm-search { max-width: 280px; }
+.adm-rte { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; padding: .5rem; border: 1px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--surface2); }
+.adm-rte button { border: 1px solid var(--border); background: var(--surface); border-radius: 7px; padding: .3rem .55rem; font-size: .8rem; cursor: pointer; color: var(--text); }
+.adm-rte button:hover { border-color: var(--gold); }
+.adm-rte span { margin-left: auto; }
+.adm-frame { width: 100%; height: 70vh; min-height: 480px; border: 1px solid var(--border); border-radius: 0 0 10px 10px; background: var(--bg); display: block; }
+.adm-code { min-height: 60vh; font-family: var(--font-mono); font-size: .82rem; line-height: 1.5; white-space: pre; tab-size: 2; }
+.adm-media { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .8rem; }
+.adm-media .adm-card { padding: .6rem; display: grid; gap: .4rem; }
+.adm-media img, .adm-media .adm-image-ph { width: 100%; height: 130px; object-fit: cover; border-radius: 8px; background: var(--surface2); }
+.adm-clip1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 1rem; }
+.adm-modal-box { width: min(920px, 100%); max-height: 88vh; overflow: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.2rem; }
+.adm-modal-box h2 { font-size: 1.15rem; color: var(--text-strong); }
+label.adm-btn { position: relative; }

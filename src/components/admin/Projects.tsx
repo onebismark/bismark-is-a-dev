@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db } from './db';
+import { publish } from './publish';
 
 interface Project {
   id?: string; title: string; category: string; description: string; tech: string[];
@@ -28,7 +29,7 @@ export function Projects() {
     const { id, ...fields } = row;
     const { error } = id ? await db()!.from('projects').update(fields).eq('id', id) : await db()!.from('projects').insert(fields);
     if (error) { setMsg(error.message); return; }
-    setEdit(null); load();
+    setEdit(null); load(); publish();
   }
 
   async function remove(p: Project) {

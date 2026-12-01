@@ -1,0 +1,124 @@
+import { useState } from 'preact/hooks';
+
+export type Field =
+  | { k: string; label: string; type: 'text' | 'url' | 'textarea' | 'color' | 'bool' | 'image'; help?: string; rows?: number; placeholder?: string }
+  | { k: string; label: string; type: 'strings'; help?: string }
+  | { k: string; label: string; type: 'group'; fields: Field[]; help?: string; open?: boolean }
+  | { k: string; label: string; type: 'list'; fields: Field[]; itemLabel: string; titleKey?: string; help?: string };
+
+type Obj = Record<string, any>;
+
+/** Schema-driven editor for nested settings objects. */
+export function Fields({ schema, value, onChange, pickImage }: { schema: Field[]; value: Obj; onChange: (v: Obj) => void; pickImage?: (cb: (url: string) => void) => void }) {
+  const set = (k: string, v: unknown) => onChange({ ...value, [k]: v });
+  return (
+    <div class="adm-fields">
+      {schema.map((f) => {
+        const v = value?.[f.k];
+        switch (f.type) {
+          case 'text':
+          case 'url':
+            return (
+              <label class="adm-field" key={f.k}><span>{f.label}</span>
+                <input class="adm-input" type="text" inputMode={f.type === 'url' ? 'url' : undefined} value={v ?? ''} placeholder={'placeholder' in f ? f.placeholder : undefined} onInput={(e) => set(f.k, e.currentTarget.value)} />
+                {f.help && <small class="adm-muted">{f.help}</small>}
+              </label>
+            );
+          case 'textarea':
+            return (
+              <label class="adm-field" key={f.k}><span>{f.label}</span>
+                <textarea class="adm-input" rows={('rows' in f && f.rows) || 3} value={v ?? ''} onInput={(e) => set(f.k, e.currentTarget.value)} />
+                {f.help && <small class="adm-muted">{f.help}</small>}
+              </label>
+            );
+          case 'image':
+            return (
+              <div class="adm-field" key={f.k}><span>{f.label}</span>
+                <div class="adm-image-field">
+                  {v ? <img src={v} alt="" /> : <div class="adm-image-ph">Default</div>}
+                  <input class="adm-input" type="text" value={v ?? ''} placeholder="https://… (blank = default)" onInput={(e) => set(f.k, e.currentTarget.value)} />
+                  {pickImage && <button type="button" class="adm-btn sm" onClick={() => pickImage((url) => set(f.k, url))}>Choose…</button>}
+                  {v && <button type="button" class="adm-btn sm" onClick={() => set(f.k, '')}>Reset</button>}
+                </div>
+                {f.help && <small class="adm-muted">{f.help}</small>}
+              </div>
+            );
+          case 'color':
+            return (
+              <div class="adm-field adm-color" key={f.k}><span>{f.label}</span>
+                <div>
+                  <input type="color" aria-label={f.label} value={/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#000000'} onInput={(e) => set(f.k, e.currentTarget.value)} />
+                  <input class="adm-input" type="text" value={v ?? ''} placeholder="default" onInput={(e) => set(f.k, e.currentTarget.value)} />
+                  {v && <button type="button" class="adm-btn sm" onClick={() => set(f.k, '')}>Default</button>}
+                </div>
+                {f.help && <small class="adm-muted">{f.help}</small>}
+              </div>
+            );
+          case 'bool':
+            return (
+              <label class="adm-check adm-field" key={f.k}>
+                <input type="checkbox" checked={!!v} onChange={(e) => set(f.k, e.currentTarget.checked)} /> {f.label}
+              </label>
+            );
+          case 'strings':
+            return (
+              <label class="adm-field" key={f.k}><span>{f.label}</span>
+                <textarea class="adm-input" rows={Math.max(2, (v ?? []).length + 1)} value={(v ?? []).join('\n')} onInput={(e) => set(f.k, e.currentTarget.value.split('\n').map((x) => x.trim()).filter(Boolean))} />
+                <small class="adm-muted">{f.help ?? 'One per line.'}</small>
+              </label>
+            );
+          case 'group':
+            return (
+              <details class="adm-group" key={f.k} open={f.open}>
+                <summary>{f.label}</summary>
+                {f.help && <p class="adm-muted adm-small">{f.help}</p>}
+                <Fields schema={f.fields} value={v ?? {}} onChange={(nv) => set(f.k, nv)} pickImage={pickImage} />
+              </details>
+            );
+          case 'list':
+            return <ListField key={f.k} field={f} items={v ?? []} onChange={(nv) => set(f.k, nv)} pickImage={pickImage} />;
+        }
+      })}
+    </div>
+  );
+}
+
+function ListField({ field, items, onChange, pickImage }: { field: Extract<Field, { type: 'list' }>; items: Obj[]; onChange: (v: Obj[]) => void; pickImage?: (cb: (url: string) => void) => void }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const blank = () => Object.fromEntries(field.fields.map((f) => [f.k, f.type === 'list' || f.type === 'strings' ? [] : f.type === 'bool' ? false : f.type === 'group' ? {} : '']));
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= items.length) return;
+    const next = [...items];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+    setOpen(open === i ? j : open);
+  };
+  const titleKey = field.titleKey ?? field.fields[0]?.k;
+  return (
+    <div class="adm-field adm-list">
+      <span>{field.label}</span>
+      {field.help && <small class="adm-muted">{field.help}</small>}
+      <ol>
+        {items.map((it, i) => (
+          <li key={i} class={open === i ? 'open' : ''}>
+            <div class="adm-list-head">
+              <button type="button" class="adm-list-title" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+                <span aria-hidden="true">{open === i ? '▾' : '▸'}</span> {String(it?.[titleKey] || `${field.itemLabel} ${i + 1}`)}
+              </button>
+              <button type="button" class="adm-btn sm" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+              <button type="button" class="adm-btn sm" aria-label="Move down" disabled={i === items.length - 1} onClick={() => move(i, 1)}>↓</button>
+              <button type="button" class="adm-btn sm danger" aria-label={`Remove ${field.itemLabel}`} onClick={() => { onChange(items.filter((_, x) => x !== i)); setOpen(null); }}>✕</button>
+            </div>
+            {open === i && (
+              <div class="adm-list-body">
+                <Fields schema={field.fields} value={it} onChange={(nv) => onChange(items.map((x, xi) => (xi === i ? nv : x)))} pickImage={pickImage} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      <button type="button" class="adm-btn sm" onClick={() => { onChange([...items, blank()]); setOpen(items.length); }}>+ Add {field.itemLabel}</button>
+    </div>
+  );
+}

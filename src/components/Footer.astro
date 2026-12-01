@@ -1,31 +1,29 @@
 ---
+import type { SiteSettings } from '../content/defaults';
+interface Props { site: SiteSettings }
+const { site } = Astro.props;
 const year = new Date().getFullYear();
-const cols = [
-  { title: 'Me', links: [['/about', 'About'], ['/now', 'Now'], ['/uses', 'Uses'], ['/colophon', 'Colophon'], ['/blog', 'Blog']] },
-  { title: 'Studio', links: [['/company', 'Markmix Digital'], ['/services', 'Services'], ['/projects', 'Projects'], ['/tools', 'Tools'], ['/resources', 'Resources']] },
-  { title: 'Connect', links: [['/contact', 'Contact'], ['/contact-company', 'Studio inquiries'], ['/guest', 'Write a guest post'], ['/faq', 'FAQ'], ['https://github.com/onebismark', 'GitHub']] },
-  { title: 'Site', links: [['/sitemap', 'Sitemap'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
-];
+const start = site.copyrightStartYear && site.copyrightStartYear !== String(year) ? `${site.copyrightStartYear}–` : '';
 ---
 
 <footer class="site-footer">
   <div class="wrap">
     <div class="footer-brand">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⬡</span><span>Markmix <em>Digital</em></span></a>
-      <p>Fast, lightweight web tools, visual design and photography from Kumasi, Ghana.</p>
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⬡</span><span>{site.footerBrandFirst} <em>{site.footerBrandSecond}</em></span></a>
+      {site.footerBlurb && <p>{site.footerBlurb}</p>}
     </div>
     <div class="footer-cols">
-      {cols.map((c) => (
+      {site.footerColumns.filter((c) => c.title || c.links.length).map((c) => (
         <div>
           <h2>{c.title}</h2>
           <ul>
-            {c.links.map(([href, label]) => (
-              <li><a href={href} rel={href.startsWith('http') ? 'noopener' : undefined}>{label}</a></li>
+            {c.links.filter((l) => l.label && l.href).map((l) => (
+              <li><a href={l.href} rel={/^https?:/.test(l.href) ? 'noopener' : undefined}>{l.label}</a></li>
             ))}
           </ul>
         </div>
       ))}
     </div>
-    <p class="footer-copy">© 2023–{year} Bismark Agyapong · Markmix Digital. All rights reserved.</p>
+    <p class="footer-copy">© {start}{year} {site.copyright}</p>
   </div>
 </footer>

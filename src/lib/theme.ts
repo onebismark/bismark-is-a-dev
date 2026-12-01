@@ -3,7 +3,8 @@ const LIGHT_BG = '#f5f3ee';
 
 export function applyTheme(theme: 'light' | 'dark', persist = true) {
   document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('meta-theme-color')?.setAttribute('content', theme === 'light' ? LIGHT_BG : DARK_BG);
+  const meta = document.getElementById('meta-theme-color');
+  meta?.setAttribute('content', meta.getAttribute(`data-${theme}`) || (theme === 'light' ? LIGHT_BG : DARK_BG));
   if (persist) {
     try { localStorage.setItem('theme', theme); } catch { /* private mode */ }
   }

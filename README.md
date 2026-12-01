@@ -13,13 +13,17 @@ npm run check    # type-check
 
 Backend setup (Supabase + environment variables): see **[SETUP.md](SETUP.md)**.
 
+**Almost everything is editable at `/cms-dashboard`, with no code changes needed.**
+
 ## Where things live
 
 | Path | What it is |
 | --- | --- |
 | `src/pages/` | One file per page. The file name is the URL (`about.astro` → `/about`) |
-| `src/pages/index.astro` | The landing page |
-| `src/data/profile.ts` | Your details used on the landing page (bio, now, projects, tools, setup). Edit here |
+| `src/pages/index.astro` | The landing page layout (its text comes from the dashboard) |
+| `src/pages/[...slug].astro` | Serves every editable page (About, Now, …) and new pages made in the dashboard |
+| `src/content/defaults.ts` | Built-in default text for the homepage, menu, footer, etc. (overridden by dashboard edits) |
+| `src/content/seed-pages.json` | Built-in default versions of the editable pages |
 | `src/layouts/Layout.astro` | Shared `<head>`, SEO tags, nav and footer |
 | `src/styles/global.css` | Theme colours (dark default, off-white light), fonts, shared styles |
 | `src/pages/tools/` | The browser tools (QR, ZIP creator/extractor, age calculator) |

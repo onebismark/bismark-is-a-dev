@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { marked } from 'marked';
 import { db, slugify, fmtDate, words } from './db';
 import type { Nav } from './AdminApp';
+import { publish } from './publish';
 
 interface Post {
   id?: string; slug: string; title: string; excerpt: string | null; content: string; category: string | null;
@@ -105,7 +106,7 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
     }
     setP(saved as Post);
     setSlugTouched(true);
-    setMsg({ kind: 'ok', text: data.status === 'published' ? 'Published. It will be live on the blog within a minute.' : 'Saved as draft.' });
+    setMsg({ kind: 'ok', text: data.status === 'published' ? `Published. ${await publish()}` : 'Saved as draft.' });
   }
 
   return (

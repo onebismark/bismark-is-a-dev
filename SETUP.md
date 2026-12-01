@@ -11,7 +11,7 @@ The site works without any of this: every page loads, and the blog and projects 
 ## 2. Create the tables
 
 1. In Supabase, open **SQL Editor → New query**.
-2. Paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
+2. Paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. (Already ran it before? Run it again: it adds the new `settings` and `pages` tables and the `media` image bucket, and keeps your existing data.)
    This creates the tables, the security rules, and your three current projects. It's safe to run again later.
 
 ## 3. Create your admin login
@@ -42,9 +42,24 @@ In Supabase, open **Project Settings → API** (or **API Keys**) and copy the va
 
 Then **redeploy** (Deployments → ⋯ → Redeploy).
 
+## 4b. Optional: instant publishing
+
+Edits go live within about a minute on their own. To make the dashboard's **Publish now** refresh every page immediately, add one more variable in Vercel and redeploy:
+
+| Name | Value |
+| --- | --- |
+| `ISR_BYPASS_TOKEN` | Any random string of 32+ characters (use a password generator) |
+
 ## 5. Use it
 
-- **`/cms-dashboard`**: sign in to write and publish blog posts (Markdown with live preview), edit projects, review guest posts, and read contact messages.
+- **`/cms-dashboard`**: edit the whole site without touching code.
+  - **Homepage**: every text, button, card and list on the homepage; show or hide sections.
+  - **Pages**: About, Now, Uses, Services, Contact, FAQ, Privacy, Terms and the rest. Click text in the **Visual** editor to change it, or use the **HTML/CSS** tabs. Create new pages, hide pages, or restore the original.
+  - **Blog / Projects / Tools**: posts, projects, the tools list, and each page's heading text.
+  - **Site & navigation**: logo text, profile picture, top menu, footer columns, social links, copyright, SEO defaults.
+  - **Colours**: background, card, text and accent colours for dark and light mode.
+  - **Media library**: upload images and use them anywhere.
+  - **Guest posts / Messages**: your inbox.
 - **`/guest-admin`**: the same dashboard, opened straight on guest submissions.
 - Approving a guest post turns it into a **draft** blog post credited to the author. Review it, then click **Publish**.
 - Published posts appear at `/blog` within about a minute. Pages are cached at Vercel's edge, so visitors still get instant loads.
@@ -72,8 +87,9 @@ npm run dev            # http://localhost:4321
 
 ## How it fits together
 
-- **Pages** are static HTML built by Astro (which runs on Vite), so there's no JavaScript framework on public pages.
+- **Content** lives in Supabase (`settings`, `pages`, `posts`, `projects` and the `media` bucket). The site's original content is built in (`src/content/`), and anything you haven't edited shows that original version, so the site never breaks even if the database is unreachable.
+- **Pages** are HTML rendered by Astro (which runs on Vite) and cached at Vercel's edge, with no JavaScript framework on public pages.
 - **Instant navigation**: links are prefetched as they scroll into view, and Chromium browsers fully prerender them (Speculation Rules), so clicks open immediately. Other browsers get prefetching plus smooth view transitions.
-- **`/blog`, `/blog/:slug`, `/projects`** render on Vercel and are cached for 60 seconds (ISR).
+- **Every page** renders on Vercel and is cached for 60 seconds (ISR), so edits appear within a minute, or instantly with **Publish now**.
 - **`/api/contact`, `/api/guest`** validate input, save to Supabase with the service key, and email you through Resend.
 - **Security**: row-level security means visitors can only read *published* posts and projects. Messages and submissions are only readable by accounts in the `admins` table.
