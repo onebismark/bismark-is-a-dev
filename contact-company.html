@@ -80,7 +80,7 @@
           <div class="info-content">Responsive web applications, browser utilities, visual design, and photography.</div>
         </div>
       </div>
-      <form id="companyContactForm" class="contact-form" action="/api/contact" method="POST" novalidate>
+      <form id="companyContactForm" class="contact-form" action="/api/contact.js" method="POST" novalidate>
         <h2 class="form-title">Project Brief</h2>
         <div id="companySuccess" class="success-message" role="status">Brief sent via hello@lordbismark.me. We will follow up shortly.</div>
         <div id="companyError" class="error-message" role="alert">Please fill out your name, valid email, inquiry type, and project details.</div>
@@ -153,7 +153,7 @@
         btn.textContent = "Submitting...";
 
         try {
-          const res = await fetch("/api/contact", {
+          const res = await fetch("/api/contact.js", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
