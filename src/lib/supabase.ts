@@ -1,4 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import WebSocketImpl from 'ws';
+
+// supabase-js creates a realtime (WebSocket) client up front. Node 22+ has WebSocket built in;
+// on older runtimes (e.g. Vercel set to Node 20) it would crash, so fall back to the `ws` package.
+const realtime = typeof globalThis.WebSocket === 'undefined'
+  ? { transport: WebSocketImpl as unknown as typeof WebSocket }
+  : undefined;
+const serverOptions = { auth: { persistSession: false, autoRefreshToken: false }, ...(realtime && { realtime }) };
 
 export interface Post {
   id: string;
@@ -66,40 +74,55 @@ export const supabaseConfigured = Boolean(url && anonKey);
 /** Read-only client for public data (published posts/projects). Safe on server and in the browser. */
 export function publicClient(): SupabaseClient | null {
   if (!url || !anonKey) return null;
-  return createClient(url, anonKey, { auth: { persistSession: false } });
+  try { return createClient(url, anonKey, serverOptions); } catch (e) { console.error('[supabase] public client', e); return null; }
 }
 
 /** Server-only client with the service-role key (bypasses RLS). Never import into client code. */
 export function serviceClient(): SupabaseClient | null {
   const key = import.meta.env.SUPABASE_SERVICE_ROLE_KEY as string | undefined;
   if (!url || !key) return null;
-  return createClient(url, key, { auth: { persistSession: false } });
+  try { return createClient(url, key, serverOptions); } catch (e) { console.error('[supabase] service client', e); return null; }
 }
 
 export async function getPublishedPosts(): Promise<Post[]> {
-  const db = publicClient();
-  if (!db) return [];
-  const { data, error } = await db
-    .from('posts')
-    .select('*')
-    .eq('status', 'published')
-    .order('published_at', { ascending: false });
-  if (error) { console.error('[posts]', error.message); return []; }
-  return data as Post[];
+  try {
+    const db = publicClient();
+    if (!db) return [];
+    const { data, error } = await db
+      .from('posts')
+      .select('*')
+      .eq('status', 'published')
+      .order('published_at', { ascending: false });
+    if (error) { console.error('[posts]', error.message); return []; }
+    return (data as Post[]) ?? [];
+  } catch (e) {
+    console.error('[posts]', e);
+    return [];
+  }
 }
 
 export async function getPost(slug: string): Promise<Post | null> {
-  const db = publicClient();
-  if (!db) return null;
-  const { data, error } = await db.from('posts').select('*').eq('slug', slug).eq('status', 'published').maybeSingle();
-  if (error) { console.error('[post]', error.message); return null; }
-  return data as Post | null;
+  try {
+    const db = publicClient();
+    if (!db) return null;
+    const { data, error } = await db.from('posts').select('*').eq('slug', slug).eq('status', 'published').maybeSingle();
+    if (error) { console.error('[post]', error.message); return null; }
+    return data as Post | null;
+  } catch (e) {
+    console.error('[post]', e);
+    return null;
+  }
 }
 
 export async function getProjects(): Promise<Project[] | null> {
-  const db = publicClient();
-  if (!db) return null;
-  const { data, error } = await db.from('projects').select('*').eq('published', true).order('sort_order');
-  if (error) { console.error('[projects]', error.message); return null; }
-  return data as Project[];
+  try {
+    const db = publicClient();
+    if (!db) return null;
+    const { data, error } = await db.from('projects').select('*').eq('published', true).order('sort_order');
+    if (error) { console.error('[projects]', error.message); return null; }
+    return data as Project[];
+  } catch (e) {
+    console.error('[projects]', e);
+    return null;
+  }
 }
