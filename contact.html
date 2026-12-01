@@ -34,10 +34,13 @@
     .info-card, .contact-form { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.2rem; }
     .info-title, .form-title { font-family: var(--font-head); font-size: 1rem; font-weight: 700; color: var(--gold); margin-bottom: 0.5rem; }
     .info-content { font-family: var(--font-head); font-size: 0.85rem; line-height: 1.5; color: var(--muted2); }
-    .info-content a { color: var(--text); text-decoration: none; }
+    .info-content a { color: var(--text); text-decoration: none; transition: color 0.2s; }
     .info-content a:hover { color: var(--gold); }
+    .wa-meta { display: inline-flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .wa-badge { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(207,170,90,0.22); padding: 0.15rem 0.55rem; border-radius: 100px; }
+    .wa-alt { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
     .social-links { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
-    .social-link { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; padding: 0.45rem 0.9rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text); text-decoration: none; }
+    .social-link { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; padding: 0.45rem 0.9rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text); text-decoration: none; transition: all 0.2s; }
     .social-link:hover { border-color: var(--gold); color: var(--gold); }
     .form-group { margin-bottom: 1rem; }
     .form-label { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 0.3rem; }
@@ -89,8 +92,15 @@
       </form>
       <div class="contact-info">
         <div class="info-card">
-          <h2 class="info-title">Email</h2>
-          <div class="info-content"><a href="mailto:hello@lordbismark.me">hello@lordbismark.me</a></div>
+          <h2 class="info-title">Email &amp; WhatsApp</h2>
+          <div class="info-content">
+            <div><a href="mailto:hello@lordbismark.me">hello@lordbismark.me</a></div>
+            <div class="wa-meta" style="margin-top: 0.35rem;">
+              <a href="https://wa.me/233559291728" target="_blank" rel="noopener noreferrer">+233 55 929 1728</a>
+              <span class="wa-alt">(0559291728)</span>
+              <span class="wa-badge">WhatsApp</span>
+            </div>
+          </div>
         </div>
         <div class="info-card">
           <h2 class="info-title">Location</h2>
@@ -99,6 +109,7 @@
         <div class="info-card">
           <h2 class="info-title">Profiles</h2>
           <div class="social-links">
+            <a href="https://wa.me/233559291728" target="_blank" rel="noopener noreferrer" class="social-link">WhatsApp (+233 55 929 1728)</a>
             <a href="https://x.com/onebismark_" target="_blank" rel="noopener noreferrer" class="social-link">X (@onebismark_)</a>
             <a href="https://github.com/onebismark" target="_blank" rel="noopener noreferrer" class="social-link">GitHub (onebismark)</a>
             <a href="https://www.linkedin.com/in/lordbismark" target="_blank" rel="noopener noreferrer" class="social-link">LinkedIn</a>
