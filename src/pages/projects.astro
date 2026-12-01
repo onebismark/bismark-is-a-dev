@@ -1,0 +1,73 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getProjects, type Project } from '../lib/supabase';
+
+// Rendered on Vercel and cached (ISR): edits in the dashboard show up within a minute.
+export const prerender = false;
+
+const fallback: Omit<Project, 'id' | 'published'>[] = [
+  { title: 'Client-Side Web Utilities Suite', category: 'Web & Browser Utilities', sort_order: 1, url: '/tools', link_label: 'Open the tools',
+    tech: ['HTML5', 'CSS3', 'JavaScript'], description: 'Browser-based utilities including ZIP Creator & Extractor, QR Code Generator, Age Calculator, and File Converter built for quick local use.' },
+  { title: 'Responsive Web & Profile Pages', category: 'Web & Browser Utilities', sort_order: 2, url: 'https://lordbismark.me/', link_label: 'lordbismark.me',
+    tech: ['Astro', 'CSS', 'Vercel'], description: 'Clean, responsive web pages with theme toggling, accessible navigation, and low-overhead static delivery.' },
+  { title: 'Monochrome, Portrait & Flyer Work', category: 'Visual & Photography', sort_order: 3, url: '/contact-company', link_label: 'Inquire about work',
+    tech: ['Photoshop', 'Portraits', 'Print & Flyers'], description: 'Portrait edits, monochrome film-grain silhouettes, flyers, and print-ready layouts crafted for clear visual hierarchy.' },
+];
+
+const fromDb = await getProjects();
+const list = fromDb && fromDb.length ? fromDb : fallback;
+const groups = new Map<string, typeof list>();
+for (const p of list) groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
+---
+
+<Layout title="Projects — Markmix Digital" description="Selected web utilities, responsive builds, and visual/photography work by Markmix Digital (2023 - present).">
+  <div class="container">
+<header class="page-header">
+<div class="page-tag"><span>💼</span> Markmix Digital (2023 - present)</div>
+<h1 class="page-title">Selected <span class="accent">Projects</span></h1>
+<p class="page-subtitle">Browser utilities, web builds, and visual/photography work.</p>
+</header>
+<div class="projects-grid">
+{[...groups].map(([category, items]) => (
+<section>
+<h2 class="category-title">{category}</h2>
+<div style="display:flex;flex-direction:column;gap:1rem">
+{items.map((p) => (
+<div class="project-card">
+<div class="project-header">
+<h3 class="project-title">{p.title}</h3>
+</div>
+<div class="project-tech">
+{p.tech.map((t) => <span class="tech-tag">{t}</span>)}
+</div>
+<p class="project-description">{p.description}</p>
+{p.url && <a class="project-link" href={p.url} rel={p.url.startsWith('http') ? 'noopener' : undefined}>{p.link_label || 'View project'} →</a>}
+</div>
+))}
+</div>
+</section>
+))}
+</div>
+  </div>
+</Layout>
+
+<style is:global>
+    
+    .back-btn { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted2); text-decoration: none; border: 1px solid var(--border); background: var(--surface); padding: 0.5rem 0.9rem; border-radius: 100px; transition: all 0.2s; align-self: flex-start; }
+    .back-btn:hover { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+    .page-header { width: 100%; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .page-tag { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(207,170,90,0.2); display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 100px; margin-bottom: 1rem; }
+    .page-title { font-family: var(--font-head); font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.6rem; }
+    .page-title span.accent { color: var(--gold); }
+    .page-subtitle { font-family: var(--font-serif); font-style: italic; font-size: 1rem; color: var(--muted2); }
+    .projects-grid { width: 100%; display: flex; flex-direction: column; gap: 1.4rem; }
+    .category-title { font-family: var(--font-head); font-size: 1.1rem; color: var(--gold); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.8rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border); }
+    .project-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.4rem; }
+    .project-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .project-title { font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; color: var(--text); }
+    .project-category { font-family: var(--font-mono); font-size: 0.65rem; background: var(--gold-soft); color: var(--gold); padding: 0.2rem 0.65rem; border-radius: 20px; }
+    .project-tech { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.8rem; }
+    .tech-tag { font-family: var(--font-mono); font-size: 0.62rem; background: var(--surface2); border: 1px solid var(--border); padding: 0.2rem 0.55rem; border-radius: 12px; color: var(--muted2); }
+    .project-description { font-family: var(--font-head); font-size: 0.88rem; line-height: 1.65; color: var(--muted2); margin-bottom: 0.85rem; }
+    .project-link { font-family: var(--font-mono); font-size: 0.72rem; color: var(--gold); text-decoration: none; }
+</style>

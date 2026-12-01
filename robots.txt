@@ -1,7 +1,0 @@
-# robots.txt for Markmix Digital (2023 - present)
-User-agent: *
-Allow: /
-Disallow: /cdn-cgi/
-Disallow: /api/
-
-Sitemap: https://lordbismark.me/sitemap.xml

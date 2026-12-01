@@ -1,0 +1,62 @@
+/* Shared look for /tools pages */
+.tool { max-width: 760px; margin: 0 auto; padding: clamp(2rem, 6vw, 3.5rem) 1.5rem 3rem; }
+.tool-head { margin-bottom: 1.75rem; }
+.tool-crumb { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted2); text-decoration: none; }
+.tool-crumb:hover { color: var(--gold); }
+.tool-head h1 { margin-top: .6rem; font-size: clamp(2rem, 5vw, 2.8rem); letter-spacing: -0.03em; color: var(--text-strong); line-height: 1.05; }
+.tool-head h1 em { font-family: var(--font-serif); font-weight: 400; color: var(--gold); }
+.tool-head p { margin-top: .6rem; color: var(--muted2); max-width: 58ch; }
+.tool-badge { display: inline-flex; gap: .4rem; align-items: center; margin-top: .9rem; font-family: var(--font-mono); font-size: .7rem; color: var(--green); border: 1px solid var(--border); background: var(--surface); padding: .3rem .65rem; border-radius: 999px; }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: clamp(1.1rem, 3vw, 1.6rem); }
+.panel + .panel { margin-top: 1rem; }
+.panel h2 { font-size: 1.05rem; color: var(--text-strong); margin-bottom: .9rem; }
+
+.field { display: grid; gap: .45rem; margin-bottom: 1.1rem; }
+.field label, .field .label { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted2); }
+.input {
+  width: 100%; padding: .8rem .95rem; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 1rem;
+}
+.input:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: transparent; }
+
+.seg { display: flex; flex-wrap: wrap; gap: .4rem; }
+.seg button {
+  padding: .55rem .85rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg);
+  font-family: var(--font-mono); font-size: .74rem; cursor: pointer; color: var(--text);
+}
+.seg button[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+.seg button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+
+.drop {
+  display: grid; place-items: center; text-align: center; gap: .4rem;
+  padding: 2.2rem 1rem; border-radius: var(--radius); border: 2px dashed var(--border-h);
+  background: var(--bg); cursor: pointer; transition: background .15s, border-color .15s;
+}
+.drop:hover, .drop.dragover { background: var(--gold-soft); border-color: var(--gold); }
+.drop strong { color: var(--text-strong); }
+.drop span { color: var(--muted2); font-size: .9rem; }
+.drop:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.file-list { list-style: none; display: grid; gap: .4rem; margin-top: 1rem; }
+.file-list li {
+  display: flex; align-items: center; gap: .75rem; padding: .6rem .8rem;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: .9rem;
+}
+.file-list .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-list .size { font-family: var(--font-mono); font-size: .75rem; color: var(--muted2); }
+.file-list button {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px;
+  padding: .3rem .6rem; font-size: .78rem; cursor: pointer;
+}
+.file-list button:hover { border-color: var(--gold); color: var(--gold); }
+
+.progress { height: 6px; border-radius: 99px; background: var(--surface2); overflow: hidden; margin-top: 1rem; }
+.progress > div { height: 100%; width: 0; background: var(--gold); transition: width .15s; }
+
+.note { margin-top: 1rem; font-size: .9rem; color: var(--muted2); }
+.note[data-kind="error"] { color: var(--red); }
+.note[data-kind="ok"] { color: var(--green); }
+.hidden { display: none !important; }

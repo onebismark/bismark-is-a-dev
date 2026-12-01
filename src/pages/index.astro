@@ -1,0 +1,293 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../layouts/Layout.astro';
+import avatar from '../assets/profile-pic.webp';
+import { profile, socials, doing, now, projects, tools, uses } from '../data/profile';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: profile.name,
+  alternateName: profile.alias,
+  url: 'https://lordbismark.me/',
+  image: 'https://lordbismark.me/profile-pic.webp',
+  jobTitle: 'Web Developer & Photographer',
+  worksFor: { '@type': 'Organization', name: profile.studio, url: 'https://lordbismark.me/company' },
+  alumniOf: { '@type': 'CollegeOrUniversity', name: 'Kwame Nkrumah University of Science and Technology' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Kumasi', addressCountry: 'GH' },
+  sameAs: socials.map((s) => s.href),
+};
+const arrow = '→';
+---
+
+<Layout
+  title="Lord Bismark — Web Developer & Photographer • Markmix Digital"
+  description="Bismark Agyapong (Lord Bismark): web developer, photographer and IT student at KNUST in Kumasi, Ghana, and founder of Markmix Digital."
+  ogType="profile"
+  jsonLd={jsonLd}
+>
+  <!-- ── Hero ── -->
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Open to collaborations · {profile.location}</p>
+      <h1 id="hero-title">
+        Hi, I'm <span class="accent">{profile.alias}</span>.
+        <span class="hero-sub">I build fast web tools and <em>clean visual work.</em></span>
+      </h1>
+      <p class="lead">{profile.intro}</p>
+      <ul class="role-chips" aria-label="Roles">
+        {profile.roles.map((r) => <li>{r}</li>)}
+        <li>Founder, {profile.studio}</li>
+      </ul>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="/contact">Get in touch</a>
+        <a class="btn btn-ghost" href="/projects">See my work</a>
+      </div>
+    </div>
+    <figure class="hero-portrait">
+      <div class="portrait-ring">
+        <Image src={avatar} alt="Portrait of Bismark Agyapong (Lord Bismark)" widths={[220, 340, 540]} sizes="(max-width: 820px) 220px, 340px" loading="eager" fetchpriority="high" class="portrait" />
+      </div>
+      <figcaption>
+        <strong>{profile.name}</strong>
+        <span>{profile.handle} · {profile.school}</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- ── Quick facts ── -->
+  <section class="facts wrap" aria-label="Quick facts">
+    <dl>
+      <div><dt>Based in</dt><dd>{profile.location}</dd></div>
+      <div><dt>Studying</dt><dd>BSc IT, {profile.school}</dd></div>
+      <div><dt>Studio</dt><dd>{profile.studio} · since {profile.studioSince}</dd></div>
+      <div><dt>Values</dt><dd>{profile.values.join(' · ')}</dd></div>
+    </dl>
+  </section>
+
+  <!-- ── What I do ── -->
+  <section class="section wrap" aria-labelledby="do-title">
+    <header class="section-head">
+      <p class="kicker">01 — What I do</p>
+      <h2 id="do-title">Practical builds, <em>made with care.</em></h2>
+      <a class="more" href="/services">Services {arrow}</a>
+    </header>
+    <div class="grid grid-4">
+      {doing.map((d, i) => (
+        <article class="card">
+          <span class="num" aria-hidden="true">0{i + 1}</span>
+          <h3>{d.title}</h3>
+          <p>{d.text}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- ── Now ── -->
+  <section class="section wrap" aria-labelledby="now-title">
+    <header class="section-head">
+      <p class="kicker">02 — Now · updated {now.updated}</p>
+      <h2 id="now-title">What I'm focused on <em>right now.</em></h2>
+      <a class="more" href="/now">Full /now page {arrow}</a>
+    </header>
+    <div class="grid grid-3">
+      {now.items.map((n) => (
+        <article class="card card-line">
+          <h3>{n.title}</h3>
+          <p>{n.text}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- ── Work ── -->
+  <section class="section wrap" aria-labelledby="work-title">
+    <header class="section-head">
+      <p class="kicker">03 — Selected work</p>
+      <h2 id="work-title">Things I've <em>shipped.</em></h2>
+      <a class="more" href="/projects">All projects {arrow}</a>
+    </header>
+    <div class="grid grid-3">
+      {projects.map((p) => (
+        <a class="card card-link" href={p.href}>
+          <span class="tag">{p.tag}</span>
+          <h3>{p.title}</h3>
+          <p>{p.text}</p>
+          <ul class="tech">{p.tech.map((t) => <li>{t}</li>)}</ul>
+          <span class="go" aria-hidden="true">{arrow}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- ── Tools + Uses ── -->
+  <section class="section wrap split" aria-label="Tools and setup">
+    <div>
+      <header class="section-head">
+        <p class="kicker">04 — Free tools</p>
+        <h2>Utilities that run <em>in your browser.</em></h2>
+      </header>
+      <ul class="tool-list">
+        {tools.map((t) => (
+          <li>
+            <a href={t.href}>
+              <span><strong>{t.name}</strong><small>{t.text}</small></span>
+              <span aria-hidden="true">{arrow}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <a class="more" href="/tools">All tools {arrow}</a>
+    </div>
+    <div>
+      <header class="section-head">
+        <p class="kicker">05 — Setup</p>
+        <h2>What I <em>use.</em></h2>
+      </header>
+      <dl class="uses">
+        {uses.map((u) => <div><dt>{u.label}</dt><dd>{u.value}</dd></div>)}
+      </dl>
+      <a class="more" href="/uses">Full setup {arrow}</a>
+    </div>
+  </section>
+
+  <!-- ── Contact ── -->
+  <section class="cta wrap" aria-labelledby="cta-title">
+    <div class="cta-box">
+      <p class="kicker">Let's work together</p>
+      <h2 id="cta-title">Need a site, a tool, or a <em>visual?</em></h2>
+      <p>Tell me what you need and your timeline. I'll reply with a straightforward plan and estimate.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="/contact-company">Start a project</a>
+        <a class="btn btn-ghost" href="/contact">Just say hello</a>
+      </div>
+      <ul class="socials" aria-label="Elsewhere">
+        {socials.map((s) => <li><a href={s.href} rel="noopener me">{s.label} <span>{s.handle}</span></a></li>)}
+      </ul>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1.35fr 1fr; gap: 3rem; align-items: center;
+    padding-top: clamp(2.5rem, 7vw, 5.5rem); padding-bottom: 3rem;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: .55rem;
+    font-family: var(--font-mono); font-size: .74rem; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted2); border: 1px solid var(--border); background: var(--surface);
+    padding: .4rem .8rem; border-radius: 999px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse-green 2.5s ease-in-out infinite; }
+  h1 {
+    margin-top: 1.2rem; font-size: clamp(2.3rem, 6vw, 4rem); line-height: 1.04; letter-spacing: -0.03em;
+    font-weight: 800; color: var(--text-strong);
+  }
+  .accent { color: var(--gold); }
+  .hero-sub { display: block; font-size: .62em; font-weight: 600; color: var(--text); margin-top: .5rem; letter-spacing: -0.02em; }
+  em { font-family: var(--font-serif); font-style: italic; font-weight: 400; color: var(--gold); }
+  .lead { margin-top: 1.25rem; font-size: 1.05rem; color: var(--muted2); max-width: 56ch; line-height: 1.65; }
+  .role-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.4rem; }
+  .role-chips li {
+    font-family: var(--font-mono); font-size: .72rem; letter-spacing: .05em;
+    padding: .35rem .7rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text); background: var(--surface);
+  }
+  .role-chips li:last-child { color: var(--gold); background: var(--gold-soft); border-color: var(--border-h); }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.8rem; }
+
+  .hero-portrait { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+  .portrait-ring {
+    padding: 8px; border-radius: 50%;
+    background: conic-gradient(from 140deg, var(--gold), transparent 30%, var(--gold-soft) 60%, var(--gold));
+    box-shadow: 0 30px 80px -30px var(--gold-glow);
+  }
+  .portrait { width: min(340px, 70vw); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: var(--surface2); border: 4px solid var(--bg); }
+  figcaption { text-align: center; display: grid; gap: .15rem; }
+  figcaption strong { color: var(--text-strong); }
+  figcaption span { font-family: var(--font-mono); font-size: .75rem; color: var(--muted2); }
+
+  .facts dl {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden;
+  }
+  .facts dl > div { padding: 1.1rem 1.25rem; border-right: 1px solid var(--border); }
+  .facts dl > div:last-child { border-right: 0; }
+  dt { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  dd { margin-top: .3rem; color: var(--text); font-size: .95rem; }
+
+  .section { padding-top: clamp(3.5rem, 8vw, 6rem); }
+  .section-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .4rem 1rem; margin-bottom: 1.75rem; }
+  .kicker { grid-column: 1 / -1; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  .section-head h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); line-height: 1.1; letter-spacing: -0.02em; color: var(--text-strong); }
+  .more { font-family: var(--font-mono); font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted2); text-decoration: none; white-space: nowrap; }
+  .more:hover { color: var(--gold); }
+
+  .grid { display: grid; gap: 1rem; }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .card {
+    position: relative; display: flex; flex-direction: column; gap: .6rem;
+    padding: 1.4rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border);
+    text-decoration: none; color: inherit; transition: border-color .15s, transform .15s, background .15s;
+  }
+  .card h3 { font-size: 1.05rem; color: var(--text-strong); letter-spacing: -0.01em; }
+  .card p { color: var(--muted2); font-size: .92rem; line-height: 1.6; }
+  .num { font-family: var(--font-mono); font-size: .72rem; color: var(--gold); }
+  .card-line { border-left: 3px solid var(--gold); }
+  .card-link:hover { border-color: var(--border-h); transform: translateY(-2px); background: var(--surface2); }
+  .tag { align-self: flex-start; font-family: var(--font-mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); background: var(--gold-soft); padding: .25rem .55rem; border-radius: 999px; }
+  .tech { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; margin-top: auto; padding-top: .4rem; }
+  .tech li { font-family: var(--font-mono); font-size: .68rem; color: var(--muted2); border: 1px solid var(--border); padding: .2rem .5rem; border-radius: 6px; }
+  .go { position: absolute; top: 1.2rem; right: 1.3rem; color: var(--muted); transition: color .15s, transform .15s; }
+  .card-link:hover .go { color: var(--gold); transform: translateX(3px); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .split .section-head { grid-template-columns: 1fr; }
+  .tool-list { list-style: none; display: grid; gap: .6rem; margin-bottom: 1.2rem; }
+  .tool-list a {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1rem 1.15rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface);
+    text-decoration: none; color: inherit; transition: border-color .15s, background .15s;
+  }
+  .tool-list a:hover { border-color: var(--border-h); background: var(--surface2); }
+  .tool-list strong { display: block; color: var(--text-strong); font-size: .98rem; }
+  .tool-list small { display: block; color: var(--muted2); font-size: .85rem; margin-top: .15rem; }
+  .uses { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.2rem; }
+  .uses > div { background: var(--surface); padding: 1rem 1.15rem; }
+
+  .cta { padding-top: clamp(3.5rem, 8vw, 6rem); }
+  .cta-box {
+    text-align: center; padding: clamp(2rem, 6vw, 3.5rem); border-radius: 22px;
+    border: 1px solid var(--border-h);
+    background: radial-gradient(120% 140% at 50% 0%, var(--gold-soft), transparent 60%), var(--surface);
+  }
+  .cta-box h2 { font-size: clamp(1.8rem, 4.4vw, 2.8rem); letter-spacing: -0.02em; color: var(--text-strong); margin-top: .6rem; }
+  .cta-box > p:not(.kicker) { color: var(--muted2); margin: .9rem auto 0; max-width: 52ch; }
+  .cta-box .hero-cta { justify-content: center; }
+  .socials { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.4rem; margin-top: 2rem; }
+  .socials a { color: var(--text); text-decoration: none; font-size: .9rem; }
+  .socials a span { color: var(--muted2); font-family: var(--font-mono); font-size: .75rem; margin-left: .25rem; }
+  .socials a:hover, .socials a:hover span { color: var(--gold); }
+
+  @media (max-width: 960px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; text-align: left; gap: 2rem; }
+    .hero-portrait { order: -1; align-items: flex-start; flex-direction: row; }
+    .portrait { width: 96px; border-width: 3px; }
+    .portrait-ring { padding: 4px; }
+    figcaption { text-align: left; }
+    .facts dl { grid-template-columns: 1fr 1fr; }
+    .facts dl > div:nth-child(2) { border-right: 0; }
+    .facts dl > div:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .grid-4, .grid-3 { grid-template-columns: 1fr; }
+    .section-head { grid-template-columns: 1fr; }
+    .uses { grid-template-columns: 1fr; }
+  }
+</style>

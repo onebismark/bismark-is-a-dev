@@ -1,0 +1,84 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Resources — Markmix Digital" description="Practical web utilities and clean HTML/CSS/JS snippets from Markmix Digital (2023 - present).">
+  <div class="container">
+<header class="page-header">
+<div class="page-tag"><span>📚</span> Resources</div>
+<h1 class="page-title">Tools &amp; <span class="accent">Snippets</span></h1>
+<p class="page-subtitle">Practical utilities and reusable CSS/JS patterns from Markmix Digital (2023 - present).</p>
+</header>
+<div class="resources-grid">
+<div class="resource-card">
+<h2 class="resource-title">ZIP Creator &amp; Extractor</h2>
+<p class="resource-description">Client-side archive creation and extraction workflow for bundling or unpacking files in the browser.</p>
+<a class="resource-link" href="/projects">View project →</a>
+</div>
+<div class="resource-card">
+<h2 class="resource-title">QR Code &amp; Age Utilities</h2>
+<p class="resource-description">Focused browser utilities built with clean markup, instant feedback, and zero heavy dependencies.</p>
+<a class="resource-link" href="/projects">View project →</a>
+</div>
+<div class="resource-card">
+<h2 class="resource-title">File Converter Workflow</h2>
+<p class="resource-description">Straightforward client-side format conversion designed for fast, predictable results.</p>
+<a class="resource-link" href="/contact">Ask about custom tools →</a>
+</div>
+</div>
+<section style="width:100%; display:flex; flex-direction:column; gap:1.25rem;">
+<h2 style="font-family:var(--font-head); font-size:1.1rem; color:var(--gold); letter-spacing:0.05em; text-transform:uppercase; padding-bottom:0.45rem; border-bottom:1px solid var(--border);">Code Snippets</h2>
+<div>
+<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+<h3 style="font-family:var(--font-head); font-size:0.9rem; font-weight:600; color:var(--text);">Theme Toggle Helper</h3>
+<button class="copy-btn" data-copy-target="snippet1" type="button">Copy Code</button>
+</div>
+<pre class="code-snippet" id="snippet1" tabindex="0">const root = document.documentElement;
+const toggle = document.getElementById("theme-toggle");
+toggle?.addEventListener("click", () =&gt; &#123;
+  const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  root.setAttribute("data-theme", next);
+  localStorage.setItem("theme", next);
+&#125;);</pre>
+<div aria-live="polite" class="copy-status" id="copyStatus"></div>
+</div>
+</section>
+  </div>
+  <script is:inline>
+    document.addEventListener("DOMContentLoaded", () => {
+      const statusEl = document.getElementById("copyStatus");
+      document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const target = document.getElementById(btn.dataset.copyTarget);
+          if (!target) return;
+          try {
+            await navigator.clipboard.writeText(target.textContent);
+            if (statusEl) statusEl.textContent = "Copied to clipboard.";
+          } catch {
+            if (statusEl) statusEl.textContent = "Unable to copy automatically; select and copy manually.";
+          }
+        });
+      });
+    });
+  </script>
+</Layout>
+
+<style is:global>
+    
+    .back-btn { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted2); text-decoration: none; border: 1px solid var(--border); background: var(--surface); padding: 0.5rem 0.9rem; border-radius: 100px; transition: all 0.2s; align-self: flex-start; }
+    .back-btn:hover { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+    .page-header { width: 100%; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .page-tag { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(207,170,90,0.2); display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 100px; margin-bottom: 1rem; }
+    .page-title { font-family: var(--font-head); font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.6rem; }
+    .page-title span.accent { color: var(--gold); }
+    .page-subtitle { font-family: var(--font-serif); font-style: italic; font-size: 1rem; color: var(--muted2); }
+    .resources-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.2rem; }
+    .resource-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.35rem; }
+    .resource-title { font-family: var(--font-head); font-size: 1.05rem; font-weight: 700; color: var(--text); margin-bottom: 0.4rem; }
+    .resource-description { font-family: var(--font-head); font-size: 0.85rem; line-height: 1.6; color: var(--muted2); margin-bottom: 0.8rem; }
+    .resource-link { font-family: var(--font-mono); font-size: 0.72rem; color: var(--gold); text-decoration: none; }
+    .code-snippet { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text); overflow-x: auto; white-space: pre; }
+    .copy-btn { background: var(--gold-soft); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.75rem; font-family: var(--font-mono); font-size: 0.65rem; color: var(--gold); cursor: pointer; }
+    .copy-btn:hover { background: var(--gold); color: var(--bg); }
+    .copy-status { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted2); margin-top: 0.35rem; min-height: 1em; }
+</style>

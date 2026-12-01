@@ -1,0 +1,164 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Page Not Found — Lord Bismark • Markmix Digital" description="The page you're looking for doesn't exist. Return to the homepage." noindex>
+  <div class="container">
+<div class="error-container" id="not-found-view">
+<div class="error-icon">🔍</div>
+<div class="error-code">404</div>
+<h1 class="error-title">Page Not Found</h1>
+<p class="error-message">The page you're looking for doesn't exist or has been moved.</p>
+<div class="error-buttons">
+<a class="error-btn error-btn-primary" href="/">← RETURN HOME</a>
+<a class="error-btn error-btn-secondary" href="/contact">CONTACT ADMIN</a>
+</div>
+<div class="suggestions">
+<div class="suggestions-title">Or try one of these pages:</div>
+<div class="suggestions-links">
+<a href="/about">About</a>
+<a href="/privacy">Privacy</a>
+<a href="/terms">Terms</a>
+<a href="/tools">Tools</a>
+</div>
+</div>
+</div>
+  </div>
+</Layout>
+
+<style is:global>
+    
+
+    .error-container {
+      text-align: center;
+      min-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      
+    }
+
+    .error-code {
+      font-family: var(--font-head);
+      font-size: clamp(5rem, 15vw, 8rem);
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1;
+      margin-bottom: 1rem;
+      text-shadow: 0 0 20px var(--gold-glow);
+    }
+
+    .error-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+      display: inline-block;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .error-title {
+      font-family: var(--font-head);
+      font-size: clamp(1.5rem, 6vw, 2rem);
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.8rem;
+    }
+
+    .error-message {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      color: var(--muted2);
+      margin-bottom: 2rem;
+      max-width: 400px;
+    }
+
+    .error-buttons {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .error-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 0.8rem 1.5rem;
+      border-radius: 100px;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .error-btn-primary {
+      background: var(--gold);
+      color: var(--bg);
+      border: none;
+    }
+
+    .error-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px var(--gold-glow);
+    }
+
+    .error-btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .error-btn-secondary:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .suggestions {
+      margin-top: 3rem;
+      text-align: center;
+    }
+
+    .suggestions-title {
+      font-family: var(--font-head);
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .suggestions-links {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .suggestions-links a {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--gold);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .suggestions-links a:hover {
+      text-decoration: underline;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+</style>

@@ -1,0 +1,149 @@
+-- ═══════════════════════════════════════════════════════════════
+-- lordbismark.me — Supabase schema
+-- Run this once in Supabase → SQL Editor → New query → Run.
+-- Safe to re-run: it only creates what's missing.
+-- ═══════════════════════════════════════════════════════════════
+
+-- ── Admins ──────────────────────────────────────────────────────
+-- Anyone listed here can use /cms-dashboard and /guest-admin.
+create table if not exists public.admins (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_admin()
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.admins where user_id = auth.uid());
+$$;
+
+-- keep updated_at fresh
+create or replace function public.touch_updated_at()
+returns trigger language plpgsql as $$
+begin new.updated_at = now(); return new; end; $$;
+
+-- ── Blog posts ──────────────────────────────────────────────────
+create table if not exists public.posts (
+  id           uuid primary key default gen_random_uuid(),
+  slug         text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  title        text not null check (char_length(title) between 1 and 200),
+  excerpt      text check (char_length(excerpt) <= 400),
+  content      text not null default '',          -- Markdown
+  category     text,
+  cover_url    text,
+  author_name  text not null default 'Bismark Agyapong',
+  status       text not null default 'draft' check (status in ('draft', 'published')),
+  published_at timestamptz,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists posts_published_idx on public.posts (status, published_at desc);
+drop trigger if exists posts_touch on public.posts;
+create trigger posts_touch before update on public.posts for each row execute function public.touch_updated_at();
+
+-- ── Projects ────────────────────────────────────────────────────
+create table if not exists public.projects (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null,
+  category    text not null default 'Web',
+  description text not null default '',
+  tech        text[] not null default '{}',
+  url         text,
+  link_label  text,
+  sort_order  int not null default 0,
+  published   boolean not null default true,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+drop trigger if exists projects_touch on public.projects;
+create trigger projects_touch before update on public.projects for each row execute function public.touch_updated_at();
+
+-- ── Guest post submissions (from /guest) ────────────────────────
+create table if not exists public.guest_submissions (
+  id          uuid primary key default gen_random_uuid(),
+  full_name   text not null,
+  email       text not null,
+  website     text,
+  bio         text,
+  title       text not null,
+  category    text,
+  excerpt     text,
+  content     text not null,
+  topics      text[] not null default '{}',
+  image_urls  text[] not null default '{}',
+  status      text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  admin_notes text,
+  post_id     uuid references public.posts (id) on delete set null,
+  created_at  timestamptz not null default now(),
+  reviewed_at timestamptz
+);
+create index if not exists guest_status_idx on public.guest_submissions (status, created_at desc);
+
+-- ── Contact messages (from /contact and /contact-company) ───────
+create table if not exists public.messages (
+  id         uuid primary key default gen_random_uuid(),
+  source     text not null default 'contact',
+  name       text not null,
+  email      text not null,
+  company    text,
+  subject    text,
+  message    text not null,
+  is_read    boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_created_idx on public.messages (created_at desc);
+
+-- ═══ Row Level Security ═════════════════════════════════════════
+alter table public.admins            enable row level security;
+alter table public.posts             enable row level security;
+alter table public.projects          enable row level security;
+alter table public.guest_submissions enable row level security;
+alter table public.messages          enable row level security;
+
+-- admins: a signed-in user can only see whether they themselves are an admin
+drop policy if exists "admins read self" on public.admins;
+create policy "admins read self" on public.admins for select to authenticated using (user_id = auth.uid());
+
+-- posts: everyone reads published; admins do everything
+drop policy if exists "posts public read" on public.posts;
+create policy "posts public read" on public.posts for select to anon, authenticated using (status = 'published');
+drop policy if exists "posts admin all" on public.posts;
+create policy "posts admin all" on public.posts for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- projects: everyone reads published; admins do everything
+drop policy if exists "projects public read" on public.projects;
+create policy "projects public read" on public.projects for select to anon, authenticated using (published);
+drop policy if exists "projects admin all" on public.projects;
+create policy "projects admin all" on public.projects for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- guest submissions & messages: admins only.
+-- (The public forms insert through the site's server API with the service-role key,
+--  so visitors never get direct table access.)
+drop policy if exists "guest admin all" on public.guest_submissions;
+create policy "guest admin all" on public.guest_submissions for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "messages admin all" on public.messages;
+create policy "messages admin all" on public.messages for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ═══ Starter content (only if the tables are empty) ═════════════
+insert into public.projects (title, category, description, tech, url, link_label, sort_order)
+select * from (values
+  ('Client-Side Web Utilities Suite', 'Web & Browser Utilities',
+   'Browser-based utilities including ZIP Creator & Extractor, QR Code Generator, Age Calculator, and File Converter built for quick local use.',
+   array['HTML5','CSS3','JavaScript'], '/tools', 'Open the tools', 1),
+  ('Responsive Web & Profile Pages', 'Web & Browser Utilities',
+   'Clean, responsive web pages with theme toggling, accessible navigation, and low-overhead static delivery.',
+   array['Astro','CSS','Vercel'], 'https://lordbismark.me/', 'lordbismark.me', 2),
+  ('Monochrome, Portrait & Flyer Work', 'Visual & Photography',
+   'Portrait edits, monochrome film-grain silhouettes, flyers, and print-ready layouts crafted for clear visual hierarchy.',
+   array['Photoshop','Portraits','Print & Flyers'], '/contact', 'Inquire about work', 3)
+) as v(title, category, description, tech, url, link_label, sort_order)
+where not exists (select 1 from public.projects);
+
+-- ═══ Make yourself an admin ═════════════════════════════════════
+-- 1. Supabase → Authentication → Users → "Add user" (your email + a strong password).
+-- 2. Then run, with your email:
+--    insert into public.admins (user_id)
+--    select id from auth.users where email = 'iamlordbismark@gmail.com'
+--    on conflict do nothing;

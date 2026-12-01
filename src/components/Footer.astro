@@ -1,0 +1,31 @@
+---
+const year = new Date().getFullYear();
+const cols = [
+  { title: 'Me', links: [['/about', 'About'], ['/now', 'Now'], ['/uses', 'Uses'], ['/colophon', 'Colophon'], ['/blog', 'Blog']] },
+  { title: 'Studio', links: [['/company', 'Markmix Digital'], ['/services', 'Services'], ['/projects', 'Projects'], ['/tools', 'Tools'], ['/resources', 'Resources']] },
+  { title: 'Connect', links: [['/contact', 'Contact'], ['/contact-company', 'Studio inquiries'], ['/guest', 'Write a guest post'], ['/faq', 'FAQ'], ['https://github.com/onebismark', 'GitHub']] },
+  { title: 'Site', links: [['/sitemap', 'Sitemap'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
+];
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-brand">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⬡</span><span>Markmix <em>Digital</em></span></a>
+      <p>Fast, lightweight web tools, visual design and photography from Kumasi, Ghana.</p>
+    </div>
+    <div class="footer-cols">
+      {cols.map((c) => (
+        <div>
+          <h2>{c.title}</h2>
+          <ul>
+            {c.links.map(([href, label]) => (
+              <li><a href={href} rel={href.startsWith('http') ? 'noopener' : undefined}>{label}</a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+    <p class="footer-copy">© 2023–{year} Bismark Agyapong · Markmix Digital. All rights reserved.</p>
+  </div>
+</footer>

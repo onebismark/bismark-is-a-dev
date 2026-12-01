@@ -1,0 +1,90 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getPost } from '../../lib/supabase';
+import { renderMarkdown, readingTime, formatDate } from '../../lib/markdown';
+
+export const prerender = false;
+
+const { slug = '' } = Astro.params;
+const post = /^[a-z0-9-]{1,120}$/.test(slug) ? await getPost(slug) : null;
+if (!post) Astro.response.status = 404;
+
+const html = post ? renderMarkdown(post.content) : '';
+const url = new URL(`/blog/${slug}`, Astro.site).href;
+const jsonLd = post && {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.title,
+  description: post.excerpt ?? undefined,
+  datePublished: post.published_at ?? post.created_at,
+  dateModified: post.updated_at,
+  author: { '@type': 'Person', name: post.author_name },
+  publisher: { '@type': 'Organization', name: 'Markmix Digital' },
+  mainEntityOfPage: url,
+  image: post.cover_url ?? 'https://lordbismark.me/profile-pic.webp',
+};
+---
+
+{!post ? (
+<Layout title="Post not found — Lord Bismark" noindex>
+  <div class="post wrap">
+    <a class="crumb" href="/blog">← All posts</a>
+    <h1 style="margin-top:1rem">This post isn't here.</h1>
+    <p style="color:var(--muted2);margin-top:.8rem">It may have been unpublished or moved. Have a look at the other posts instead.</p>
+    <p style="margin-top:1.5rem"><a class="btn btn-primary" href="/blog">Browse the blog</a></p>
+  </div>
+</Layout>
+) : (
+<Layout title={`${post.title} — Lord Bismark`} description={post.excerpt ?? undefined} ogType="article" jsonLd={jsonLd || undefined}>
+  <article class="post wrap">
+    <a class="crumb" href="/blog">← All posts</a>
+    <header>
+      <div class="meta">
+        {post.category && <span class="tag">{post.category}</span>}
+        <time datetime={post.published_at ?? post.created_at}>{formatDate(post.published_at ?? post.created_at)}</time>
+        <span>{readingTime(post.content)} min read</span>
+      </div>
+      <h1>{post.title}</h1>
+      {post.excerpt && <p class="lede">{post.excerpt}</p>}
+      <p class="byline">By {post.author_name}</p>
+    </header>
+    {post.cover_url && <img class="cover" src={post.cover_url} alt="" loading="eager" decoding="async" />}
+    <div class="prose" set:html={html} />
+    <footer class="post-foot">
+      <a class="btn btn-ghost" href="/blog">More posts</a>
+      <a class="btn btn-primary" href="/contact">Get in touch</a>
+    </footer>
+  </article>
+</Layout>
+)}
+
+<style>
+  .post { max-width: 720px; padding-top: clamp(2rem, 6vw, 4rem); padding-bottom: 2rem; }
+  .crumb { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted2); text-decoration: none; }
+  .crumb:hover { color: var(--gold); }
+  header { margin: 1.2rem 0 2rem; display: grid; gap: .8rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; font-family: var(--font-mono); font-size: .72rem; color: var(--muted2); }
+  .tag { color: var(--gold); background: var(--gold-soft); padding: .2rem .55rem; border-radius: 999px; text-transform: uppercase; letter-spacing: .08em; font-size: .66rem; }
+  h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.08; letter-spacing: -0.03em; color: var(--text-strong); }
+  .lede { font-family: var(--font-serif); font-style: italic; font-size: 1.3rem; color: var(--muted2); }
+  .byline { font-family: var(--font-mono); font-size: .76rem; color: var(--muted2); }
+  .cover { width: 100%; border-radius: var(--radius); margin-bottom: 2rem; border: 1px solid var(--border); }
+  .post-foot { display: flex; gap: .7rem; flex-wrap: wrap; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+
+  .prose { color: var(--text); font-size: 1.05rem; line-height: 1.8; }
+  .prose :global(> * + *) { margin-top: 1.1em; }
+  .prose :global(h1), .prose :global(h2), .prose :global(h3) { color: var(--text-strong); line-height: 1.2; letter-spacing: -0.02em; margin-top: 2em; }
+  .prose :global(h2) { font-size: 1.6rem; }
+  .prose :global(h3) { font-size: 1.25rem; }
+  .prose :global(a) { color: var(--gold); text-decoration: underline; text-underline-offset: .18em; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.4em; }
+  .prose :global(li + li) { margin-top: .35em; }
+  .prose :global(blockquote) { border-left: 3px solid var(--gold); padding: .2em 0 .2em 1.1em; color: var(--muted2); font-style: italic; }
+  .prose :global(code) { font-family: var(--font-mono); font-size: .88em; background: var(--surface2); padding: .12em .4em; border-radius: 6px; }
+  .prose :global(pre) { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.2rem; overflow-x: auto; }
+  .prose :global(pre code) { background: none; padding: 0; }
+  .prose :global(img) { border-radius: 12px; border: 1px solid var(--border); }
+  .prose :global(hr) { border: 0; border-top: 1px solid var(--border); margin: 2.5em 0; }
+  .prose :global(table) { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  .prose :global(th), .prose :global(td) { border: 1px solid var(--border); padding: .5em .7em; text-align: left; }
+</style>

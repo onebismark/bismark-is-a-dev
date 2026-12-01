@@ -1,0 +1,85 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getPublishedPosts, supabaseConfigured } from '../../lib/supabase';
+import { formatDate, readingTime } from '../../lib/markdown';
+
+// Rendered on Vercel and cached (ISR), so new posts from the dashboard appear within a minute.
+export const prerender = false;
+
+const posts = await getPublishedPosts();
+
+// Posts that live as hand-made pages in this repo.
+const staticPosts = [
+  {
+    href: '/sample-post',
+    title: 'Practical AI Workflows & Craft',
+    excerpt: 'Practical notes on structured prompting, engineering discipline, and real-world limits of AI tools.',
+    category: 'Notes',
+    date: null as string | null,
+    minutes: null as number | null,
+  },
+];
+
+const items = [
+  ...posts.map((p) => ({
+    href: `/blog/${p.slug}`,
+    title: p.title,
+    excerpt: p.excerpt,
+    category: p.category,
+    date: p.published_at,
+    minutes: readingTime(p.content),
+  })),
+  ...staticPosts,
+];
+---
+
+<Layout title="Blog — Lord Bismark • Markmix Digital" description="Notes on web development, browser tools, design, photography and the craft behind Markmix Digital.">
+  <div class="blog wrap">
+    <header class="blog-head">
+      <p class="kicker">Blog</p>
+      <h1>Notes on the <em>craft.</em></h1>
+      <p>Web development, browser tools, design and photography: what I'm learning and building.</p>
+      <a class="btn btn-ghost" href="/guest">Write a guest post</a>
+    </header>
+
+    <ul class="posts">
+      {items.map((p) => (
+        <li>
+          <a href={p.href}>
+            <div class="meta">
+              {p.category && <span class="tag">{p.category}</span>}
+              {p.date && <time datetime={p.date}>{formatDate(p.date)}</time>}
+              {p.minutes && <span>{p.minutes} min read</span>}
+            </div>
+            <h2>{p.title}</h2>
+            {p.excerpt && <p>{p.excerpt}</p>}
+          </a>
+        </li>
+      ))}
+    </ul>
+    {!supabaseConfigured && import.meta.env.DEV && (
+      <p class="dev-note">Dev note: connect Supabase (see SETUP.md) to list posts from the dashboard.</p>
+    )}
+  </div>
+</Layout>
+
+<style>
+  .blog { max-width: 820px; padding-top: clamp(2.5rem, 7vw, 4.5rem); padding-bottom: 2rem; }
+  .blog-head { margin-bottom: 2.5rem; display: grid; gap: .8rem; justify-items: start; }
+  .kicker { font-family: var(--font-mono); font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); letter-spacing: -0.03em; color: var(--text-strong); line-height: 1.05; }
+  em { font-family: var(--font-serif); font-weight: 400; color: var(--gold); }
+  .blog-head > p:not(.kicker) { color: var(--muted2); max-width: 56ch; }
+  .posts { list-style: none; display: grid; gap: .8rem; }
+  .posts a {
+    display: grid; gap: .5rem; padding: 1.4rem 1.5rem; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--surface); text-decoration: none; color: inherit;
+    transition: border-color .15s, transform .15s;
+  }
+  .posts a:hover { border-color: var(--border-h); transform: translateY(-2px); }
+  .posts h2 { font-size: 1.3rem; color: var(--text-strong); letter-spacing: -0.01em; }
+  .posts p { color: var(--muted2); }
+  .meta { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; font-family: var(--font-mono); font-size: .72rem; color: var(--muted2); }
+  .tag { color: var(--gold); background: var(--gold-soft); padding: .2rem .55rem; border-radius: 999px; text-transform: uppercase; letter-spacing: .08em; font-size: .66rem; }
+  .dev-note { margin-top: 1.5rem; color: var(--muted2); font-family: var(--font-mono); font-size: .8rem; }
+</style>

@@ -1,0 +1,46 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import vercel from '@astrojs/vercel';
+import sitemap from '@astrojs/sitemap';
+import preact from '@astrojs/preact';
+
+// Pages that used to be served as /page.html — keep old links working.
+const legacy = ['about', 'colophon', 'colophon-uses', 'company', 'contact', 'contact-company', 'faq', 'guest',
+  'now', 'privacy', 'projects', 'resources', 'sample-post', 'services', 'sitemap', 'terms', 'uses',
+  'cms-dashboard', 'guest-admin', 'case-study-template', 'post-template', 'post-article-template', 'sample-post-2'];
+
+export default defineConfig({
+  site: 'https://lordbismark.me',
+  trailingSlash: 'never',
+  // Keep source whitespace: compression was gluing words to inline links ("as<strong>").
+  // Vercel serves everything gzip/brotli-compressed anyway.
+  compressHTML: false,
+  build: { format: 'file' },
+
+  // Static HTML by default. Blog, projects and the API run on demand (cached with ISR).
+  output: 'static',
+  adapter: vercel({
+    isr: { expiration: 60, exclude: [/^\/api\/.+/] },
+  }),
+
+  // Instant navigation: prefetch every link as it scrolls into view, and in
+  // Chromium browsers fully prerender it (Speculation Rules) so the click is immediate.
+  prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
+  experimental: { clientPrerender: true },
+
+  redirects: {
+    '/index': '/',
+    '/index.html': '/',
+    '/index-blog': '/blog',
+    '/about-company': '/company',
+    ...Object.fromEntries(legacy.map((p) => [`/${p}.html`, `/${p}`])),
+  },
+
+  integrations: [
+    preact(), // only used by the dashboards
+    sitemap({
+      filter: (page) =>
+        !/(cms-dashboard|guest-admin|template|sample-post-2|404|\/api\/)/.test(page),
+    }),
+  ],
+});
