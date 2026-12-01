@@ -1,0 +1,130 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="FAQ — Markmix Digital" description="Answers to common questions about web development, browser utilities, photography, and working with Markmix Digital.">
+  <div class="container">
+<header class="page-header">
+<div class="page-tag"><span>❓</span> FAQ</div>
+<h1 class="page-title">Frequently Asked <span class="accent">Questions</span></h1>
+<p class="page-subtitle">Practical answers about Markmix Digital (2023 - present) and project work.</p>
+</header>
+<div class="faq-search">
+<label class="sr-only" for="searchInput">Search questions</label>
+<input class="search-input" id="searchInput" placeholder="Search questions (scope, stack, turnaround, contact)..." type="text"/>
+</div>
+<div id="faqContainer">
+<section class="faq-category">
+<h2 class="category-title">General &amp; Scope</h2>
+<div class="faq-items">
+<div class="faq-item">
+<button aria-expanded="false" class="faq-btn" type="button">
+<span>What does Markmix Digital build?</span>
+<span class="faq-icon">▼</span>
+</button>
+<div class="faq-answer">
+<p>Markmix Digital (2023 - present), founded by Bismark Agyapong in Kumasi, builds responsive websites, client-side browser utilities, visual designs, and photography.</p>
+</div>
+</div>
+<div class="faq-item">
+<button aria-expanded="false" class="faq-btn" type="button">
+<span>Do you take remote projects outside Kumasi?</span>
+<span class="faq-icon">▼</span>
+</button>
+<div class="faq-answer">
+<p>Yes. Web builds, UI/design assets, and browser tools can be scoped and delivered remotely, while photography and print work are centered around Kumasi.</p>
+</div>
+</div>
+</div>
+</section>
+<section class="faq-category">
+<h2 class="category-title">Technical &amp; Delivery</h2>
+<div class="faq-items">
+<div class="faq-item">
+<button aria-expanded="false" class="faq-btn" type="button">
+<span>What stack do you typically use for web projects?</span>
+<span class="faq-icon">▼</span>
+</button>
+<div class="faq-answer">
+<p>Clean semantic HTML5, CSS3, and JavaScript tailored to fast page loads and predictable static or lightweight hosting.</p>
+</div>
+</div>
+<div class="faq-item">
+<button aria-expanded="false" class="faq-btn" type="button">
+<span>How do we start a project or request a quote?</span>
+<span class="faq-icon">▼</span>
+</button>
+<div class="faq-answer">
+<p>Send your scope, timeline, and reference links through <a href="/contact-company">Studio Inquiries</a> or <a href="/contact">Contact</a>.</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="no-results" id="noResults">
+<p>No matching questions found. Try another keyword or <a href="/contact-company">send an inquiry</a>.</p>
+</div>
+<div class="contact-box">
+<p>Have a specific question about scope or availability?</p>
+<a class="contact-link" href="/contact-company">Contact Markmix Digital →</a>
+</div>
+  </div>
+  <script is:inline>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".faq-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = btn.closest(".faq-item");
+          const isOpen = item.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(isOpen));
+        });
+      });
+
+      const searchInput = document.getElementById("searchInput");
+      const noResults = document.getElementById("noResults");
+      const categories = document.querySelectorAll(".faq-category");
+
+      searchInput?.addEventListener("input", () => {
+        const q = searchInput.value.toLowerCase().trim();
+        let anyVisible = false;
+        categories.forEach((cat) => {
+          let catVisible = false;
+          cat.querySelectorAll(".faq-item").forEach((item) => {
+            const match = !q || item.textContent.toLowerCase().includes(q);
+            item.style.display = match ? "" : "none";
+            if (match) { catVisible = true; anyVisible = true; }
+          });
+          cat.style.display = catVisible ? "" : "none";
+        });
+        if (noResults) noResults.style.display = anyVisible ? "none" : "block";
+      });
+    });
+  </script>
+</Layout>
+
+<style is:global>
+    
+    .back-btn { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted2); text-decoration: none; border: 1px solid var(--border); background: var(--surface); padding: 0.5rem 0.9rem; border-radius: 100px; transition: all 0.2s; align-self: flex-start; }
+    .back-btn:hover { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+    .page-header { width: 100%; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .page-tag { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(207,170,90,0.2); display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 100px; margin-bottom: 1rem; }
+    .page-title { font-family: var(--font-head); font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.6rem; }
+    .page-title span.accent { color: var(--gold); }
+    .page-subtitle { font-family: var(--font-serif); font-style: italic; font-size: 1rem; color: var(--muted2); }
+    .faq-search { width: 100%; margin: 1.25rem 0; }
+    .search-input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 100px; padding: 0.8rem 1.2rem; font-family: var(--font-head); font-size: 0.9rem; color: var(--text); outline: none; }
+    .search-input:focus { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
+    .faq-category { width: 100%; margin-bottom: 1.75rem; }
+    .category-title { font-family: var(--font-head); font-size: 1.15rem; font-weight: 700; color: var(--gold); margin-bottom: 0.9rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border); }
+    .faq-items { display: flex; flex-direction: column; gap: 0.75rem; }
+    .faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .faq-btn { width: 100%; background: transparent; border: none; color: var(--text); text-align: left; display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.2rem; cursor: pointer; font-family: var(--font-head); font-size: 0.92rem; font-weight: 600; }
+    .faq-btn:hover { color: var(--gold); }
+    .faq-icon { font-size: 0.85rem; color: var(--gold); transition: transform 0.25s; }
+    .faq-item.open .faq-icon { transform: rotate(180deg); }
+    .faq-answer { display: none; padding: 0.85rem 1.2rem 1.1rem; font-family: var(--font-head); font-size: 0.85rem; line-height: 1.65; color: var(--muted2); border-top: 1px solid var(--border); }
+    .faq-item.open .faq-answer { display: block; }
+    .faq-answer a { color: var(--gold); text-decoration: none; }
+    .no-results { text-align: center; padding: 1.5rem; font-family: var(--font-head); color: var(--muted2); display: none; }
+    .contact-box { background: var(--surface); border: 1px solid var(--border-h); border-radius: var(--radius); padding: 1.4rem; text-align: center; margin-top: 1rem; }
+    .contact-link { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--gold); border-radius: 100px; padding: 0.65rem 1.35rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; color: var(--bg); text-decoration: none; margin-top: 0.6rem; }
+</style>

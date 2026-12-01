@@ -1,0 +1,8 @@
+# robots.txt for Markmix Digital (2023 - present)
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /cms-dashboard
+Disallow: /guest-admin
+
+Sitemap: https://lordbismark.me/sitemap-index.xml

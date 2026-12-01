@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AdminApp from '../components/admin/AdminApp';
+---
+
+<Layout title="Dashboard — Markmix CMS" description="Private dashboard." noindex bare>
+  <AdminApp client:only="preact" initial="overview" />
+</Layout>

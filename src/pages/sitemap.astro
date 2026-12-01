@@ -1,0 +1,63 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Sitemap — Bismark Agyapong • Markmix Digital" description="Sitemap of pages and links across Bismark Agyapong and Markmix Digital.">
+  <div class="container">
+<header class="page-header">
+<div class="page-tag"><span>🗺️</span> Navigation</div>
+<h1 class="page-title"><span class="accent">Sitemap</span></h1>
+<p class="page-subtitle">Available pages and external profiles for Markmix Digital (2023 - present).</p>
+</header>
+<div class="sitemap-grid">
+<section class="sitemap-category">
+<h2 class="category-title">Core Pages</h2>
+<ul class="sitemap-list">
+<li><a href="/">Home</a></li>
+<li><a href="/company">About Markmix Digital</a></li>
+<li><a href="/colophon">Colophon</a></li>
+<li><a href="/now">Now</a></li>
+<li><a href="/services">Services</a></li>
+<li><a href="/faq">FAQ</a></li>
+<li><a href="/contact">Contact</a></li>
+<li><a href="/contact-company">Studio Inquiries</a></li>
+<li><a href="/sitemap">Sitemap</a></li>
+</ul>
+</section>
+<section class="sitemap-category">
+<h2 class="category-title">Legal</h2>
+<ul class="sitemap-list">
+<li><a href="/privacy">Privacy Policy</a></li>
+<li><a href="/terms">Terms of Service</a></li>
+</ul>
+</section>
+<section class="sitemap-category">
+<h2 class="category-title">External Profiles</h2>
+<ul class="sitemap-list">
+<li><a href="https://x.com/onebismark_" rel="noopener noreferrer" target="_blank">X (@onebismark_) →</a></li>
+<li><a href="https://github.com/onebismark" rel="noopener noreferrer" target="_blank">GitHub (onebismark) →</a></li>
+<li><a href="https://www.linkedin.com/in/lordbismark" rel="noopener noreferrer" target="_blank">LinkedIn (lordbismark) →</a></li>
+</ul>
+<p class="sitemap-note">Remove draft or unbuilt page links until those HTML files exist.</p>
+</section>
+</div>
+  </div>
+</Layout>
+
+<style is:global>
+    
+    .back-btn { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted2); text-decoration: none; border: 1px solid var(--border); background: var(--surface); padding: 0.5rem 0.9rem; border-radius: 100px; transition: all 0.2s; align-self: flex-start; }
+    .back-btn:hover { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+    .page-header { width: 100%; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .page-tag { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(207,170,90,0.2); display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 100px; margin-bottom: 1rem; }
+    .page-title { font-family: var(--font-head); font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--text); margin-bottom: 0.6rem; }
+    .page-title span.accent { color: var(--gold); }
+    .page-subtitle { font-family: var(--font-serif); font-style: italic; font-size: 1rem; color: var(--muted2); }
+    .sitemap-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+    .sitemap-category { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.2rem; }
+    .category-title { font-family: var(--font-head); font-size: 1rem; font-weight: 700; color: var(--gold); margin-bottom: 0.9rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    .sitemap-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+    .sitemap-list a { font-family: var(--font-head); font-size: 0.85rem; color: var(--text); text-decoration: none; display: inline-block; padding: 0.15rem 0; }
+    .sitemap-list a:hover { color: var(--gold); }
+    .sitemap-note { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted2); }
+</style>

@@ -1,0 +1,105 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+export interface Post {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  content: string;
+  category: string | null;
+  cover_url: string | null;
+  author_name: string;
+  status: 'draft' | 'published';
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  tech: string[];
+  url: string | null;
+  link_label: string | null;
+  sort_order: number;
+  published: boolean;
+}
+
+export interface GuestSubmission {
+  id: string;
+  full_name: string;
+  email: string;
+  website: string | null;
+  bio: string | null;
+  title: string;
+  category: string | null;
+  excerpt: string | null;
+  content: string;
+  topics: string[];
+  image_urls: string[];
+  status: 'pending' | 'approved' | 'rejected';
+  admin_notes: string | null;
+  post_id: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+export interface Message {
+  id: string;
+  source: string;
+  name: string;
+  email: string;
+  company: string | null;
+  subject: string | null;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+const url = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
+const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
+
+export const supabaseConfigured = Boolean(url && anonKey);
+
+/** Read-only client for public data (published posts/projects). Safe on server and in the browser. */
+export function publicClient(): SupabaseClient | null {
+  if (!url || !anonKey) return null;
+  return createClient(url, anonKey, { auth: { persistSession: false } });
+}
+
+/** Server-only client with the service-role key (bypasses RLS). Never import into client code. */
+export function serviceClient(): SupabaseClient | null {
+  const key = import.meta.env.SUPABASE_SERVICE_ROLE_KEY as string | undefined;
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false } });
+}
+
+export async function getPublishedPosts(): Promise<Post[]> {
+  const db = publicClient();
+  if (!db) return [];
+  const { data, error } = await db
+    .from('posts')
+    .select('*')
+    .eq('status', 'published')
+    .order('published_at', { ascending: false });
+  if (error) { console.error('[posts]', error.message); return []; }
+  return data as Post[];
+}
+
+export async function getPost(slug: string): Promise<Post | null> {
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.from('posts').select('*').eq('slug', slug).eq('status', 'published').maybeSingle();
+  if (error) { console.error('[post]', error.message); return null; }
+  return data as Post | null;
+}
+
+export async function getProjects(): Promise<Project[] | null> {
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.from('projects').select('*').eq('published', true).order('sort_order');
+  if (error) { console.error('[projects]', error.message); return null; }
+  return data as Project[];
+}
