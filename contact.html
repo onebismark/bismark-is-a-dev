@@ -44,7 +44,8 @@
     .form-input, .form-textarea, .form-select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1rem; font-family: var(--font-head); font-size: 0.85rem; color: var(--text); outline: none; }
     .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
     .form-textarea { resize: vertical; min-height: 110px; }
-    .submit-btn { background: var(--gold); border: none; border-radius: 100px; padding: 0.8rem 1.5rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--bg); cursor: pointer; width: 100%; }
+    .submit-btn { background: var(--gold); border: none; border-radius: 100px; padding: 0.8rem 1.5rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--bg); cursor: pointer; width: 100%; transition: opacity 0.2s; }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .form-note { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); text-align: center; margin-top: 0.75rem; }
     .success-message { background: rgba(74,222,128,0.1); border: 1px solid #4ade80; border-radius: var(--radius); padding: 0.9rem; margin-bottom: 1rem; font-size: 0.8rem; color: #4ade80; display: none; }
     .error-message { background: rgba(239,68,68,0.1); border: 1px solid #ef4444; border-radius: var(--radius); padding: 0.9rem; margin-bottom: 1rem; font-size: 0.8rem; color: #ef4444; display: none; }
@@ -88,7 +89,7 @@
       </div>
       <form id="contactForm" class="contact-form" action="/api/contact" method="POST" novalidate>
         <h2 class="form-title">Send a Message</h2>
-        <div id="successMessage" class="success-message" role="status">Message validated locally. Connect `/api/contact` on your backend to deliver messages.</div>
+        <div id="successMessage" class="success-message" role="status">Message sent. I will get back to you shortly.</div>
         <div id="errorMessage" class="error-message" role="alert">Please enter a valid name, email address, and message.</div>
         <div class="form-group">
           <label class="form-label" for="name">Name</label>
@@ -112,7 +113,7 @@
           <textarea id="message" name="message" class="form-textarea" required placeholder="How can we help?"></textarea>
         </div>
         <button type="submit" class="submit-btn">Send Message →</button>
-        <p class="form-note">Replace the `action` endpoint with your form handler before production launch.</p>
+        <p class="form-note">Direct delivery to hello@lordbismark.me • Replies within 24–48 hours.</p>
       </form>
     </div>
     <footer class="site-footer">
@@ -132,19 +133,56 @@
       const form = document.getElementById("contactForm");
       const ok = document.getElementById("successMessage");
       const err = document.getElementById("errorMessage");
-      if (!form || !ok || !err) return;
+      const btn = form?.querySelector(".submit-btn");
+      if (!form || !ok || !err || !btn) return;
+
+      const defaultOk = ok.textContent;
+      const defaultErr = err.textContent;
+      const defaultBtn = btn.textContent;
+
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const payload = Object.fromEntries(new FormData(form).entries());
-        const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((payload.email || "").trim());
-        if (!(payload.name || "").trim() || !validEmail || !(payload.message || "").trim()) {
+        const raw = Object.fromEntries(new FormData(form).entries());
+        const payload = {
+          source: "contact",
+          name: (raw.name || "").trim(),
+          email: (raw.email || "").trim(),
+          subject: (raw.subject || "").trim(),
+          message: (raw.message || "").trim()
+        };
+
+        const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email);
+        if (!payload.name || !validEmail || !payload.message) {
           ok.style.display = "none";
+          err.textContent = defaultErr;
           err.style.display = "block";
           return;
         }
+
+        ok.style.display = "none";
         err.style.display = "none";
-        ok.style.display = "block";
-        form.reset();
+        btn.disabled = true;
+        btn.textContent = "Sending...";
+
+        try {
+          const res = await fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Unable to send message right now.");
+
+          ok.textContent = defaultOk;
+          ok.style.display = "block";
+          form.reset();
+        } catch (error) {
+          err.textContent = error.message || "Network error. Please try again.";
+          err.style.display = "block";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = defaultBtn;
+        }
       });
     });
   </script>
