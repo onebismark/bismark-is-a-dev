@@ -6,7 +6,7 @@ import preact from '@astrojs/preact';
 // Pages that used to be served as /page.html — keep old links working.
 const legacy = ['about', 'colophon', 'colophon-uses', 'company', 'contact', 'contact-company', 'faq', 'guest',
   'now', 'privacy', 'projects', 'resources', 'sample-post', 'services', 'sitemap', 'terms', 'uses',
-  'cms-dashboard', 'guest-admin', 'case-study-template', 'post-template', 'post-article-template', 'sample-post-2'];
+  'case-study-template', 'post-template', 'post-article-template', 'sample-post-2'];
 
 export default defineConfig({
   site: 'https://lordbismark.me',
@@ -39,6 +39,11 @@ export default defineConfig({
     '/index.html': '/',
     '/index-blog': '/blog',
     '/about-company': '/company',
+    // the dashboard used to live at /cms-dashboard and /guest-admin
+    '/cms-dashboard': '/dashboard',
+    '/cms-dashboard.html': '/dashboard',
+    '/guest-admin': '/dashboard#guest',
+    '/guest-admin.html': '/dashboard#guest',
     ...Object.fromEntries(legacy.map((p) => [`/${p}.html`, `/${p}`])),
   },
 

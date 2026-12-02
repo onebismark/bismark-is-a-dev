@@ -8,6 +8,7 @@ interface ImportMetaEnv {
   readonly ISR_BYPASS_TOKEN?: string;
   readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
   readonly TURNSTILE_SECRET_KEY?: string;
+  readonly CRON_SECRET?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

@@ -1,0 +1,32 @@
+name: Checks
+
+# Runs on every pull request (and on demand): database permission tests,
+# type check and a full production build. Merge only when it's green.
+on:
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Database permission tests
+        run: npm test
+      - name: Type check
+        run: npx astro check
+      - name: Production build
+        run: npm run build

@@ -2,7 +2,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /cms-dashboard
-Disallow: /guest-admin
+Disallow: /dashboard
+Disallow: /preview
 
 Sitemap: https://lordbismark.me/sitemap-index.xml

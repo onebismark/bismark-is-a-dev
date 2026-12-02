@@ -1,22 +1,42 @@
 import { useEffect, useState } from 'preact/hooks';
+import type { ComponentType } from 'preact';
 import type { Session } from '@supabase/supabase-js';
 import { db } from './db';
 import { Login, SetPassword, MfaChallenge } from './Auth';
 import { Overview } from './Overview';
-import { Posts } from './Posts';
-import { Projects } from './Projects';
-import { Guest } from './Guest';
-import { Messages } from './Messages';
-import { Account } from './Account';
-import { Pages } from './Pages';
-import { Media } from './Media';
-import { SettingsEditor } from './SettingsEditor';
-import { siteSchema, homeSchema, toolsSchema, blogSchema, projectsPageSchema, themeSchema, emailsSchema, notFoundSchema } from './schemas';
-import { Analytics, Subscribers, Redirects } from './Insights';
 import { publish } from './publish';
 import './admin.css';
 
-export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'projects' | 'tools' | 'site' | 'theme' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'account';
+/** Load a dashboard section's code only when it's first opened (keeps the dashboard fast). */
+function lazy<P>(load: () => Promise<ComponentType<P>>) {
+  let cached: ComponentType<P> | null = null;
+  return function Lazy(props: P) {
+    const [C, setC] = useState<ComponentType<P> | null>(() => cached);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (!C) load().then((c) => { cached = c; setC(() => c); }).catch(() => setFailed(true));
+    }, []);
+    if (failed) return <p class="adm-msg error">This section couldn't load. Check your connection and reload the page.</p>;
+    return C ? <C {...(props as any)} /> : <p class="adm-muted">Loading…</p>;
+  };
+}
+
+const Pages = lazy(() => import('./Pages').then((m) => m.Pages));
+const Posts = lazy<{ nav: Nav; editId?: string }>(() => import('./Posts').then((m) => m.Posts));
+const Projects = lazy(() => import('./Projects').then((m) => m.Projects));
+const Guest = lazy<{ nav: Nav }>(() => import('./Guest').then((m) => m.Guest));
+const Messages = lazy<{ nav: Nav }>(() => import('./Messages').then((m) => m.Messages));
+const Account = lazy<{ email: string }>(() => import('./Account').then((m) => m.Account));
+const Media = lazy(() => import('./Media').then((m) => m.Media));
+const Analytics = lazy(() => import('./Insights').then((m) => m.Analytics));
+const Subscribers = lazy(() => import('./Insights').then((m) => m.Subscribers));
+const Redirects = lazy(() => import('./Insights').then((m) => m.Redirects));
+const Comments = lazy<{ nav: Nav }>(() => import('./Comments').then((m) => m.Comments));
+const Photography = lazy(() => import('./Photography').then((m) => m.Photography));
+type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string };
+const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
+
+export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'tools' | 'comments' | 'site' | 'theme' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'account';
 export interface Nav { go: (s: Section, opts?: { editPostId?: string }) => void; refreshCounts: () => void }
 
 const SECTIONS: { id: Section; label: string; group?: string }[] = [
@@ -25,6 +45,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'home', label: 'Homepage', group: 'Content' },
   { id: 'pages', label: 'Pages', group: 'Content' },
   { id: 'posts', label: 'Blog', group: 'Content' },
+  { id: 'photography', label: 'Photography', group: 'Content' },
   { id: 'projects', label: 'Projects', group: 'Content' },
   { id: 'tools', label: 'Tools', group: 'Content' },
   { id: 'site', label: 'Site & navigation', group: 'Site' },
@@ -33,6 +54,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'redirects', label: 'Redirects', group: 'Site' },
   { id: 'guest', label: 'Guest posts', group: 'Inbox' },
   { id: 'messages', label: 'Messages', group: 'Inbox' },
+  { id: 'comments', label: 'Comments', group: 'Inbox' },
   { id: 'subscribers', label: 'Subscribers', group: 'Inbox' },
   { id: 'emails', label: 'Auto-replies', group: 'Inbox' },
   { id: 'account', label: 'Account', group: 'You' },
@@ -47,7 +69,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
     return SECTIONS.some((s) => s.id === h) ? h : initial;
   });
   const [editPostId, setEditPostId] = useState<string | undefined>();
-  const [counts, setCounts] = useState({ pending: 0, unread: 0 });
+  const [counts, setCounts] = useState({ pending: 0, unread: 0, comments: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
 
   async function checkAdmin(s: Session | null) {
@@ -61,11 +83,12 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
 
   async function refreshCounts() {
     if (!supabase) return;
-    const [g, m] = await Promise.all([
+    const [g, m, c] = await Promise.all([
       supabase.from('guest_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('messages').select('id', { count: 'exact', head: true }).eq('is_read', false),
+      supabase.from('comments').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     ]);
-    setCounts({ pending: g.count ?? 0, unread: m.count ?? 0 });
+    setCounts({ pending: g.count ?? 0, unread: m.count ?? 0, comments: c.count ?? 0 });
   }
 
   useEffect(() => {
@@ -102,7 +125,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
     );
   }
 
-  const badge = (id: Section) => (id === 'guest' ? counts.pending : id === 'messages' ? counts.unread : 0);
+  const badge = (id: Section) => (id === 'guest' ? counts.pending : id === 'messages' ? counts.unread : id === 'comments' ? counts.comments : 0);
 
   return (
     <div class="adm" data-menu={menuOpen ? 'open' : 'closed'}>
@@ -136,17 +159,19 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
         </header>
         <div class="adm-body">
           {section === 'overview' && <Overview nav={nav} />}
-          {section === 'home' && <SettingsEditor key="home" settingsKey="home" schema={homeSchema} viewHref="/" intro="Everything on the homepage. Open a section to edit it." />}
-          {section === 'pages' && <SubTabs tabs={[['Pages', <Pages />], ['404 page', <SettingsEditor key="nf" settingsKey="notfound" schema={notFoundSchema} viewHref="/this-page-does-not-exist" intro="What visitors see at an address that doesn't exist." />]]} />}
+          {section === 'home' && <Settings key="home" settingsKey="home" schemaName="homeSchema" viewHref="/" intro="Everything on the homepage. Open a section to edit it." />}
+          {section === 'pages' && <SubTabs tabs={[['Pages', <Pages />], ['404 page', <Settings key="nf" settingsKey="notfound" schemaName="notFoundSchema" viewHref="/this-page-does-not-exist" intro="What visitors see at an address that doesn't exist." />]]} />}
           {section === 'analytics' && <Analytics />}
+          {section === 'photography' && <Photography />}
+          {section === 'comments' && <Comments nav={nav} />}
           {section === 'redirects' && <Redirects />}
           {section === 'subscribers' && <Subscribers />}
-          {section === 'emails' && <SettingsEditor key="emails" settingsKey="emails" schema={emailsSchema} intro="Automatic emails to people who use your forms, your signature, and the newsletter signup text." />}
-          {section === 'posts' && <SubTabs tabs={[['Posts', <Posts nav={nav} editId={editPostId} />], ['Blog page text', <SettingsEditor key="blog" settingsKey="blog" schema={blogSchema} viewHref="/blog" intro="The heading and intro on /blog." />]]} />}
-          {section === 'projects' && <SubTabs tabs={[['Projects', <Projects />], ['Projects page text', <SettingsEditor key="pp" settingsKey="projects_page" schema={projectsPageSchema} viewHref="/projects" intro="The heading on /projects." />]]} />}
-          {section === 'tools' && <SettingsEditor key="tools" settingsKey="tools" schema={toolsSchema} viewHref="/tools" intro="The tools page heading and the list of tools." />}
-          {section === 'site' && <SettingsEditor key="site" settingsKey="site" schema={siteSchema} intro="Logo, profile picture, menu, footer, social links and SEO for every page." />}
-          {section === 'theme' && <SettingsEditor key="theme" settingsKey="theme" schema={themeSchema} viewHref="/" intro="Override the site colours. Leave a colour blank to keep the original. Keep text readable against the background." />}
+          {section === 'emails' && <Settings key="emails" settingsKey="emails" schemaName="emailsSchema" intro="Automatic emails to people who use your forms, your signature, and the newsletter signup text." />}
+          {section === 'posts' && <SubTabs tabs={[['Posts', <Posts nav={nav} editId={editPostId} />], ['Blog page text', <Settings key="blog" settingsKey="blog" schemaName="blogSchema" viewHref="/blog" intro="The heading and intro on /blog." />]]} />}
+          {section === 'projects' && <SubTabs tabs={[['Projects', <Projects />], ['Projects page text', <Settings key="pp" settingsKey="projects_page" schemaName="projectsPageSchema" viewHref="/projects" intro="The heading on /projects." />]]} />}
+          {section === 'tools' && <Settings key="tools" settingsKey="tools" schemaName="toolsSchema" viewHref="/tools" intro="The tools page heading and the list of tools." />}
+          {section === 'site' && <Settings key="site" settingsKey="site" schemaName="siteSchema" intro="Logo, profile picture, menu, footer, social links and SEO for every page." />}
+          {section === 'theme' && <Settings key="theme" settingsKey="theme" schemaName="themeSchema" viewHref="/" intro="Override the site colours. Leave a colour blank to keep the original. Keep text readable against the background." />}
           {section === 'media' && <Media />}
           {section === 'guest' && <Guest nav={nav} />}
           {section === 'messages' && <Messages nav={nav} />}

@@ -1,0 +1,61 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getAlbums } from '../../lib/photos';
+import { getContent } from '../../lib/content';
+
+export const prerender = false;
+
+const [albums, content] = await Promise.all([getAlbums(), getContent()]);
+const pg = content.photography;
+---
+
+<Layout title={`${pg.kicker} — ${pg.title} ${pg.titleAccent}`.replace(/\s+/g, ' ')} description={pg.metaDescription} content={content} ogKicker="Photography">
+  <div class="ph wrap">
+    <header class="ph-head">
+      <p class="kicker">{pg.kicker}</p>
+      <h1>{pg.title} <em>{pg.titleAccent}</em></h1>
+      {pg.intro && <p class="intro">{pg.intro}</p>}
+    </header>
+    {albums.length === 0 ? (
+      <p class="empty">Albums are coming soon. In the meantime, <a href="/contact">get in touch</a> to see more work.</p>
+    ) : (
+      <ul class="albums">
+        {albums.map((a, i) => (
+          <li>
+            <a href={`/photography/${a.slug}`}>
+              <div class="cover">
+                {a.cover_url
+                  ? <img src={a.cover_url} alt="" width="720" height="540" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" fetchpriority={i === 0 ? 'high' : undefined} />
+                  : <span aria-hidden="true">No photos yet</span>}
+              </div>
+              <div class="meta">
+                <h2>{a.title}</h2>
+                <span>{a.photo_count} photo{a.photo_count === 1 ? '' : 's'}</span>
+              </div>
+              {a.description && <p>{a.description}</p>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</Layout>
+
+<style>
+  .ph { padding-top: clamp(2.5rem, 7vw, 4.5rem); padding-bottom: 2rem; }
+  .ph-head { display: grid; gap: .8rem; margin-bottom: 2.5rem; max-width: 720px; }
+  .kicker { font-family: var(--font-mono); font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); letter-spacing: -0.03em; color: var(--text-strong); line-height: 1.05; }
+  em { font-family: var(--font-serif); font-weight: 400; color: var(--gold); }
+  .intro, .empty { color: var(--muted2); max-width: 60ch; }
+  .albums { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+  .albums a { display: grid; gap: .6rem; text-decoration: none; color: inherit; }
+  .cover { aspect-ratio: 4 / 3; border-radius: var(--radius); overflow: hidden; background: var(--surface2); border: 1px solid var(--border); display: grid; place-items: center; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+  .albums a:hover .cover img { transform: scale(1.03); }
+  .cover span { color: var(--muted2); font-family: var(--font-mono); font-size: .8rem; }
+  .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .meta h2 { font-size: 1.15rem; color: var(--text-strong); }
+  .meta span { font-family: var(--font-mono); font-size: .72rem; color: var(--muted2); white-space: nowrap; }
+  .albums p { color: var(--muted2); font-size: .92rem; }
+</style>

@@ -1,0 +1,51 @@
+name: Uptime check
+
+# Every hour: checks the key pages. If any fail, opens a GitHub issue (you get
+# an email); when they're back, it comments and closes the issue.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: ${{ vars.SITE_URL || 'https://lordbismark.me' }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check pages
+        id: check
+        run: |
+          failed=""
+          for path in / /blog /projects /photography /tools /contact /api/health; do
+            ok=""
+            for attempt in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -L "$SITE$path" || echo 000)
+              if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then ok=1; break; fi
+              sleep 10
+            done
+            echo "$path -> $code"
+            [ -z "$ok" ] && failed="$failed $path ($code)"
+          done
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+      - name: Open an issue when the site is down
+        if: steps.check.outputs.failed != ''
+        run: |
+          existing=$(gh issue list --state open --label site-down --json number --jq '.[0].number')
+          body="These pages failed at $(date -u '+%Y-%m-%d %H:%M UTC'):${{ steps.check.outputs.failed }}"$'\n\n'"Check Vercel → Deployments/Logs, and $SITE/api/health."
+          gh label create site-down --color B60205 --description "Automatic uptime alert" 2>/dev/null || true
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "⚠ Site problem: pages failing" --label site-down --body "$body"; fi
+          exit 1
+      - name: Close the alert when everything works again
+        if: steps.check.outputs.failed == ''
+        run: |
+          for n in $(gh issue list --state open --label site-down --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "✅ All pages are working again ($(date -u '+%Y-%m-%d %H:%M UTC'))."
+          done

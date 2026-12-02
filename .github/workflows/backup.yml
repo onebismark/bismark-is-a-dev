@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   backup:
@@ -70,6 +71,29 @@ jobs:
           else
             git commit -m "Backup $(date -u +%Y-%m-%d)"
             git push
+          fi
+
+      - name: Remind me before the backup token expires
+        if: env.HAS_REPO_TOKEN == 'true'
+        env:
+          TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          exp=$(curl -sI -H "Authorization: Bearer $TOKEN" "https://api.github.com/repos/$BACKUP_REPO" | tr -d '\r' | awk -F': ' 'tolower($1)=="github-authentication-token-expiration"{print $2}')
+          if [ -z "$exp" ]; then echo "Token has no expiry date."; exit 0; fi
+          days=$(( ( $(date -d "$exp" +%s) - $(date +%s) ) / 86400 ))
+          echo "Backup token expires in $days days ($exp)."
+          if [ "$days" -le 30 ]; then
+            gh label create maintenance --color FBCA04 --description "Automatic reminder" 2>/dev/null || true
+            if [ -z "$(gh issue list --state open --label maintenance --search 'BACKUP_REPO_TOKEN' --json number --jq '.[0].number')" ]; then
+              body=$(printf '%s\n\n%s\n%s\n%s' \
+                "The BACKUP_REPO_TOKEN used for weekly backups expires on $exp." \
+                "1. GitHub → Settings → Developer settings → Fine-grained tokens → open \"site backups\" → Regenerate." \
+                "2. Paste the new token into this repo's Settings → Secrets and variables → Actions → BACKUP_REPO_TOKEN." \
+                "3. Close this issue.")
+              gh issue create --label maintenance --title "Renew the backup token (expires in $days days)" --body "$body"
+            fi
           fi
 
       - name: Reminder if the backup repo isn't set up

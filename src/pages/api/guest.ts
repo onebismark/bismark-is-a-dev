@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   await sendMail({
     subject: `[Guest post] ${sub.title} — ${sub.full_name}`,
-    text: `New guest post submission\n\nTitle: ${sub.title}\nBy: ${sub.full_name} <${sub.email}>\nCategory: ${sub.category}\nWords: ${words}\n\n${sub.excerpt}\n\nReview it at https://lordbismark.me/guest-admin`,
+    text: `New guest post submission\n\nTitle: ${sub.title}\nBy: ${sub.full_name} <${sub.email}>\nCategory: ${sub.category}\nWords: ${words}\n\n${sub.excerpt}\n\nReview it at https://lordbismark.me/dashboard#guest`,
     replyTo: sub.email,
   });
 

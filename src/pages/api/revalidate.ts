@@ -23,11 +23,14 @@ export const POST: APIRoute = async ({ request, site }) => {
   const origin = new URL(request.url).origin || site?.origin || 'https://lordbismark.me';
   const [pages, { tools }] = await Promise.all([listPages(), getContent()]);
   const { data: posts } = await db.from('posts').select('slug').eq('status', 'published');
+  const { data: albums } = await db.from('albums').select('slug');
   const paths = [
     '/', '/blog', '/projects', '/tools', '/search', '/sitemap-index.xml', '/rss.xml', '/search.json',
     ...tools.items.map((t) => t.href).filter((h) => h.startsWith('/')),
     ...pages.map((p) => `/${p.slug}`),
     ...(posts ?? []).map((p: { slug: string }) => `/blog/${p.slug}`),
+    '/photography',
+    ...(albums ?? []).map((a: { slug: string }) => `/photography/${a.slug}`),
   ];
   const unique = [...new Set(paths)];
   const results = await Promise.allSettled(

@@ -12,7 +12,7 @@ interface Page {
 type Row = Page & { state: 'default' | 'edited' | 'hidden' | 'new' };
 
 const seeds = seedPages as Page[];
-const RESERVED = ['', 'index', 'blog', 'tools', 'projects', 'api', 'cms-dashboard', 'guest-admin', '404'];
+const RESERVED = ['', 'index', 'blog', 'tools', 'projects', 'api', 'dashboard', 'cms-dashboard', 'guest-admin', '404', 'photography', 'search', 'preview', 'rss.xml'];
 const template = seeds.find((p) => p.slug === 'about')!;
 
 const newPage = (): Page => ({
@@ -103,8 +103,9 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
   const fromVisual = () => {
     const main = frame.current?.contentDocument?.querySelector('main');
     if (main) {
-      main.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
-      return main.innerHTML.trim();
+      const copy = main.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('[contenteditable], [data-lb-selected]').forEach((el) => { el.removeAttribute('contenteditable'); el.removeAttribute('data-lb-selected'); });
+      return copy.innerHTML.trim();
     }
     return p.body_html;
   };
@@ -117,18 +118,82 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
     const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((n) => n.outerHTML).join('\n');
     const theme = document.documentElement.getAttribute('data-theme') || 'dark';
     frame.current.srcdoc = `<!doctype html><html lang="en" data-theme="${theme}"><head><meta charset="utf-8"><base href="${location.origin}/" target="_blank">${styles}<style>${p.page_css.replace(/<\/style/gi, '')}</style>
-      <style>html,body{min-height:100%} body{display:block} main{outline:none;min-height:60vh;padding-bottom:3rem} main *:hover{outline:1px dashed color-mix(in srgb, var(--gold) 50%, transparent);outline-offset:2px} a{pointer-events:auto}</style></head>
+      <style>html,body{min-height:100%} body{display:block} main{outline:none;min-height:60vh;padding-bottom:3rem} main *:hover{outline:1px dashed color-mix(in srgb, var(--gold) 50%, transparent);outline-offset:2px} [data-lb-selected]{outline:2px solid var(--gold)!important;outline-offset:3px} img:not([alt]),img[alt=""]{outline:3px dashed #f87171!important}</style></head>
       <body><main id="main" class="site-main" contenteditable="true" spellcheck="true">${p.body_html}</main></body></html>`;
+    const f = frame.current;
+    f.onload = () => {
+      const d = f.contentDocument;
+      if (!d) return;
+      d.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        if (t.closest('a')) e.preventDefault(); // edit links instead of following them
+        selectBlock(t.closest<HTMLElement>(BLOCKS));
+      });
+      scanAlt();
+    };
   }, [tab, p.page_css]);
 
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [missingAlt, setMissingAlt] = useState(0);
+  const savedRange = useRef<Range | null>(null);
+  const block = useRef<HTMLElement | null>(null);
+  const BLOCKS = 'section, article, figure, blockquote, li, p, h1, h2, h3, h4, ul, ol, table, img, .card, [class*="-card"], [class*="-item"]';
+
+  const doc = () => frame.current?.contentDocument ?? null;
   const cmd = (name: string, arg?: string) => {
-    const doc = frame.current?.contentDocument;
-    if (!doc) return;
-    doc.querySelector('main')?.focus();
-    doc.execCommand(name, false, arg);
+    const d = doc();
+    if (!d) return;
+    d.querySelector('main')?.focus();
+    if (savedRange.current) { const sel = d.getSelection(); sel?.removeAllRanges(); sel?.addRange(savedRange.current); }
+    d.execCommand(name, false, arg);
+    scanAlt();
   };
-  const addLink = () => { const url = prompt('Link to (URL or /page):', 'https://'); if (url) cmd('createLink', url); };
-  const addImage = () => pickMedia((url) => cmd('insertHTML', `<img src="${url}" alt="" loading="lazy" style="max-width:100%;border-radius:12px">`));
+  const scanAlt = () => setMissingAlt(doc()?.querySelectorAll('main img:not([alt]), main img[alt=""]').length ?? 0);
+  const openLink = () => {
+    const sel = doc()?.getSelection();
+    savedRange.current = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    const a = sel?.anchorNode?.parentElement?.closest('a');
+    setLinkUrl(a?.getAttribute('href') ?? '');
+    setLinkOpen(true);
+  };
+  const applyLink = () => {
+    const url = linkUrl.trim();
+    if (!url) cmd('unlink'); else cmd('createLink', /^(https?:|mailto:|\/|#)/i.test(url) ? url : `https://${url}`);
+    setLinkOpen(false);
+  };
+  const addImage = () => {
+    const sel = doc()?.getSelection();
+    savedRange.current = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    pickMedia((url) => {
+      const alt = (prompt('Describe the image for screen readers and Google (alt text):', '') ?? '').replace(/"/g, '&quot;');
+      cmd('insertHTML', `<img src="${url}" alt="${alt}" loading="lazy" style="max-width:100%;border-radius:12px">`);
+    });
+  };
+  const fixAlt = () => {
+    doc()?.querySelectorAll<HTMLImageElement>('main img:not([alt]), main img[alt=""]').forEach((img) => {
+      img.scrollIntoView({ block: 'center' });
+      const alt = prompt(`Describe this image (alt text):\n${img.src.split('/').pop()}`, '');
+      if (alt !== null) img.setAttribute('alt', alt.trim());
+    });
+    scanAlt();
+  };
+  // Block tools: act on the paragraph / card / section that was last clicked.
+  const selectBlock = (el: HTMLElement | null) => {
+    block.current?.removeAttribute('data-lb-selected');
+    block.current = el;
+    el?.setAttribute('data-lb-selected', '');
+  };
+  const blockAction = (act: 'up' | 'down' | 'dup' | 'del') => {
+    const el = block.current;
+    if (!el || !el.parentElement || el.tagName === 'MAIN') return;
+    if (act === 'up' && el.previousElementSibling) el.parentElement.insertBefore(el, el.previousElementSibling);
+    if (act === 'down' && el.nextElementSibling) el.parentElement.insertBefore(el.nextElementSibling, el);
+    if (act === 'dup') { const c = el.cloneNode(true) as HTMLElement; c.removeAttribute('data-lb-selected'); el.after(c); }
+    if (act === 'del' && confirm('Delete this block?')) { el.remove(); selectBlock(null); }
+    el.scrollIntoView({ block: 'nearest' });
+    scanAlt();
+  };
 
   const dirty = () => JSON.stringify(current()) !== savedJson;
 
@@ -247,13 +312,28 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
               <button type="button" onClick={() => cmd('italic')} title="Italic"><i>I</i></button>
               <button type="button" onClick={() => cmd('insertUnorderedList')} title="Bullet list">• List</button>
               <button type="button" onClick={() => cmd('insertOrderedList')} title="Numbered list">1. List</button>
-              <button type="button" onClick={addLink} title="Add link">Link</button>
-              <button type="button" onClick={() => cmd('unlink')} title="Remove link">Unlink</button>
-              <button type="button" onClick={addImage} title="Insert image">Image</button>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={openLink} title="Add, edit or remove a link">Link</button>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={addImage} title="Insert image">Image</button>
+              <span class="adm-rte-sep" aria-hidden="true" />
+              <button type="button" onClick={() => blockAction('up')} title="Move the selected block up">Block ↑</button>
+              <button type="button" onClick={() => blockAction('down')} title="Move the selected block down">Block ↓</button>
+              <button type="button" onClick={() => blockAction('dup')} title="Duplicate the selected block">Duplicate</button>
+              <button type="button" onClick={() => blockAction('del')} title="Delete the selected block">Delete block</button>
               <button type="button" onClick={() => cmd('undo')} title="Undo">↶</button>
               <button type="button" onClick={() => cmd('redo')} title="Redo">↷</button>
-              <span class="adm-muted adm-small">Click any text on the page to edit it.</span>
+              <span class="adm-muted adm-small">Click text to edit it. Click a paragraph, card or section to select it for the block tools.</span>
             </div>
+            {linkOpen && (
+              <div class="adm-linkbar">
+                <input class="adm-input" type="url" placeholder="https://… or /page (blank removes the link)" value={linkUrl} autoFocus
+                  onInput={(e) => setLinkUrl(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyLink(); } if (e.key === 'Escape') setLinkOpen(false); }} />
+                <button type="button" class="adm-btn sm primary" onClick={applyLink}>Apply</button>
+                <button type="button" class="adm-btn sm" onClick={() => setLinkOpen(false)}>Cancel</button>
+              </div>
+            )}
+            {missingAlt > 0 && (
+              <p class="adm-msg warn adm-inline-msg">⚠ {missingAlt} image{missingAlt === 1 ? ' has' : 's have'} no description (alt text), outlined in red. <button type="button" class="adm-btn sm" onClick={fixAlt}>Add descriptions</button></p>
+            )}
             <iframe ref={frame} class="adm-frame" title="Visual page editor" />
           </>
         )}

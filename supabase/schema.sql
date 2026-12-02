@@ -5,7 +5,7 @@
 -- ═══════════════════════════════════════════════════════════════
 
 -- ── Admins ──────────────────────────────────────────────────────
--- Anyone listed here can use /cms-dashboard and /guest-admin.
+-- Anyone listed here can use the dashboard at /dashboard.
 create table if not exists public.admins (
   user_id    uuid primary key references auth.users (id) on delete cascade,
   created_at timestamptz not null default now()
@@ -138,7 +138,7 @@ alter table public.guest_submissions add column if not exists replied_at timesta
 
 alter table public.settings drop constraint if exists settings_key_check;
 alter table public.settings add constraint settings_key_check
-  check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page', 'emails', 'notfound'));
+  check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page', 'emails', 'notfound', 'photography'));
 
 -- Edit history: every save of a setting, page or post is kept (last 50 each).
 create table if not exists public.revisions (
@@ -215,6 +215,55 @@ create table if not exists public.redirects (
   created_at timestamptz not null default now()
 );
 
+-- ═══ Photography, comments, post SEO ═══════════════════════════
+
+alter table public.posts add column if not exists seo_title text;
+alter table public.posts add column if not exists seo_description text;
+alter table public.posts add column if not exists og_image_url text;
+
+-- Photo albums for /photography
+create table if not exists public.albums (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  title       text not null,
+  description text not null default '',
+  cover_url   text,
+  sort_order  int not null default 0,
+  published   boolean not null default true,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+drop trigger if exists albums_touch on public.albums;
+create trigger albums_touch before update on public.albums for each row execute function public.touch_updated_at();
+
+create table if not exists public.photos (
+  id         uuid primary key default gen_random_uuid(),
+  album_id   uuid not null references public.albums (id) on delete cascade,
+  url        text not null,             -- full size (max 2000px)
+  thumb_url  text,                      -- grid size (max 720px)
+  width      int,
+  height     int,
+  caption    text not null default '',
+  alt        text not null default '',
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists photos_album_idx on public.photos (album_id, sort_order);
+
+-- Blog comments (moderated). Visitors never read this table directly: the site's
+-- server shows approved comments without email addresses.
+create table if not exists public.comments (
+  id         uuid primary key default gen_random_uuid(),
+  post_slug  text not null,
+  name       text not null check (char_length(name) between 1 and 80),
+  email      text,
+  body       text not null check (char_length(body) between 1 and 4000),
+  status     text not null default 'pending' check (status in ('pending', 'approved', 'spam')),
+  is_author  boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_post_idx on public.comments (post_slug, status, created_at);
+
 -- ═══ Table access for the Data API ══════════════════════════════
 -- Newer Supabase projects don't automatically expose new tables to the
 -- API roles. Grant access explicitly; the RLS policies below still decide
@@ -225,6 +274,9 @@ grant select, insert, update, delete on public.posts, public.projects,
   public.guest_submissions, public.messages, public.settings, public.pages to authenticated;
 grant select on public.admins to authenticated;
 grant select on public.redirects to anon;
+grant select on public.albums, public.photos to anon;
+grant select, insert, update, delete on public.albums, public.photos, public.comments to authenticated;
+grant all on public.albums, public.photos, public.comments to service_role;
 grant select, insert, update, delete on public.revisions, public.drafts, public.page_views,
   public.subscribers, public.redirects to authenticated;
 grant all on public.revisions, public.drafts, public.page_views, public.subscribers, public.redirects to service_role;
@@ -245,6 +297,9 @@ alter table public.drafts            enable row level security;
 alter table public.page_views        enable row level security;
 alter table public.subscribers       enable row level security;
 alter table public.redirects         enable row level security;
+alter table public.albums            enable row level security;
+alter table public.photos            enable row level security;
+alter table public.comments          enable row level security;
 
 -- admins: a signed-in user can only see whether they themselves are an admin
 drop policy if exists "admins read self" on public.admins;
@@ -297,6 +352,20 @@ drop policy if exists "redirects public read" on public.redirects;
 create policy "redirects public read" on public.redirects for select to anon, authenticated using (true);
 drop policy if exists "redirects admin all" on public.redirects;
 create policy "redirects admin all" on public.redirects for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- albums/photos: everyone sees published albums and their photos; admins edit
+drop policy if exists "albums public read" on public.albums;
+create policy "albums public read" on public.albums for select to anon, authenticated using (published);
+drop policy if exists "albums admin all" on public.albums;
+create policy "albums admin all" on public.albums for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "photos public read" on public.photos;
+create policy "photos public read" on public.photos for select to anon, authenticated
+  using (exists (select 1 from public.albums a where a.id = album_id and a.published));
+drop policy if exists "photos admin all" on public.photos;
+create policy "photos admin all" on public.photos for all to authenticated using (public.is_admin()) with check (public.is_admin());
+-- comments: admins only (public display goes through the server)
+drop policy if exists "comments admin all" on public.comments;
+create policy "comments admin all" on public.comments for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- ═══ Media uploads (images for pages, posts, avatar) ═════════════
 -- A public bucket: anyone can view files, only admins can upload/replace/delete.

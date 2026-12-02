@@ -52,7 +52,7 @@ Edits go live within about a minute on their own. To make the dashboard's **Publ
 
 ## 5. Use it
 
-- **`/cms-dashboard`**: edit the whole site without touching code.
+- **`/dashboard`**: edit the whole site without touching code.
   - **Homepage**: every text, button, card and list on the homepage; show or hide sections.
   - **Pages**: About, Now, Uses, Services, Contact, FAQ, Privacy, Terms and the rest. Click text in the **Visual** editor to change it, or use the **HTML/CSS** tabs. Create new pages, hide pages, or restore the original.
   - **Blog / Projects / Tools**: posts, projects, the tools list, and each page's heading text.
@@ -66,7 +66,11 @@ Edits go live within about a minute on their own. To make the dashboard's **Publ
   - **Redirects**: send old addresses to new ones (changing a page's URL adds one automatically).
   - **History & Preview**: every page, post and settings section keeps its last 50 versions, and **Preview** shows unsaved changes on the real site, visible only to you.
   - **Account**: password, two-factor login, and a one-click backup download.
-- **`/guest-admin`**: the same dashboard, opened straight on guest submissions.
+- Old links to `/cms-dashboard` and `/guest-admin` redirect to `/dashboard`.
+  - **Photography**: albums and photos for `/photography`, with captions, descriptions and cover photos.
+  - **Comments**: approve, reply to or remove blog comments.
+  - **Blog editor**: a visual editor (headings, lists, links, images), with Markdown and Preview tabs, and SEO fields with Google and share previews.
+  - **Colours**: a live readability check warns when text would be hard to read.
 - Approving a guest post turns it into a **draft** blog post credited to the author. Review it, then click **Publish**.
 - Published posts appear at `/blog` within about a minute. Pages are cached at Vercel's edge, so visitors still get instant loads.
 
@@ -83,6 +87,20 @@ After merging, **re-run `supabase/schema.sql`** once more (it adds history, prev
 | **Instant "Publish now"** | Optional: `ISR_BYPASS_TOKEN` (see 4b above). |
 
 Analytics, RSS (`/rss.xml`), search (`/search`), share images, edit history, previews, scheduled posts, redirects, image resizing and the editable 404 page need no setup.
+
+### Photography, comments, reports and alerts
+
+After merging, **re-run `supabase/schema.sql`** (adds albums, photos, comments and post SEO fields; your data is kept). Then:
+
+| Feature | What to do |
+| --- | --- |
+| **Photography** (`/photography`) | Dashboard → Photography → New album → Upload photos. Each photo becomes a fast thumbnail plus a full-size WebP automatically. Add a short description (alt text) to every photo. If you've customised the top menu, add a "Photography → /photography" link under Site & navigation. |
+| **File Converter** (`/tools/file-converter`) | Nothing to do. If you've customised the Tools list, add it there (link `/tools/file-converter`). |
+| **Comments** | Readers comment under each post; approve, reply or mark spam under Dashboard → Comments. You get an email for each new comment. |
+| **Weekly email report** | Make up a long random password (e.g. from a password generator) and add it as `CRON_SECRET` in **Vercel** (Environment Variables, then redeploy) **and** in **GitHub** (Settings → Secrets and variables → Actions). The report arrives every Monday; test it any time under Actions → Weekly report → Run workflow. |
+| **Pull request checks** | Automatic: every pull request runs the database tests, type check and a full build. Optional: Settings → Branches → add a rule for `main` with "Require status checks to pass" → `checks`. |
+| **Uptime alerts** | Automatic: every hour GitHub checks the key pages; if any fail, it opens an issue titled "Site problem" (you get an email) and closes it when they're back. Make sure you're *Watching* the repo (top of the repo page → Watch → All activity, or at least Issues). |
+| **Backup token reminder** | Automatic: a month before `BACKUP_REPO_TOKEN` expires, an issue tells you how to renew it. |
 
 ## Weekly backups
 

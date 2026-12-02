@@ -1,0 +1,86 @@
+---
+import { getApprovedComments } from '../lib/comments';
+import { formatDate } from '../lib/text';
+
+interface Props { slug: string; preview?: boolean }
+const { slug, preview = false } = Astro.props;
+const comments = preview ? [] : await getApprovedComments(slug);
+const paras = (t: string) => t.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+---
+
+<section class="comments" aria-labelledby="comments-h">
+  <h2 id="comments-h">{comments.length ? `${comments.length} comment${comments.length === 1 ? '' : 's'}` : 'Comments'}</h2>
+  {comments.length > 0 && (
+    <ol class="c-list">
+      {comments.map((c) => (
+        <li class={c.is_author ? 'author' : ''}>
+          <div class="c-meta"><strong>{c.name}</strong>{c.is_author && <span class="c-badge">Author</span>}<time datetime={c.created_at}>{formatDate(c.created_at)}</time></div>
+          {paras(c.body).map((p) => <p>{p}</p>)}
+        </li>
+      ))}
+    </ol>
+  )}
+  <form class="c-form" data-comments={slug} novalidate>
+    <h3>Leave a comment</h3>
+    <p class="c-note">Comments are checked before they appear. Your email is never shown.</p>
+    <div class="c-row">
+      <label>Name<input name="name" required maxlength="80" autocomplete="name" /></label>
+      <label>Email <span>(optional, private)</span><input name="email" type="email" maxlength="254" autocomplete="email" /></label>
+    </div>
+    <label>Comment<textarea name="body" required maxlength="4000" rows="4"></textarea></label>
+    <div class="sr-only" aria-hidden="true"><input name="company_url" tabindex="-1" autocomplete="off" /></div>
+    <button class="btn btn-primary" type="submit">Post comment</button>
+    <p class="c-msg" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<style>
+  .comments { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--border); display: grid; gap: 1.4rem; }
+  h2 { font-size: 1.3rem; color: var(--text-strong); }
+  .c-list { list-style: none; display: grid; gap: .9rem; }
+  .c-list li { padding: 1rem 1.1rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+  .c-list li.author { border-color: var(--border-h); background: radial-gradient(120% 140% at 0% 0%, var(--gold-soft), transparent 60%), var(--surface); }
+  .c-meta { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .4rem; }
+  .c-meta strong { color: var(--text-strong); }
+  .c-meta time { font-family: var(--font-mono); font-size: .72rem; color: var(--muted2); margin-left: auto; }
+  .c-badge { font-family: var(--font-mono); font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); border: 1px solid var(--border-h); padding: .1rem .45rem; border-radius: 99px; }
+  .c-list p { color: var(--text); line-height: 1.65; }
+  .c-list p + p { margin-top: .6rem; }
+  .c-form { display: grid; gap: .8rem; padding: 1.2rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+  .c-form h3 { font-size: 1.05rem; color: var(--text-strong); }
+  .c-note { color: var(--muted2); font-size: .85rem; margin-top: -.4rem; }
+  .c-row { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .c-form label { display: grid; gap: .35rem; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted2); }
+  .c-form label span { text-transform: none; letter-spacing: 0; }
+  .c-form input, .c-form textarea { font-family: var(--font-head); font-size: .95rem; text-transform: none; letter-spacing: 0; padding: .7rem .85rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .c-form input:focus, .c-form textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .c-form button { justify-self: start; }
+  .c-msg { min-height: 1.2em; font-size: .9rem; margin: 0; }
+  .c-msg[data-kind="ok"] { color: var(--green); }
+  .c-msg[data-kind="error"] { color: var(--red); }
+  @media (max-width: 560px) { .c-row { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-comments]').forEach((form) => {
+    const msg = form.querySelector<HTMLElement>('.c-msg')!;
+    const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      const body = { ...Object.fromEntries(new FormData(form).entries()), post_slug: form.dataset.comments };
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/comments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not post your comment. Please try again.');
+        form.reset();
+        msg.textContent = 'Thanks! Your comment will appear once it has been approved.';
+        msg.dataset.kind = 'ok';
+      } catch (err) {
+        msg.textContent = err instanceof Error ? err.message : 'Network error. Please try again.';
+        msg.dataset.kind = 'error';
+      } finally { btn.disabled = false; }
+    });
+  });
+</script>

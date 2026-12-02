@@ -9,11 +9,12 @@ npm install
 npm run dev      # local site at http://localhost:4321
 npm run build    # production build
 npm run check    # type-check
+npm test         # database permission tests (in-memory Postgres)
 ```
 
 Backend setup (Supabase + environment variables): see **[SETUP.md](SETUP.md)**.
 
-**Almost everything is editable at `/cms-dashboard`, with no code changes needed.**
+**Almost everything is editable at `/dashboard`, with no code changes needed.**
 
 ## Where things live
 
@@ -26,9 +27,12 @@ Backend setup (Supabase + environment variables): see **[SETUP.md](SETUP.md)**.
 | `src/content/seed-pages.json` | Built-in default versions of the editable pages |
 | `src/layouts/Layout.astro` | Shared `<head>`, SEO tags, nav and footer |
 | `src/styles/global.css` | Theme colours (dark default, off-white light), fonts, shared styles |
-| `src/pages/tools/` | The browser tools (QR, ZIP creator/extractor, age calculator) |
+| `src/pages/tools/` | The browser tools (QR, ZIP creator/extractor, file converter, age calculator) |
+| `src/pages/photography/` | Photography albums and the photo viewer |
 | `src/pages/blog/` | Blog list and post pages (from Supabase) |
 | `src/pages/api/` | Contact and guest-post form endpoints |
-| `src/components/admin/` | The dashboard app used by `/cms-dashboard` and `/guest-admin` |
+| `src/components/admin/` | The dashboard app at `/dashboard` |
 | `supabase/schema.sql` | Database tables and security rules |
+| `tests/db.test.mjs` | Checks the security rules (`npm test`, also run on every pull request) |
+| `.github/workflows/` | Pull-request checks, hourly uptime check, weekly backup and weekly report |
 | `public/` | Files served as-is (avatar, robots.txt, humans.txt) |

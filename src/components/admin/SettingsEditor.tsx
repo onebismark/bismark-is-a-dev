@@ -6,6 +6,7 @@ import { merge } from '../../lib/content-merge';
 import { publish } from './publish';
 import { pickMedia } from './Media';
 import { showHistory, openPreview } from './extras';
+import { ContrastCheck } from './Contrast';
 
 /** Edits one settings section (merged over the built-in defaults) and saves it to the database. */
 export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { settingsKey: SettingsKey; schema: Field[]; intro?: string; viewHref?: string }) {
@@ -73,6 +74,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
       <div class="adm-card">
         <Fields schema={schema} value={value} onChange={setValue} pickImage={pickMedia} />
       </div>
+      {settingsKey === 'theme' && <ContrastCheck theme={value as any} />}
     </div>
   );
 }

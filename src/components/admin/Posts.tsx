@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import type { ComponentType } from 'preact';
 import { marked } from 'marked';
 import { db, slugify, fmtDate, words } from './db';
 import type { Nav } from './AdminApp';
@@ -8,6 +9,7 @@ import { showHistory, openPreview, accessToken } from './extras';
 interface Post {
   id?: string; slug: string; title: string; excerpt: string | null; content: string; category: string | null;
   cover_url: string | null; author_name: string; status: 'draft' | 'published'; published_at: string | null; updated_at?: string; newsletter_sent_at?: string | null;
+  seo_title?: string | null; seo_description?: string | null; og_image_url?: string | null;
 }
 const empty = (): Post => ({ slug: '', title: '', excerpt: '', content: '', category: '', cover_url: '', author_name: 'Bismark Agyapong', status: 'draft', published_at: null });
 
@@ -17,7 +19,7 @@ export function Posts({ nav, editId }: { nav: Nav; editId?: string }) {
   const [filter, setFilter] = useState<'all' | 'published' | 'draft'>('all');
 
   async function load() {
-    const { data } = await db()!.from('posts').select('id,slug,title,excerpt,category,status,published_at,updated_at,author_name,cover_url,content,newsletter_sent_at').order('updated_at', { ascending: false });
+    const { data } = await db()!.from('posts').select('id,slug,title,excerpt,category,status,published_at,updated_at,author_name,cover_url,content,newsletter_sent_at,seo_title,seo_description,og_image_url').order('updated_at', { ascending: false });
     setPosts((data as Post[]) ?? []);
     return (data as Post[]) ?? [];
   }
@@ -76,7 +78,11 @@ export function Posts({ nav, editId }: { nav: Nav; editId?: string }) {
 function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
   const [p, setP] = useState<Post>({ ...post });
   const [slugTouched, setSlugTouched] = useState(Boolean(post.id));
-  const [tab, setTab] = useState<'write' | 'preview'>('write');
+  const [tab, setTab] = useState<'visual' | 'write' | 'preview'>('visual');
+  const [richKey, setRichKey] = useState(0);
+  const [Rich, setRich] = useState<ComponentType<{ value: string; onChange: (md: string) => void }> | null>(null);
+  useEffect(() => { if (tab === 'visual' && !Rich) import('./RichEditor').then((m) => setRich(() => m.default)); }, [tab]);
+  const missingAlt = (p.content.match(/!\[\s*\]\([^)]*\)/g) ?? []).length;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [nlBusy, setNlBusy] = useState(false);
@@ -112,6 +118,7 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
       slug: data.slug, title: data.title.trim(), excerpt: data.excerpt?.trim() || null, content: data.content,
       category: data.category?.trim() || null, cover_url: data.cover_url?.trim() || null,
       author_name: data.author_name.trim() || 'Bismark Agyapong', status: data.status, published_at: data.published_at,
+      seo_title: data.seo_title?.trim() || null, seo_description: data.seo_description?.trim() || null, og_image_url: data.og_image_url?.trim() || null,
     };
     setBusy(true); setMsg(null);
     const q = data.id ? db()!.from('posts').update(row).eq('id', data.id).select().single() : db()!.from('posts').insert(row).select().single();
@@ -133,7 +140,7 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
         <div class="adm-actions">
           {p.id && p.status === 'published' && !scheduled && <a class="adm-btn" href={`/blog/${p.slug}`} target="_blank" rel="noopener">View live ↗</a>}
           <button class="adm-btn" onClick={() => { const slug = slugify(p.slug || p.title); openPreview(`post:${slug}`, { ...p, slug, created_at: p.published_at ?? new Date().toISOString(), updated_at: new Date().toISOString() }, `blog/${slug}`); }}>Preview</button>
-          {p.id && <button class="adm-btn" onClick={() => showHistory('posts', p.id!, p.title, (d) => { setP({ ...p, ...d } as Post); setMsg({ kind: 'ok', text: 'Older version loaded. Click Update/Save to keep it.' }); })}>History</button>}
+          {p.id && <button class="adm-btn" onClick={() => showHistory('posts', p.id!, p.title, (d) => { setP({ ...p, ...d } as Post); setRichKey((k) => k + 1); setMsg({ kind: 'ok', text: 'Older version loaded. Click Update/Save to keep it.' }); })}>History</button>}
           {p.status === 'published'
             ? <button class="adm-btn" disabled={busy} onClick={() => save('draft')}>Unpublish</button>
             : <button class="adm-btn" disabled={busy} onClick={() => save('draft')}>Save draft</button>}
@@ -147,11 +154,15 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
             <input class="adm-input lg" value={p.title} onInput={(e) => set('title', e.currentTarget.value)} placeholder="Post title" />
           </label>
           <div class="adm-tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'write'} onClick={() => setTab('write')}>Write</button>
+            <button role="tab" aria-selected={tab === 'visual'} onClick={() => { if (tab !== 'visual') setRichKey((k) => k + 1); setTab('visual'); }}>Visual</button>
+            <button role="tab" aria-selected={tab === 'write'} onClick={() => setTab('write')}>Markdown</button>
             <button role="tab" aria-selected={tab === 'preview'} onClick={() => setTab('preview')}>Preview</button>
-            <span class="adm-muted adm-small">{words(p.content)} words · Markdown</span>
+            <span class="adm-muted adm-small">{words(p.content)} words</span>
           </div>
-          {tab === 'write'
+          {missingAlt > 0 && <p class="adm-msg warn">⚠ {missingAlt} image{missingAlt === 1 ? ' has' : 's have'} no description (alt text). In Markdown, write it between the brackets: <code>![a short description](…)</code>.</p>}
+          {tab === 'visual'
+            ? (Rich ? <Rich key={richKey} value={p.content} onChange={(md) => set('content', md)} /> : <p class="adm-muted">Loading editor…</p>)
+            : tab === 'write'
             ? <textarea class="adm-input adm-md" aria-label="Content (Markdown)" value={p.content} onInput={(e) => set('content', e.currentTarget.value)} placeholder={'## A heading\n\nWrite in **Markdown**. Links: [text](https://…), images: ![alt](https://…)'} />
             : <div class="adm-preview prose" dangerouslySetInnerHTML={{ __html: preview }} />}
         </div>
@@ -172,6 +183,21 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
           <label class="adm-field"><span>Author</span>
             <input class="adm-input" value={p.author_name} onInput={(e) => set('author_name', e.currentTarget.value)} />
           </label>
+          <details class="adm-group" open={!!(p.seo_title || p.seo_description || p.og_image_url)}>
+            <summary>SEO &amp; sharing</summary>
+            <label class="adm-field"><span>Search title</span>
+              <input class="adm-input" value={p.seo_title ?? ''} placeholder={p.title} maxLength={70} onInput={(e) => set('seo_title', e.currentTarget.value)} />
+              <small class={`adm-muted ${(p.seo_title || p.title).length > 60 ? 'adm-err' : ''}`}>{(p.seo_title || p.title).length}/60 characters</small>
+            </label>
+            <label class="adm-field"><span>Search description</span>
+              <textarea class="adm-input" rows={3} maxLength={200} value={p.seo_description ?? ''} placeholder={p.excerpt ?? ''} onInput={(e) => set('seo_description', e.currentTarget.value)} />
+              <small class={`adm-muted ${(p.seo_description || p.excerpt || '').length > 160 ? 'adm-err' : ''}`}>{(p.seo_description || p.excerpt || '').length}/160 characters</small>
+            </label>
+            <label class="adm-field"><span>Share image URL</span>
+              <input class="adm-input" type="url" value={p.og_image_url ?? ''} placeholder="Blank = cover image, or an auto-made image" onInput={(e) => set('og_image_url', e.currentTarget.value)} />
+            </label>
+            <SeoPreview title={p.seo_title || p.title} description={p.seo_description || p.excerpt || ''} slug={slugify(p.slug || p.title)} image={p.og_image_url || p.cover_url || `/api/og?title=${encodeURIComponent((p.seo_title || p.title).slice(0, 120))}&kicker=${encodeURIComponent(p.category || 'Blog')}`} />
+          </details>
           <label class="adm-field"><span>Publish date</span>
             <input class="adm-input" type="datetime-local" value={toLocal(p.published_at)} onInput={(e) => set('published_at', e.currentTarget.value ? new Date(e.currentTarget.value).toISOString() : null)} />
             <small class="adm-muted">Blank = now. Pick a future date, then Publish, to schedule the post.</small>
@@ -186,6 +212,27 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
             </div>
           </div>
         </aside>
+      </div>
+    </div>
+  );
+}
+
+/** How the post looks in Google results and when shared on X / social media. */
+function SeoPreview({ title, description, slug, image }: { title: string; description: string; slug: string; image: string }) {
+  const desc = description.length > 160 ? description.slice(0, 157) + '…' : description;
+  const t = title.length > 60 ? title.slice(0, 57) + '…' : title;
+  return (
+    <div class="adm-seo">
+      <span class="adm-label">Google preview</span>
+      <div class="adm-serp">
+        <span class="adm-serp-url">lordbismark.me › blog › {slug || 'your-post'}</span>
+        <span class="adm-serp-title">{t || 'Post title'} — Lord Bismark</span>
+        <span class="adm-serp-desc">{desc || 'Add an excerpt or search description so people know what the post is about.'}</span>
+      </div>
+      <span class="adm-label">Share preview</span>
+      <div class="adm-card-preview">
+        <img src={image} alt="" loading="lazy" />
+        <div><span>lordbismark.me</span><strong>{t || 'Post title'}</strong><p>{desc}</p></div>
       </div>
     </div>
   );
