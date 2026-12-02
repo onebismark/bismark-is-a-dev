@@ -34,6 +34,9 @@ interface Props {
   breadcrumbs?: { name: string; path: string }[];
   /** Web app manifest (the dashboard uses its own). */
   manifest?: string;
+  /** Locked-down page (e.g. the MXPass password manager): render the site's markup, styles and SEO
+   *  but none of the site's scripts. The page brings its own scripts and a strict CSP. */
+  strict?: boolean;
 }
 
 const content = Astro.props.content ?? (await getContent());
@@ -52,6 +55,7 @@ const {
   article,
   breadcrumbs,
   manifest = '/site.webmanifest',
+  strict = false,
 } = Astro.props;
 const metaDescription = clip(description, 160);
 const indexable = !(noindex || preview);
@@ -172,6 +176,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <link rel="alternate" type="application/rss+xml" title={`${site.defaultTitle} — Blog`} href="/rss.xml" />
 
     <!-- Apply the saved/system theme before first paint (no flash). -->
+    {!strict && (
     <script is:inline>
       (function () {
         var t = null;
@@ -182,6 +187,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
         if (m) m.setAttribute('content', m.getAttribute('data-' + t) || (t === 'light' ? '#f5f3ee' : '#09090e'));
       })();
     </script>
+    )}
 
     {customTheme && <style set:html={customTheme} />}
     {graph && <script type="application/ld+json" set:html={JSON.stringify(graph).replace(/</g, '\\u003c')} />}
@@ -196,12 +202,14 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     </main>
     {!bare && <Footer site={site} />}
 
+    {!strict && (
     <script>
       import { initTheme } from '../lib/theme';
       initTheme();
     </script>
+    )}
 
-    {!bare && !preview && (
+    {!bare && !preview && !strict && (
       <script is:inline>
         // Privacy-friendly page-view count: no cookies, no IP stored. Waits until a
         // prerendered page is actually shown.
@@ -222,7 +230,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
       </script>
     )}
 
-    {turnstileKey && !bare && (
+    {turnstileKey && !bare && !strict && (
       <script is:inline define:vars={{ turnstileKey }}>
         // Spam protection (Cloudflare Turnstile) for the site's forms. Adds a token to
         // form submissions sent to the site's API, whatever script the page uses.
