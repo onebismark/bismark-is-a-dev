@@ -171,7 +171,8 @@ npm run dev            # http://localhost:4321
 
 MXPass, the password manager, is built in its own repo ([onebismark/onebismark-mxpass](https://github.com/onebismark/onebismark-mxpass)) and served here at `/tools/mxpass`:
 
-- `src/pages/tools/mxpass.ts` returns the MXPass page unchanged, with strict security headers (CSP, no framing, no referrer).
-- `public/tools/mxpass/` holds its scripts, styles and icons. `public/tools/mxpass-sw.js` is its offline cache, which only covers `/tools/mxpass`.
+- It runs **on its own**, with its own design and theme. `src/pages/tools/mxpass.ts` returns the MXPass page unchanged (no site layout, scripts or analytics), with strict security headers. Its CSP blocks the page from making any network request.
+- **Offline:** `public/tools/mxpass-sw.js` caches MXPass's own files (and nothing else) so it opens and works with no internet after the first visit. Visitors can also install it as an app. It only covers `/tools/mxpass`.
+- `public/tools/mxpass/` holds its scripts, styles and icons.
 - **Updating:** the **Update MXPass** workflow runs daily (or Actions → Update MXPass → Run workflow). It builds the latest MXPass and opens a pull request when something changed. For it to open PRs, turn on *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*.
 - Manual update: in the MXPass repo run `npm run build:site`, then here run `node scripts/sync-mxpass.mjs ../onebismark-mxpass/dist-site`.

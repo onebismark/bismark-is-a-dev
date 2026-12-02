@@ -1,12 +1,23 @@
 {
+  "id": "/tools/mxpass",
   "name": "MXPass",
   "short_name": "MXPass",
-  "description": "Private, offline KeePass-compatible password manager by Markmix Digital.",
+  "description": "Private, offline KeePass-compatible password manager by Markmix Digital. Your vault never leaves your device.",
   "start_url": "/tools/mxpass",
   "scope": "/tools/mxpass",
   "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
+  "orientation": "any",
   "background_color": "#0b0e17",
   "theme_color": "#0b0e17",
+  "categories": [
+    "security",
+    "productivity",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "/tools/mxpass/icon.svg",
@@ -25,6 +36,12 @@
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/tools/mxpass/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
