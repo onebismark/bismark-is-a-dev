@@ -171,9 +171,7 @@ npm run dev            # http://localhost:4321
 
 MXPass, the password manager, is built in its own repo ([onebismark/onebismark-mxpass](https://github.com/onebismark/onebismark-mxpass)) and served here at `/tools/mxpass`:
 
-- `src/pages/tools/mxpass.astro` renders it with the site layout in **strict** mode: same nav, footer, fonts, theme colours and SEO as the other tools, but **none of the site's scripts run there**. Its Content-Security-Policy only allows scripts from `/tools/mxpass/`, because the page handles passwords. MXPass itself handles the nav theme toggle, mobile menu and page-view count on that page.
-- MXPass follows the site's dark/off-white setting and dashboard theme colours (its styles are scoped so they can't affect the rest of the site).
-- `public/tools/mxpass/` holds its scripts, styles and icons; `src/vendor/mxpass/assets.json` lists the current files. `public/tools/mxpass-sw.js` is its offline cache, which only covers `/tools/mxpass`.
-- `strict` is a Layout option: use it only for pages that must not run site scripts.
+- `src/pages/tools/mxpass.ts` returns the MXPass page unchanged, with strict security headers (CSP, no framing, no referrer).
+- `public/tools/mxpass/` holds its scripts, styles and icons. `public/tools/mxpass-sw.js` is its offline cache, which only covers `/tools/mxpass`.
 - **Updating:** the **Update MXPass** workflow runs daily (or Actions → Update MXPass → Run workflow). It builds the latest MXPass and opens a pull request when something changed. For it to open PRs, turn on *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*.
 - Manual update: in the MXPass repo run `npm run build:site`, then here run `node scripts/sync-mxpass.mjs ../onebismark-mxpass/dist-site`.
