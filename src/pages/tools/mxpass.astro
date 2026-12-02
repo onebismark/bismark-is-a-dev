@@ -1,0 +1,73 @@
+---
+// MXPass, the private offline password manager by Markmix Digital.
+// Uses the site's layout (nav, footer, fonts, theme colours, SEO) in strict mode: none of the
+// site's scripts run here, and the CSP only allows MXPass's own files from /tools/mxpass/.
+// The app is built in onebismark/onebismark-mxpass (npm run build:site) and copied in by
+// scripts/sync-mxpass.mjs; src/vendor/mxpass/assets.json lists its current files.
+import Layout from '../../layouts/Layout.astro';
+import assets from '../../vendor/mxpass/assets.json';
+import '../../styles/tools.css';
+
+export const prerender = false;
+
+const origin = Astro.url.origin;
+// `astro dev` injects its own tooling scripts; only production gets the strict script rule.
+const scriptSrc = import.meta.env.DEV ? "'self' 'unsafe-inline' 'wasm-unsafe-eval'" : `${origin}/tools/mxpass/ 'wasm-unsafe-eval'`;
+Astro.response.headers.set('Content-Security-Policy', [
+  "default-src 'self'",
+  `script-src ${scriptSrc}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+].join('; '));
+Astro.response.headers.set('X-Frame-Options', 'DENY');
+Astro.response.headers.set('X-Content-Type-Options', 'nosniff');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+Astro.response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+Astro.response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()');
+---
+
+<Layout
+  strict
+  title="MXPass Password Manager — Markmix Digital Tools"
+  description="MXPass is a free, private password manager that runs entirely in your browser. Create and open KeePass (KDBX) databases with 2FA codes, attachments and a password generator. Nothing is uploaded."
+  ogKicker="Tools"
+>
+  <Fragment slot="head">
+    <script is:inline src="/tools/mxpass/site-boot.js"></script>
+    {assets.css.map((href) => <link rel="stylesheet" href={href} />)}
+    {assets.js.map((src) => <script is:inline type="module" src={src}></script>)}
+  </Fragment>
+
+  <div class="tool tool-app">
+    <header class="tool-head">
+      <a class="tool-crumb" href="/tools">← All tools</a>
+      <h1>MXPass <em>password manager</em></h1>
+      <p>Create and open KeePass databases right in your browser. Your vault is encrypted on your device and never uploaded. Works with KeePass, KeePassXC and KeePassDX.</p>
+      <span class="tool-badge">● Runs in your browser · works offline</span>
+    </header>
+
+    <div id="mxp" class="mxp">
+      <div id="app">
+        <noscript><p class="note">MXPass needs JavaScript. It runs entirely on your device.</p></noscript>
+      </div>
+    </div>
+
+    <p class="note tool-foot">
+      Prefer a desktop app? MXPass is also available for Windows.
+      <a href="https://github.com/onebismark/onebismark-mxpass" rel="noopener">Get it on GitHub</a>.
+    </p>
+  </div>
+</Layout>
+
+<style>
+  .tool-app { max-width: 1240px; }
+  .tool-foot a { color: var(--gold); }
+</style>
