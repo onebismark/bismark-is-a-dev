@@ -4,6 +4,11 @@ import type { SitePage } from '../lib/content';
 import type { SiteContent } from '../content/defaults';
 import { autoDescription, plainText } from '../lib/text';
 
+// Page CSS saved in the dashboard: keep grid columns and fixed widths from overflowing small screens.
+const responsiveCss = (css: string) => css
+  .replace(/minmax\((\d+)px,/g, 'minmax(min($1px, 100%),')
+  .replace(/(?<!\()max-width:\s*(\d{3,})px/g, (_m, n) => `max-width: ${Number(n) / 16}rem`);
+
 interface Props { page: SitePage | null; content: SiteContent; preview?: boolean }
 const { page, content, preview = false } = Astro.props;
 const nf = content.notfound;
@@ -27,7 +32,7 @@ const jsonLd = page && !page.noindex ? {
 
 {page ? (
   <Layout title={page.title} description={description} jsonLd={jsonLd} noindex={page.noindex} ogType={(page.og_type as 'website' | 'article' | 'profile') || 'website'} content={content} preview={preview}>
-    {page.page_css && <style slot="head" set:html={page.page_css} />}
+    {page.page_css && <style slot="head" set:html={responsiveCss(page.page_css)} />}
     <Fragment set:html={page.body_html} />
     {page.page_js && <script is:inline set:html={page.page_js} />}
   </Layout>
@@ -46,9 +51,9 @@ const jsonLd = page && !page.noindex ? {
 )}
 
 <style>
-  .nf { max-width: 640px; padding-top: clamp(3rem, 10vw, 6rem); padding-bottom: 3rem; display: grid; gap: .9rem; }
+  .nf { max-width: 40rem; padding-top: clamp(3rem, 10vw, 6rem); padding-bottom: 3rem; display: grid; gap: .9rem; }
   .kicker { font-family: var(--font-mono); font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
-  h1 { font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -0.03em; color: var(--text-strong); line-height: 1.1; }
+  h1 { font-size: clamp(1.75rem, 6vw, 3rem); letter-spacing: -0.03em; color: var(--text-strong); line-height: 1.1; }
   .nf > p:not(.kicker) { color: var(--muted2); }
   .actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .6rem; }
 </style>
