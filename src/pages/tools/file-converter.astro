@@ -1,0 +1,196 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/tools.css';
+
+export const prerender = false;
+---
+
+<Layout title="File Converter — Markmix Digital Tools" description="Convert images between PNG, JPG, WebP and AVIF, resize them and shrink file sizes, right in your browser. Nothing is uploaded.">
+  <div class="tool">
+    <header class="tool-head">
+      <a class="tool-crumb" href="/tools">← All tools</a>
+      <h1>File <em>converter</em></h1>
+      <p>Convert images to PNG, JPG, WebP or AVIF, resize them, and make them smaller. Everything happens on your device.</p>
+      <span class="tool-badge">● Runs in your browser</span>
+    </header>
+
+    <section class="panel">
+      <label class="drop" id="fc-drop">
+        <strong>Drop images here or click to choose</strong>
+        <span>JPG, PNG, WebP, AVIF, GIF, BMP or SVG. Add as many as you like</span>
+        <input class="sr-only" type="file" id="fc-input" multiple accept="image/*" />
+      </label>
+
+      <div class="fc-opts">
+        <div class="field">
+          <span class="label" id="fmt-label">Convert to</span>
+          <div class="seg" role="group" aria-labelledby="fmt-label" id="fc-format">
+            <button type="button" data-fmt="image/webp" aria-pressed="true">WebP</button>
+            <button type="button" data-fmt="image/jpeg" aria-pressed="false">JPG</button>
+            <button type="button" data-fmt="image/png" aria-pressed="false">PNG</button>
+            <button type="button" data-fmt="image/avif" aria-pressed="false" id="fc-avif">AVIF</button>
+          </div>
+        </div>
+        <div class="field" id="fc-quality-field">
+          <label for="fc-quality">Quality: <output id="fc-quality-out">82</output>%</label>
+          <input type="range" id="fc-quality" min="40" max="100" value="82" />
+        </div>
+        <div class="field">
+          <label for="fc-max">Max width/height (px)</label>
+          <input class="input" type="number" id="fc-max" min="16" max="10000" placeholder="Keep original size" />
+        </div>
+        <div class="field" id="fc-bg-field" hidden>
+          <label for="fc-bg">Background for transparent areas</label>
+          <input type="color" id="fc-bg" value="#ffffff" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="fc-convert" disabled>Convert</button>
+        <button class="btn btn-ghost" type="button" id="fc-zip" disabled>Download all (ZIP)</button>
+        <button class="btn btn-ghost" type="button" id="fc-clear" disabled>Clear</button>
+      </div>
+      <p class="note" id="fc-note" aria-live="polite"></p>
+      <ul class="file-list" id="fc-list"></ul>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .fc-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; margin-top: 1.2rem; }
+  .fc-opts .field:first-child { grid-column: 1 / -1; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); }
+  input[type="color"] { width: 64px; height: 40px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); padding: 3px; }
+  .file-list :global(.save) { font-family: var(--font-mono); font-size: .72rem; color: var(--green); }
+  .file-list :global(.bigger) { color: var(--muted2); }
+  .file-list :global(img) { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; flex: none; background: var(--surface2); }
+  @media (max-width: 600px) { .fc-opts { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  import { formatBytes, download, dropZone } from '../../lib/files';
+
+  type Item = { file: File; out?: Blob; name?: string; el: HTMLLIElement };
+  const list = document.getElementById('fc-list')!;
+  const note = document.getElementById('fc-note')!;
+  const convertBtn = document.getElementById('fc-convert') as HTMLButtonElement;
+  const zipBtn = document.getElementById('fc-zip') as HTMLButtonElement;
+  const clearBtn = document.getElementById('fc-clear') as HTMLButtonElement;
+  const quality = document.getElementById('fc-quality') as HTMLInputElement;
+  const qOut = document.getElementById('fc-quality-out')!;
+  const maxInput = document.getElementById('fc-max') as HTMLInputElement;
+  const bg = document.getElementById('fc-bg') as HTMLInputElement;
+  const fmtButtons = [...document.querySelectorAll<HTMLButtonElement>('#fc-format button')];
+  let format = 'image/webp';
+  let items: Item[] = [];
+  const ext: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/avif': 'avif' };
+
+  // AVIF encoding isn't available in every browser: test once and hide the option if not.
+  const c = document.createElement('canvas'); c.width = c.height = 1;
+  c.toBlob((b) => { if (!b || b.type !== 'image/avif') document.getElementById('fc-avif')!.remove(); }, 'image/avif');
+
+  function syncOptions() {
+    document.getElementById('fc-quality-field')!.hidden = format === 'image/png';
+    document.getElementById('fc-bg-field')!.hidden = format !== 'image/jpeg';
+    items.forEach((it) => { it.out = undefined; render(it); });
+    zipBtn.disabled = true;
+  }
+  fmtButtons.forEach((b) => b.addEventListener('click', () => {
+    fmtButtons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    format = b.dataset.fmt!;
+    syncOptions();
+  }));
+  quality.addEventListener('input', () => { qOut.textContent = quality.value; });
+
+  function render(it: Item) {
+    it.el.replaceChildren();
+    const thumb = document.createElement('img'); thumb.alt = ''; thumb.src = URL.createObjectURL(it.file); thumb.onload = () => URL.revokeObjectURL(thumb.src);
+    const name = Object.assign(document.createElement('span'), { className: 'name', textContent: it.name ?? it.file.name, title: it.file.name });
+    const size = Object.assign(document.createElement('span'), { className: 'size' });
+    if (it.out) {
+      const diff = 1 - it.out.size / it.file.size;
+      size.innerHTML = `${formatBytes(it.file.size)} → ${formatBytes(it.out.size)} <span class="save ${diff < 0 ? 'bigger' : ''}">${diff >= 0 ? `−${Math.round(diff * 100)}%` : `+${Math.round(-diff * 100)}%`}</span>`;
+      const dl = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Download' });
+      dl.setAttribute('aria-label', `Download ${it.name}`);
+      dl.addEventListener('click', () => download(it.out!, it.name!));
+      it.el.append(thumb, name, size, dl);
+    } else {
+      size.textContent = formatBytes(it.file.size);
+      const rm = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Remove' });
+      rm.setAttribute('aria-label', `Remove ${it.file.name}`);
+      rm.addEventListener('click', () => { items = items.filter((x) => x !== it); it.el.remove(); update(); });
+      it.el.append(thumb, name, size, rm);
+    }
+  }
+  function update() {
+    convertBtn.disabled = clearBtn.disabled = items.length === 0;
+    zipBtn.disabled = !items.length || items.some((i) => !i.out);
+    if (!items.length) note.textContent = '';
+  }
+
+  dropZone(document.getElementById('fc-drop')!, document.getElementById('fc-input') as HTMLInputElement, (files) => {
+    for (const file of files.filter((f) => f.type.startsWith('image/') || /\.(svg|bmp)$/i.test(f.name))) {
+      const it: Item = { file, el: document.createElement('li') };
+      items.push(it); render(it); list.append(it.el);
+    }
+    note.textContent = `${items.length} image${items.length === 1 ? '' : 's'} ready.`; delete note.dataset.kind;
+    update();
+  });
+
+  async function convert(it: Item) {
+    const url = URL.createObjectURL(it.file);
+    try {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      await img.decode();
+      const w0 = img.naturalWidth || 1024, h0 = img.naturalHeight || 1024;
+      const max = Number(maxInput.value) || 0;
+      const scale = max ? Math.min(1, max / Math.max(w0, h0)) : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w0 * scale));
+      canvas.height = Math.max(1, Math.round(h0 * scale));
+      const ctx = canvas.getContext('2d')!;
+      if (format === 'image/jpeg') { ctx.fillStyle = bg.value; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, format, Number(quality.value) / 100));
+      if (!blob) throw new Error('This browser could not create that format.');
+      it.out = blob;
+      it.name = it.file.name.replace(/\.[^.]+$/, '') + '.' + ext[format];
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  convertBtn.addEventListener('click', async () => {
+    convertBtn.disabled = true;
+    let ok = 0, failed = 0;
+    for (const [n, it] of items.entries()) {
+      note.textContent = `Converting ${n + 1} of ${items.length}…`;
+      try { await convert(it); ok++; } catch { failed++; }
+      render(it);
+    }
+    const before = items.reduce((s, i) => s + i.file.size, 0), after = items.reduce((s, i) => s + (i.out?.size ?? 0), 0);
+    note.textContent = `Converted ${ok} image${ok === 1 ? '' : 's'}${failed ? `, ${failed} failed` : ''}. Total ${formatBytes(before)} → ${formatBytes(after)}.`;
+    note.dataset.kind = failed ? 'error' : 'ok';
+    convertBtn.disabled = false;
+    update();
+  });
+
+  zipBtn.addEventListener('click', async () => {
+    zipBtn.disabled = true;
+    const { default: JSZip } = await import('jszip');
+    const zip = new JSZip();
+    const used = new Map<string, number>();
+    for (const it of items) {
+      if (!it.out || !it.name) continue;
+      const n = used.get(it.name) ?? 0; used.set(it.name, n + 1);
+      zip.file(n ? it.name.replace(/(\.[^.]+)$/, ` (${n})$1`) : it.name, it.out);
+    }
+    download(await zip.generateAsync({ type: 'blob' }), `converted-${ext[format]}.zip`);
+    zipBtn.disabled = false;
+  });
+
+  clearBtn.addEventListener('click', () => { items = []; list.replaceChildren(); update(); });
+</script>

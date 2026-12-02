@@ -141,7 +141,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
         // Spam protection (Cloudflare Turnstile) for the site's forms. Adds a token to
         // form submissions sent to the site's API, whatever script the page uses.
         (function () {
-          var forms = document.querySelectorAll('form#contactForm, form#guestForm, form[data-newsletter]');
+          var forms = document.querySelectorAll('form#contactForm, form#guestForm, form[data-newsletter], form[data-comments]');
           if (!forms.length) return;
           var token = '';
           window.__tsDone = function (t) { token = t; };
@@ -162,7 +162,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
           var orig = window.fetch;
           window.fetch = function (input, init) {
             var url = typeof input === 'string' ? input : input && input.url;
-            if (url && /\/api\/(contact|guest|subscribe)\b/.test(url)) {
+            if (url && /\/api\/(contact|guest|subscribe|comments)\b/.test(url)) {
               init = init || {};
               var h = new Headers(init.headers || {});
               h.set('cf-turnstile-response', token);

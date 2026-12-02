@@ -4,6 +4,7 @@ import type { Post } from '../lib/supabase';
 import type { SiteContent } from '../content/defaults';
 import { renderMarkdown, readingTime, formatDate } from '../lib/markdown';
 import Newsletter from './Newsletter.astro';
+import CommentsSection from './CommentsSection.astro';
 
 interface Props { post: Post | null; slug: string; content?: SiteContent; preview?: boolean }
 const { post, slug, content, preview = false } = Astro.props;
@@ -19,7 +20,7 @@ const jsonLd = post && {
   author: { '@type': 'Person', name: post.author_name },
   publisher: { '@type': 'Organization', name: 'Markmix Digital' },
   mainEntityOfPage: url,
-  image: post.cover_url ?? undefined,
+  image: post.og_image_url || post.cover_url || undefined,
 };
 ---
 
@@ -34,7 +35,7 @@ const jsonLd = post && {
   </div>
 </Layout>
 ) : (
-<Layout title={`${post.title} — Lord Bismark`} description={post.excerpt ?? undefined} ogType="article" jsonLd={jsonLd || undefined} content={content} preview={preview} ogKicker={post.category || 'Blog'} ogImageUrl={post.cover_url ?? undefined}>
+<Layout title={`${post.seo_title || post.title} — Lord Bismark`} description={post.seo_description || post.excerpt || undefined} ogType="article" jsonLd={jsonLd || undefined} content={content} preview={preview} ogKicker={post.category || 'Blog'} ogImageUrl={post.og_image_url || post.cover_url || undefined}>
   <article class="post wrap">
     <a class="crumb" href="/blog">← All posts</a>
     <header>
@@ -50,6 +51,7 @@ const jsonLd = post && {
     {post.cover_url && <img class="cover" src={post.cover_url} alt="" loading="eager" decoding="async" />}
     <div class="prose" set:html={html} />
     <Newsletter content={content} />
+    <CommentsSection slug={slug} preview={preview} />
     <footer class="post-foot">
       <a class="btn btn-ghost" href="/blog">More posts</a>
       <a class="btn btn-primary" href="/contact">Get in touch</a>

@@ -1,0 +1,25 @@
+name: Weekly report
+
+# Every Monday morning: asks the site to email you last week's visitors,
+# top pages, new messages, subscribers and comments.
+# Needs the repository secret CRON_SECRET (same value as CRON_SECRET in Vercel).
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the weekly report
+        env:
+          SITE: ${{ vars.SITE_URL || 'https://lordbismark.me' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "::warning::Add the CRON_SECRET secret (see SETUP.md) to get weekly reports."; exit 0; fi
+          curl -fsS -X POST "$SITE/api/report" -H "Authorization: Bearer $CRON_SECRET"

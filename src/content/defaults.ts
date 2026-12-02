@@ -1,5 +1,5 @@
 // Default content for the whole site. Everything here can be changed in the
-// dashboard (/cms-dashboard); edits are stored in the database and override these values.
+// dashboard (/dashboard); edits are stored in the database and override these values.
 
 export interface Link { label: string; href: string }
 export interface Cta { label: string; href: string }
@@ -73,6 +73,7 @@ export interface EmailsContent {
   newsletterSignupTitle: string;
   newsletterSignupText: string;
 }
+export interface PhotographyContent { kicker: string; title: string; titleAccent: string; intro: string; metaDescription: string }
 export interface NotFoundContent { kicker: string; title: string; text: string; primary: Cta; secondary: Cta }
 
 export interface SiteContent {
@@ -84,6 +85,7 @@ export interface SiteContent {
   projects_page: ProjectsPageContent;
   emails: EmailsContent;
   notfound: NotFoundContent;
+  photography: PhotographyContent;
 }
 
 const head = (kicker: string, title: string, titleAccent: string, linkLabel = '', linkHref = ''): SectionHead => ({ kicker, title, titleAccent, linkLabel, linkHref });
@@ -105,6 +107,7 @@ export const defaults: SiteContent = {
     nav: [
       { label: 'About', href: '/about' },
       { label: 'Projects', href: '/projects' },
+      { label: 'Photography', href: '/photography' },
       { label: 'Services', href: '/services' },
       { label: 'Tools', href: '/tools' },
       { label: 'Blog', href: '/blog' },
@@ -205,11 +208,12 @@ export const defaults: SiteContent = {
     title: 'Web',
     titleAccent: 'tools',
     intro: 'Practical utilities from Markmix Digital. Everything runs in your browser, so your files never leave your device.',
-    metaDescription: 'Free, private browser utilities from Markmix Digital: QR code generator, ZIP creator, ZIP extractor and age calculator. Nothing is uploaded.',
+    metaDescription: 'Free, private browser utilities from Markmix Digital: QR code generator, ZIP creator and extractor, file converter and age calculator. Nothing is uploaded.',
     items: [
       { name: 'QR Code Generator', href: '/tools/qr-code-generator', text: 'Clean QR codes for links, text, Wi-Fi and contacts.' },
       { name: 'ZIP Creator', href: '/tools/zip-creator', text: 'Bundle files into a ZIP right in your browser.' },
       { name: 'ZIP Extractor', href: '/tools/zip-extractor', text: "Open ZIP archives and download what's inside." },
+      { name: 'File Converter', href: '/tools/file-converter', text: 'Convert images to PNG, JPG, WebP or AVIF and shrink them.' },
       { name: 'Age Calculator', href: '/tools/age-calculator', text: "Your exact age, and the time you've spent on earth." },
     ],
   },
@@ -241,6 +245,14 @@ export const defaults: SiteContent = {
     signature: '— Bismark Agyapong\nMarkmix Digital · https://lordbismark.me',
     newsletterSignupTitle: 'Get new posts by email',
     newsletterSignupText: 'An occasional email when I publish something new. No spam, unsubscribe anytime.',
+  },
+
+  photography: {
+    kicker: 'Photography',
+    title: 'Portraits, monochrome',
+    titleAccent: '& moments.',
+    intro: 'A selection of portrait, monochrome and event work from Kumasi and beyond.',
+    metaDescription: 'Photography by Bismark Agyapong (Lord Bismark): portraits, monochrome and event work from Kumasi, Ghana.',
   },
 
   notfound: {

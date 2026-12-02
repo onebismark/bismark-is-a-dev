@@ -14,7 +14,7 @@ export const POST: APIRoute = async ({ request }) => {
   try {
     const body = (await request.json().catch(() => ({}))) as { path?: string; ref?: string };
     const path = String(body.path || '/').split('?')[0].slice(0, 200);
-    if (!path.startsWith('/') || /^\/(api|cms-dashboard|guest-admin|preview)/.test(path)) return new Response(null, { status: 204 });
+    if (!path.startsWith('/') || /^\/(api|dashboard|cms-dashboard|guest-admin|preview)/.test(path)) return new Response(null, { status: 204 });
     const ref = String(body.ref || '').toLowerCase().replace(/^www\./, '').slice(0, 120);
     const db = serviceClient();
     if (db) await db.rpc('track_view', { p_path: path, p_referrer: /^[a-z0-9.-]+$/.test(ref) ? ref : '' });

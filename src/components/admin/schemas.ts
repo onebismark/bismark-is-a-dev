@@ -149,3 +149,11 @@ export const notFoundSchema: Field[] = [
   cta('primary', 'Main button'),
   cta('secondary', 'Second button'),
 ];
+
+export const photographySchema: Field[] = [
+  { k: 'kicker', label: 'Small label', type: 'text' },
+  { k: 'title', label: 'Heading', type: 'text' },
+  { k: 'titleAccent', label: 'Heading (gold italic end)', type: 'text' },
+  { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+  { k: 'metaDescription', label: 'Search result description', type: 'textarea', rows: 2 },
+];
