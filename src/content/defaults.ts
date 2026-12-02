@@ -231,8 +231,9 @@ export const defaults: SiteContent = {
     title: 'Web',
     titleAccent: 'tools',
     intro: 'Practical utilities from Markmix Digital. Everything runs in your browser, so your files never leave your device.',
-    metaDescription: 'Free, private browser utilities from Markmix Digital: QR code generator, ZIP creator and extractor, file converter and age calculator. Nothing is uploaded.',
+    metaDescription: 'Free, private browser utilities from Markmix Digital: MXPass password manager, QR code generator, ZIP creator and extractor, file converter and age calculator. Nothing is uploaded.',
     items: [
+      { name: 'MXPass', href: '/tools/mxpass', text: 'Private, offline password manager. Works with KeePass files.' },
       { name: 'QR Code Generator', href: '/tools/qr-code-generator', text: 'Clean QR codes for links, text, Wi-Fi and contacts.' },
       { name: 'ZIP Creator', href: '/tools/zip-creator', text: 'Bundle files into a ZIP right in your browser.' },
       { name: 'ZIP Extractor', href: '/tools/zip-extractor', text: "Open ZIP archives and download what's inside." },

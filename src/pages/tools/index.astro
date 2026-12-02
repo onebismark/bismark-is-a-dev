@@ -17,7 +17,7 @@ import '../../styles/tools.css';
     <ul class="tools-grid">
       {tools.items.map((t) => (
         <li>
-          <a href={t.href}>
+          <a href={t.href} data-astro-prefetch={t.href === '/tools/mxpass' ? 'false' : undefined}>
             <h2>{t.name}</h2>
             <p>{t.text}</p>
             <span aria-hidden="true">Open →</span>
