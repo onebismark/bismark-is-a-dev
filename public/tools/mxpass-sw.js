@@ -1,24 +1,42 @@
-// MXPass offline cache. Same-origin, own scope only. No data is sent anywhere.
-const CACHE = 'mxpass-6a4c9b57ee87';
+// MXPass offline cache (version 5a3c3426e1a8).
+// Privacy: this worker only stores MXPass's own app files. It never sees, stores or sends your vault,
+// passwords or files, and it never contacts any server other than the one MXPass was loaded from.
+const VERSION = '5a3c3426e1a8';
+const CACHE = 'mxpass-' + VERSION;
 const PAGE = new URL("/tools/mxpass", self.location).href;
-const ASSETS = ["/tools/mxpass","/tools/mxpass/assets/index-BJZRBFkx.js","/tools/mxpass/assets/index-N3MOIabO.css","/tools/mxpass/icon.svg","/tools/mxpass/icon-192.png","/tools/mxpass/icon-512.png","/tools/mxpass/manifest.webmanifest"];
+const ASSETS = ["/tools/mxpass","/tools/mxpass/assets/index-BdHI5nrd.js","/tools/mxpass/assets/index-H4e4d843.css","/tools/mxpass/icon.svg","/tools/mxpass/icon-192.png","/tools/mxpass/icon-512.png","/tools/mxpass/icon-maskable-512.png","/tools/mxpass/manifest.webmanifest"].map((u) => new URL(u, self.location).href);
 const SCOPE = self.registration.scope;
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('mxpass-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+
+self.addEventListener('install', (e) => {
+  // Bypass the HTTP cache so the offline copy is exactly this version.
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith('mxpass-') && k !== CACHE).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data === 'VERSION' && e.source) e.source.postMessage({ type: 'VERSION', version: VERSION });
+});
+
 self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(SCOPE)) return;
-  if (e.request.mode === 'navigate') {
-    // Page: network first (so site/app updates show immediately), cached copy when offline.
-    e.respondWith(fetch(e.request).then((res) => {
-      if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(PAGE, copy)); }
-      return res;
-    }).catch(() => caches.match(PAGE)));
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  if (u.origin !== self.location.origin || !u.href.startsWith(SCOPE)) return;
+  if (req.mode === 'navigate') {
+    // App shell: always the cached page, instantly, online or offline.
+    e.respondWith(caches.match(PAGE, { ignoreVary: true }).then((r) => r || fetch(req)));
     return;
   }
-  // Hashed assets: cache first.
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request).then((res) => {
-    if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+  e.respondWith(caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((r) => r || fetch(req).then((res) => {
+    if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   })));
 });
