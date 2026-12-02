@@ -1,10 +1,10 @@
-// MXPass offline cache (version 5a3c3426e1a8).
+// MXPass offline cache (version 10abc0d17410).
 // Privacy: this worker only stores MXPass's own app files. It never sees, stores or sends your vault,
 // passwords or files, and it never contacts any server other than the one MXPass was loaded from.
-const VERSION = '5a3c3426e1a8';
+const VERSION = '10abc0d17410';
 const CACHE = 'mxpass-' + VERSION;
 const PAGE = new URL("/tools/mxpass", self.location).href;
-const ASSETS = ["/tools/mxpass","/tools/mxpass/assets/index-BdHI5nrd.js","/tools/mxpass/assets/index-H4e4d843.css","/tools/mxpass/icon.svg","/tools/mxpass/icon-192.png","/tools/mxpass/icon-512.png","/tools/mxpass/icon-maskable-512.png","/tools/mxpass/manifest.webmanifest"].map((u) => new URL(u, self.location).href);
+const ASSETS = ["/tools/mxpass","/tools/mxpass/assets/index-jwOIQLkr.js","/tools/mxpass/assets/index-H4e4d843.css","/tools/mxpass/icon.svg","/tools/mxpass/icon-192.png","/tools/mxpass/icon-512.png","/tools/mxpass/icon-maskable-512.png","/tools/mxpass/manifest.webmanifest"].map((u) => new URL(u, self.location).href);
 const SCOPE = self.registration.scope;
 
 self.addEventListener('install', (e) => {
