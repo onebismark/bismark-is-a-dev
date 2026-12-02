@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { getContent, themeCss } from '../lib/content';
+import { clip, verificationCode } from '../lib/text';
 import type { SiteContent } from '../content/defaults';
 import syne800 from '@fontsource/syne/files/syne-latin-800-normal.woff2?url';
 import syne600 from '@fontsource/syne/files/syne-latin-600-normal.woff2?url';
@@ -25,6 +26,14 @@ interface Props {
   ogKicker?: string;
   /** Use this image for social shares instead of the generated one. */
   ogImageUrl?: string;
+  /** Describes the share image for screen readers. */
+  ogImageAlt?: string;
+  /** Blog post details for article:* tags. */
+  article?: { published?: string | null; modified?: string | null; section?: string | null; tags?: string[] };
+  /** Breadcrumb trail for Google (auto-made from the URL when not given). */
+  breadcrumbs?: { name: string; path: string }[];
+  /** Web app manifest (the dashboard uses its own). */
+  manifest?: string;
 }
 
 const content = Astro.props.content ?? (await getContent());
@@ -39,7 +48,14 @@ const {
   preview = false,
   ogKicker = '',
   ogImageUrl,
+  ogImageAlt,
+  article,
+  breadcrumbs,
+  manifest = '/site.webmanifest',
 } = Astro.props;
+const metaDescription = clip(description, 160);
+const indexable = !(noindex || preview);
+const base = (Astro.site?.href ?? 'https://lordbismark.me/').replace(/\/$/, '');
 
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = new URL(path, Astro.site).href.replace(/\/$/, path === '/' ? '/' : '');
@@ -51,6 +67,53 @@ const ogImage = ogImageUrl && /^https?:\/\//.test(ogImageUrl)
 const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 const customTheme = themeCss(content.theme);
 const darkBg = content.theme.dark.bg || '#09090e';
+const googleCode = verificationCode(site.googleVerification);
+const bingCode = verificationCode(site.bingVerification);
+const imageAlt = ogImageAlt || shareTitle;
+const avatar = site.avatarUrl && /^https?:\/\//.test(site.avatarUrl) ? site.avatarUrl : `${base}/profile-pic.webp`;
+const socialLinks = site.socials.map((s) => s.href).filter((h) => /^https?:\/\//.test(h));
+
+// Structured data on every page: who you are, the site, and where this page sits.
+const person = {
+  '@type': 'Person',
+  '@id': `${base}/#person`,
+  name: content.home.portraitName || site.author,
+  alternateName: [content.home.name, `${site.brandFirst} ${site.brandSecond}`.trim()].filter((v, i, a) => v && a.indexOf(v) === i && v !== content.home.portraitName),
+  url: `${base}/`,
+  image: avatar,
+  jobTitle: site.jobTitle || undefined,
+  worksFor: site.organization ? { '@type': 'Organization', name: site.organization, url: `${base}/company` } : undefined,
+  address: site.locality || site.country ? { '@type': 'PostalAddress', addressLocality: site.locality || undefined, addressCountry: site.country || undefined } : undefined,
+  knowsAbout: site.knowsAbout?.length ? site.knowsAbout : undefined,
+  sameAs: socialLinks,
+};
+const website = {
+  '@type': 'WebSite',
+  '@id': `${base}/#website`,
+  url: `${base}/`,
+  name: site.defaultTitle,
+  alternateName: `${site.brandFirst} ${site.brandSecond}`.trim(),
+  description: site.description,
+  inLanguage: 'en',
+  publisher: { '@id': `${base}/#person` },
+  potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${base}/search?q={search_term_string}` }, 'query-input': 'required name=search_term_string' },
+};
+const SECTION_NAMES: Record<string, string> = { blog: 'Blog', photography: 'Photography', tools: 'Tools', projects: 'Projects' };
+const segments = path === '/' ? [] : path.split('/').filter(Boolean);
+const trail = breadcrumbs ?? segments.map((seg, i) => ({
+  name: i === segments.length - 1 ? shareTitle : SECTION_NAMES[seg] ?? seg.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()),
+  path: '/' + segments.slice(0, i + 1).join('/'),
+}));
+const breadcrumbLd = trail.length ? {
+  '@type': 'BreadcrumbList',
+  itemListElement: [{ name: 'Home', path: '/' }, ...trail].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: base + (c.path === '/' ? '/' : c.path) })),
+} : null;
+// Free browser tools are described as web apps.
+const toolLd = !jsonLd && /^\/tools\/[\w-]+$/.test(path)
+  ? { '@type': 'WebApplication', name: shareTitle, url: canonical, description: metaDescription, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any (runs in your browser)', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, author: { '@id': `${base}/#person` } }
+  : null;
+const pageLd = jsonLd ? (({ ['@context']: _c, ...rest }) => rest)(jsonLd as Record<string, unknown>) : toolLd;
+const graph = indexable ? { '@context': 'https://schema.org', '@graph': [website, person, ...(breadcrumbLd ? [breadcrumbLd] : []), ...(pageLd ? [pageLd] : [])] } : null;
 const lightBg = content.theme.light.bg || '#f5f3ee';
 ---
 
@@ -60,28 +123,51 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <meta name="description" content={description} />
+    <meta name="description" content={metaDescription} />
     <link rel="canonical" href={canonical} />
-    {(noindex || preview) && <meta name="robots" content="noindex, nofollow" />}
+    {indexable
+      ? <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+      : <meta name="robots" content="noindex, nofollow" />}
     <meta name="author" content={site.author} />
+    {googleCode && <meta name="google-site-verification" content={googleCode} />}
+    {bingCode && <meta name="msvalidate.01" content={bingCode} />}
 
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={metaDescription} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={ogImage} />
-        <meta property="og:type" content={ogType} />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={site.defaultTitle} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={site.locale || 'en_GB'} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={imageAlt} />
+    {!ogImageUrl && <meta property="og:image:width" content="1200" />}
+    {!ogImageUrl && <meta property="og:image:height" content="630" />}
+    {!ogImageUrl && <meta property="og:image:type" content="image/png" />}
+    {article?.published && <meta property="article:published_time" content={article.published} />}
+    {article?.modified && <meta property="article:modified_time" content={article.modified} />}
+    {article && <meta property="article:author" content={`${base}/about`} />}
+    {article?.section && <meta property="article:section" content={article.section} />}
+    {article?.tags?.map((t) => <meta property="article:tag" content={t} />)}
+    {ogType === 'profile' && <meta property="profile:username" content={site.twitterHandle?.replace(/^@/, '') || 'onebismark'} />}
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={metaDescription} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     {site.twitterHandle && <meta name="twitter:site" content={site.twitterHandle} />}
+    {site.twitterHandle && <meta name="twitter:creator" content={site.twitterHandle} />}
+    {socialLinks.map((href) => <link rel="me" href={href} />)}
 
     <!-- Preload the heading/body font so text doesn't shift when it loads -->
     <link rel="preload" href={syne800} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={syne600} as="font" type="font/woff2" crossorigin />
 
     <meta name="theme-color" content={darkBg} id="meta-theme-color" data-dark={darkBg} data-light={lightBg} />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23cfaa5a'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='%2309090e' font-family='monospace'%3E%E2%AC%A1%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href={manifest} />
+    <meta name="apple-mobile-web-app-title" content={`${site.brandFirst} ${site.brandSecond}`.trim()} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={`${site.defaultTitle} — Blog`} href="/rss.xml" />
 
@@ -98,7 +184,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     </script>
 
     {customTheme && <style set:html={customTheme} />}
-    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {graph && <script type="application/ld+json" set:html={JSON.stringify(graph).replace(/</g, '\\u003c')} />}
     <slot name="head" />
   </head>
   <body>

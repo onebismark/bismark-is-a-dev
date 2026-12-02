@@ -7,6 +7,8 @@ import { publish } from './publish';
 import { pickMedia } from './Media';
 import { showHistory, openPreview } from './extras';
 import { ContrastCheck } from './Contrast';
+import { useUnsaved } from './unsaved';
+import { RestoreBanner } from './Restore';
 
 /** Edits one settings section (merged over the built-in defaults) and saves it to the database. */
 export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { settingsKey: SettingsKey; schema: Field[]; intro?: string; viewHref?: string }) {
@@ -26,11 +28,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
 
   const dirty = value !== null && JSON.stringify(value) !== saved;
 
-  useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
-    addEventListener('beforeunload', warn);
-    return () => removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsaved(`settings:${settingsKey}`, dirty, () => value);
 
   async function save() {
     if (!value) return;
@@ -39,7 +37,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
     setSaved(JSON.stringify(value)); setCustomised(true);
-    setMsg({ kind: 'ok', text: await publish() });
+    setMsg({ kind: 'ok', text: await publish(({ home: ['/'], blog: ['/blog'], tools: ['/tools'], projects_page: ['/projects'], photography: ['/photography'] } as Record<string, string[]>)[settingsKey] ?? []) });
   }
 
   async function reset() {
@@ -67,9 +65,10 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
             setMsg({ kind: 'ok', text: 'Older version loaded. Review it, then click Save & publish to make it live.' });
           })}>History</button>
           {customised && <button class="adm-btn" disabled={busy} onClick={reset}>Reset to original</button>}
-          <button class="adm-btn primary" disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : dirty ? 'Save & publish' : 'Saved'}</button>
+          <button class="adm-btn primary" data-save disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : dirty ? 'Save & publish' : 'Saved'}</button>
         </div>
       </div>
+      <RestoreBanner storageKey={`settings:${settingsKey}`} current={JSON.parse(saved)} onRestore={(v: Record<string, any>) => setValue(merge(defaults[settingsKey], v) as Record<string, any>)} />
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
       <div class="adm-card">
         <Fields schema={schema} value={value} onChange={setValue} pickImage={pickMedia} />

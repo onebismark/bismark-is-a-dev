@@ -22,6 +22,19 @@ export interface SiteSettings {
   nav: Link[];
   footerColumns: { title: string; links: Link[] }[];
   socials: { label: string; href: string; handle: string }[];
+  /** Letters drawn on the favicon / app icon (1–3 characters). */
+  iconText: string;
+  /** Optional uploaded icon image (square PNG, 512×512 or larger). Blank = letters above. */
+  faviconUrl: string;
+  /** Who you are, for Google (structured data). */
+  jobTitle: string;
+  organization: string;
+  locality: string;
+  country: string;
+  knowsAbout: string[];
+  locale: string;
+  googleVerification: string;
+  bingVerification: string;
 }
 
 export interface HomeContent {
@@ -126,6 +139,16 @@ export const defaults: SiteContent = {
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bismark-agyapong', handle: 'bismark-agyapong' },
       { label: 'All links', href: 'https://lordbismark.bio.link', handle: 'bio.link' },
     ],
+    iconText: 'LB',
+    faviconUrl: '',
+    jobTitle: 'Web Developer & Photographer',
+    organization: 'Markmix Digital',
+    locality: 'Kumasi',
+    country: 'Ghana',
+    knowsAbout: ['Web development', 'Web performance', 'Photography', 'Visual design', 'JavaScript'],
+    locale: 'en_GB',
+    googleVerification: '',
+    bingVerification: '',
   },
 
   // Blank = use the built-in colour.
@@ -135,7 +158,7 @@ export const defaults: SiteContent = {
   },
 
   home: {
-    metaTitle: 'Lord Bismark — Web Developer & Photographer • Markmix Digital',
+    metaTitle: 'Lord Bismark — Web Developer & Photographer, Ghana',
     metaDescription: 'Bismark Agyapong (Lord Bismark): web developer, photographer and IT student at KNUST in Kumasi, Ghana, and founder of Markmix Digital.',
     eyebrow: 'Open to collaborations · Kumasi, Ghana',
     greeting: "Hi, I'm",

@@ -5,6 +5,9 @@ import { db, slugify, fmtDate, words } from './db';
 import type { Nav } from './AdminApp';
 import { publish } from './publish';
 import { showHistory, openPreview, accessToken } from './extras';
+import { useUnsaved } from './unsaved';
+import { RestoreBanner } from './Restore';
+import { useSelection, BulkBar } from './Bulk';
 
 interface Post {
   id?: string; slug: string; title: string; excerpt: string | null; content: string; category: string | null;
@@ -37,9 +40,23 @@ export function Posts({ nav, editId }: { nav: Nav; editId?: string }) {
     load();
   }
 
-  if (editing) return <Editor post={editing} onClose={() => { setEditing(null); nav.go('posts'); load(); }} />;
-
   const shown = (posts ?? []).filter((p) => filter === 'all' || p.status === filter);
+  const selection = useSelection(shown.map((p) => p.id!));
+  async function bulk(ids: string[], change: 'published' | 'draft' | 'delete') {
+    const q = db()!.from('posts');
+    if (change === 'delete') await q.delete().in('id', ids);
+    else if (change === 'draft') await q.update({ status: 'draft' }).in('id', ids);
+    else {
+      // keep existing publish dates; posts that never went live get "now"
+      await q.update({ status: 'published' }).in('id', ids).not('published_at', 'is', null);
+      await q.update({ status: 'published', published_at: new Date().toISOString() }).in('id', ids).is('published_at', null);
+    }
+    const slugs = (posts ?? []).filter((p) => ids.includes(p.id!)).map((p) => `/blog/${p.slug}`);
+    await load();
+    publish(change === 'published' ? [...slugs, '/blog'] : []);
+  }
+
+  if (editing) return <Editor post={editing} onClose={() => { setEditing(null); nav.go('posts'); load(); }} />;
   return (
     <>
       <div class="adm-toolbar">
@@ -48,15 +65,21 @@ export function Posts({ nav, editId }: { nav: Nav; editId?: string }) {
         </div>
         <button class="adm-btn primary" onClick={() => setEditing(empty())}>New post</button>
       </div>
+      <BulkBar selection={selection} actions={[
+        { label: 'Publish', run: (ids) => bulk(ids, 'published') },
+        { label: 'Unpublish', run: (ids) => bulk(ids, 'draft') },
+        { label: 'Delete', danger: true, confirm: 'Delete {n} posts? This can\'t be undone.', run: (ids) => bulk(ids, 'delete') },
+      ]} />
       {posts === null ? <p class="adm-muted">Loading…</p> : shown.length === 0 ? (
         <div class="adm-card adm-empty"><p>No posts yet.</p><button class="adm-btn primary" onClick={() => setEditing(empty())}>Write your first post</button></div>
       ) : (
         <div class="adm-table-wrap">
           <table class="adm-table">
-            <thead><tr><th>Title</th><th>Status</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th class="adm-cb"><input type="checkbox" aria-label="Select all posts" checked={selection.allOn} onChange={selection.toggleAll} /></th><th>Title</th><th>Status</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {shown.map((p) => (
-                <tr>
+                <tr class={selection.has(p.id!) ? 'sel' : ''}>
+                  <td class="adm-cb"><input type="checkbox" aria-label={`Select ${p.title}`} checked={selection.has(p.id!)} onChange={() => selection.toggle(p.id!)} /></td>
                   <td><button class="adm-linkish" onClick={() => setEditing(p)}>{p.title}</button><div class="adm-muted adm-small">/blog/{p.slug}</div></td>
                   <td><span class={`adm-pill ${p.status}`}>{p.status === 'published' && p.published_at && new Date(p.published_at) > new Date() ? 'scheduled' : p.status}</span></td>
                   <td class="adm-small">{fmtDate(p.updated_at)}</td>
@@ -77,6 +100,9 @@ export function Posts({ nav, editId }: { nav: Nav; editId?: string }) {
 
 function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
   const [p, setP] = useState<Post>({ ...post });
+  const [savedJson, setSavedJson] = useState(() => JSON.stringify({ ...post }));
+  const draftKey = `post:${post.id ?? 'new'}`;
+  useUnsaved(draftKey, JSON.stringify(p) !== savedJson, () => p);
   const [slugTouched, setSlugTouched] = useState(Boolean(post.id));
   const [tab, setTab] = useState<'visual' | 'write' | 'preview'>('visual');
   const [richKey, setRichKey] = useState(0);
@@ -129,14 +155,15 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
       return;
     }
     setP(saved as Post);
+    setSavedJson(JSON.stringify(saved));
     setSlugTouched(true);
-    setMsg({ kind: 'ok', text: data.status === 'published' ? `Published. ${await publish()}` : 'Saved as draft.' });
+    setMsg({ kind: 'ok', text: data.status === 'published' ? `Published. ${await publish([`/blog/${data.slug}`, '/blog'])}` : 'Saved as draft.' });
   }
 
   return (
     <div class="adm-editor">
       <div class="adm-toolbar">
-        <button class="adm-btn" onClick={onClose}>← Back to posts</button>
+        <button class="adm-btn" onClick={() => { if (JSON.stringify(p) === savedJson || confirm('Leave without saving? A copy of your changes is kept on this device.')) onClose(); }}>← Back to posts</button>
         <div class="adm-actions">
           {p.id && p.status === 'published' && !scheduled && <a class="adm-btn" href={`/blog/${p.slug}`} target="_blank" rel="noopener">View live ↗</a>}
           <button class="adm-btn" onClick={() => { const slug = slugify(p.slug || p.title); openPreview(`post:${slug}`, { ...p, slug, created_at: p.published_at ?? new Date().toISOString(), updated_at: new Date().toISOString() }, `blog/${slug}`); }}>Preview</button>
@@ -144,9 +171,10 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
           {p.status === 'published'
             ? <button class="adm-btn" disabled={busy} onClick={() => save('draft')}>Unpublish</button>
             : <button class="adm-btn" disabled={busy} onClick={() => save('draft')}>Save draft</button>}
-          <button class="adm-btn primary" disabled={busy} onClick={() => save('published')}>{p.status === 'published' ? 'Update' : 'Publish'}</button>
+          <button class="adm-btn primary" data-save disabled={busy} onClick={() => save('published')}>{p.status === 'published' ? 'Update' : 'Publish'}</button>
         </div>
       </div>
+      <RestoreBanner storageKey={draftKey} savedAt={post.updated_at} current={post} onRestore={(v: Post) => { setP({ ...v, id: post.id }); setRichKey((k) => k + 1); }} />
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
       <div class="adm-editor-grid">
         <div class="adm-card">

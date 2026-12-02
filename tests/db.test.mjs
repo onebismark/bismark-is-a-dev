@@ -164,5 +164,23 @@ await as('authenticated', ADMIN, async () => {
   ok('deleting album removes its photos', !(await run(`delete from public.albums where slug='hidden-album'`)).error && (await run(`select * from public.photos where url='b.webp'`)).rows?.length === 0);
   ok('post SEO fields exist', !(await run(`update public.posts set seo_title='S', seo_description='D', og_image_url='https://x' where slug='hello'`)).error);
 });
+// ── account security tables
+await db.exec(`insert into public.security_events (user_id, event, session_id) values ('${ADMIN}', 'sign_in', 's1'), ('${USER}', 'sign_in', 's2');
+  insert into public.mfa_recovery_codes (user_id, code_hash) values ('${ADMIN}', 'h1');`);
+ok('same session logged once', !!(await run(`insert into public.security_events (user_id, event, session_id) values ('${ADMIN}', 'sign_in', 's1')`)).error);
+await as('anon', null, async () => {
+  { const r = await run('select * from public.security_events'); ok('anon cannot read sign-in log', !!r.error || r.rows?.length === 0); }
+  { const r = await run('select * from public.mfa_recovery_codes'); ok('anon cannot read backup codes', !!r.error || r.rows?.length === 0); }
+});
+await as('authenticated', USER, async () => {
+  { const r = await run('select * from public.security_events'); ok('non-admin cannot read sign-in log', !!r.error || r.rows?.length === 0); }
+});
+await as('authenticated', ADMIN, async () => {
+  const r = await run('select user_id from public.security_events');
+  ok('admin reads only own sign-in log', r.rows?.length === 1 && r.rows[0].user_id === ADMIN, JSON.stringify(r));
+  ok('admin cannot write sign-in log directly', !!(await run(`insert into public.security_events (user_id, event) values ('${ADMIN}', 'sign_in')`)).error);
+  { const r2 = await run(`delete from public.security_events`); ok('admin cannot erase sign-in log', !!r2.error || r2.affected === 0); }
+  { const r2 = await run('select * from public.mfa_recovery_codes'); ok('admin cannot read backup code hashes', !!r2.error || r2.rows?.length === 0); }
+});
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

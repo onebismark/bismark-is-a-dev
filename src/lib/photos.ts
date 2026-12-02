@@ -33,3 +33,16 @@ export async function getAlbum(slug: string): Promise<{ album: Album; photos: Ph
     return null;
   }
 }
+
+/** Every published album with its photos (for the image sitemap). */
+export async function getAlbumsWithPhotos(): Promise<{ slug: string; title: string; photos: { url: string; alt: string; caption: string }[] }[]> {
+  try {
+    const db = publicClient();
+    if (!db) return [];
+    const { data, error } = await db.from('albums').select('slug,title,photos(url,alt,caption,sort_order)').order('sort_order');
+    if (error) return [];
+    return (data ?? []).map((a: any) => ({ slug: a.slug, title: a.title, photos: [...(a.photos ?? [])].sort((x: any, y: any) => x.sort_order - y.sort_order) }));
+  } catch {
+    return [];
+  }
+}

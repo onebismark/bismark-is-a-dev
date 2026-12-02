@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import type { Post } from '../lib/supabase';
 import type { SiteContent } from '../content/defaults';
 import { renderMarkdown, readingTime, formatDate } from '../lib/markdown';
+import { autoDescription, plainText } from '../lib/text';
 import Newsletter from './Newsletter.astro';
 import CommentsSection from './CommentsSection.astro';
 
@@ -10,17 +11,26 @@ interface Props { post: Post | null; slug: string; content?: SiteContent; previe
 const { post, slug, content, preview = false } = Astro.props;
 const html = post ? renderMarkdown(post.content) : '';
 const url = new URL(`/blog/${slug}`, Astro.site).href;
+const description = post ? (post.seo_description || post.excerpt || autoDescription(post.content)) : '';
+const image = post ? (post.og_image_url || post.cover_url || new URL(`/api/og?title=${encodeURIComponent((post.seo_title || post.title).slice(0, 120))}&kicker=${encodeURIComponent((post.category || 'Blog').slice(0, 40))}`, Astro.site).href) : '';
 const jsonLd = post && {
-  '@context': 'https://schema.org',
   '@type': 'BlogPosting',
-  headline: post.title,
-  description: post.excerpt ?? undefined,
+  '@id': `${url}#article`,
+  headline: (post.seo_title || post.title).slice(0, 110),
+  description: description || undefined,
   datePublished: post.published_at ?? post.created_at,
-  dateModified: post.updated_at,
-  author: { '@type': 'Person', name: post.author_name },
-  publisher: { '@type': 'Organization', name: 'Markmix Digital' },
-  mainEntityOfPage: url,
-  image: post.og_image_url || post.cover_url || undefined,
+  dateModified: post.updated_at ?? post.published_at ?? post.created_at,
+  author: post.author_name && !/bismark/i.test(post.author_name)
+    ? { '@type': 'Person', name: post.author_name }
+    : { '@id': 'https://lordbismark.me/#person', '@type': 'Person', name: post.author_name || 'Bismark Agyapong', url: 'https://lordbismark.me/about' },
+  publisher: { '@id': 'https://lordbismark.me/#person' },
+  mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+  isPartOf: { '@type': 'Blog', '@id': 'https://lordbismark.me/blog#blog', name: 'Blog', url: 'https://lordbismark.me/blog' },
+  image: image ? [image] : undefined,
+  articleSection: post.category || undefined,
+  keywords: post.category || undefined,
+  wordCount: plainText(post.content).split(' ').filter(Boolean).length,
+  inLanguage: 'en',
 };
 ---
 
@@ -35,7 +45,7 @@ const jsonLd = post && {
   </div>
 </Layout>
 ) : (
-<Layout title={`${post.seo_title || post.title} — Lord Bismark`} description={post.seo_description || post.excerpt || undefined} ogType="article" jsonLd={jsonLd || undefined} content={content} preview={preview} ogKicker={post.category || 'Blog'} ogImageUrl={post.og_image_url || post.cover_url || undefined}>
+<Layout title={`${post.seo_title || post.title} — Lord Bismark`} description={description || undefined} ogType="article" ogImageAlt={post.title} article={{ published: post.published_at ?? post.created_at, modified: post.updated_at, section: post.category, tags: post.category ? [post.category] : [] }} breadcrumbs={[{ name: 'Blog', path: '/blog' }, { name: post.title, path: `/blog/${slug}` }]} jsonLd={jsonLd || undefined} content={content} preview={preview} ogKicker={post.category || 'Blog'} ogImageUrl={post.og_image_url || post.cover_url || undefined}>
   <article class="post wrap">
     <a class="crumb" href="/blog">← All posts</a>
     <header>

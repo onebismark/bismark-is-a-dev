@@ -2,14 +2,31 @@
 import Layout from '../layouts/Layout.astro';
 import type { SitePage } from '../lib/content';
 import type { SiteContent } from '../content/defaults';
+import { autoDescription, plainText } from '../lib/text';
 
 interface Props { page: SitePage | null; content: SiteContent; preview?: boolean }
 const { page, content, preview = false } = Astro.props;
 const nf = content.notfound;
+// Pages without their own description get one made from their text.
+const description = page ? (page.description || autoDescription(page.body_html) || undefined) : undefined;
+// FAQ-style pages (question buttons + answers) are described as questions and answers.
+const faq = page ? [...page.body_html.matchAll(/class="faq-btn"[^>]*>\s*<span>([\s\S]*?)<\/span>[\s\S]*?class="faq-answer"[^>]*>([\s\S]*?)<\/div>/g)]
+  .map((m) => ({ '@type': 'Question', name: plainText(m[1]), acceptedAnswer: { '@type': 'Answer', text: plainText(m[2]) } }))
+  .filter((q) => q.name && q.acceptedAnswer.text) : [];
+const isPerson = page && (page.slug === 'about' || page.og_type === 'profile');
+const jsonLd = page && !page.noindex ? {
+  '@type': faq.length ? 'FAQPage' : page.og_type === 'profile' ? 'ProfilePage' : page.slug === 'about' ? 'AboutPage' : page.slug.startsWith('contact') ? 'ContactPage' : 'WebPage',
+  name: page.title,
+  url: `https://lordbismark.me/${page.slug}`,
+  ...(description ? { description } : {}),
+  ...(isPerson ? { mainEntity: { '@id': 'https://lordbismark.me/#person' } } : {}),
+  ...(faq.length ? { mainEntity: faq } : {}),
+  isPartOf: { '@id': 'https://lordbismark.me/#website' },
+} : undefined;
 ---
 
 {page ? (
-  <Layout title={page.title} description={page.description || undefined} noindex={page.noindex} ogType={(page.og_type as 'website' | 'article' | 'profile') || 'website'} content={content} preview={preview}>
+  <Layout title={page.title} description={description} jsonLd={jsonLd} noindex={page.noindex} ogType={(page.og_type as 'website' | 'article' | 'profile') || 'website'} content={content} preview={preview}>
     {page.page_css && <style slot="head" set:html={page.page_css} />}
     <Fragment set:html={page.body_html} />
     {page.page_js && <script is:inline set:html={page.page_js} />}

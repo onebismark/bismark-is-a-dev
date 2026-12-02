@@ -5,7 +5,7 @@ export const prerender = false;
 const q = Astro.url.searchParams.get('q') ?? '';
 ---
 
-<Layout title="Search — Lord Bismark" description="Search pages, blog posts and tools on lordbismark.me.">
+<Layout title="Search — Lord Bismark" description="Search pages, blog posts and tools on lordbismark.me." noindex={!!q}>
   <div class="search wrap">
     <h1>Search</h1>
     <form role="search" action="/search" method="get" class="search-form">

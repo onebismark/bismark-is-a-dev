@@ -406,6 +406,42 @@ select * from (values
 ) as v(title, category, description, tech, url, link_label, sort_order)
 where not exists (select 1 from public.projects);
 
+-- ═══ Account security: sign-in log, security alerts, 2FA backup codes ═══
+-- Written only by the site's server (service role). Admins can read their own log.
+create table if not exists public.security_events (
+  id          bigserial primary key,
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  event       text not null,
+  session_id  text,
+  device      text not null default '',
+  city        text not null default '',
+  country     text not null default '',
+  created_at  timestamptz not null default now()
+);
+create index if not exists security_events_user_idx on public.security_events (user_id, created_at desc);
+create unique index if not exists security_events_signin_once on public.security_events (session_id) where event = 'sign_in' and session_id is not null;
+
+-- One-time codes for getting back in if you lose your authenticator. Only hashes are stored.
+create table if not exists public.mfa_recovery_codes (
+  id          bigserial primary key,
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  code_hash   text not null unique,
+  used_at     timestamptz,
+  created_at  timestamptz not null default now()
+);
+create index if not exists mfa_recovery_codes_user_idx on public.mfa_recovery_codes (user_id);
+
+alter table public.security_events    enable row level security;
+alter table public.mfa_recovery_codes enable row level security;
+revoke all on public.security_events, public.mfa_recovery_codes from anon, authenticated;
+grant select on public.security_events to authenticated;
+grant all on public.security_events, public.mfa_recovery_codes to service_role;
+grant usage, select on all sequences in schema public to service_role;
+drop policy if exists "security events read own" on public.security_events;
+create policy "security events read own" on public.security_events for select to authenticated
+  using (user_id = auth.uid() and public.is_admin());
+-- mfa_recovery_codes: no policies on purpose; only the server can touch it.
+
 -- ═══ Make yourself an admin ═════════════════════════════════════
 -- 1. Supabase → Authentication → Users → "Add user" (your email + a strong password).
 -- 2. Then run, with your email:

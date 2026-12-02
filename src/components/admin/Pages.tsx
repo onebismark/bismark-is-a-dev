@@ -3,6 +3,8 @@ import { db, slugify, fmtDate, friendlyError } from './db';
 import { publish } from './publish';
 import { pickMedia } from './Media';
 import { showHistory, openPreview } from './extras';
+import { useUnsaved } from './unsaved';
+import { RestoreBanner } from './Restore';
 import seedPages from '../../content/seed-pages.json';
 
 interface Page {
@@ -34,7 +36,7 @@ const newPage = (): Page => ({
 </div>`,
 });
 
-export function Pages() {
+export function Pages({ editId }: { editId?: string } = {}) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [editing, setEditing] = useState<{ page: Page; isNew: boolean; isSeed: boolean } | null>(null);
   const [q, setQ] = useState('');
@@ -47,9 +49,16 @@ export function Pages() {
       return d ? { ...d, state: d.published ? 'edited' : 'hidden' } : { ...s, state: 'default' };
     });
     for (const d of saved.values()) if (!seeds.some((s) => s.slug === d.slug)) list.push({ ...d, state: d.published ? 'new' : 'hidden' });
-    setRows(list.sort((a, b) => a.sort_order - b.sort_order || a.slug.localeCompare(b.slug)));
+    const sorted = list.sort((a, b) => a.sort_order - b.sort_order || a.slug.localeCompare(b.slug));
+    setRows(sorted);
+    return sorted;
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load().then((list) => {
+      const r = editId && list.find((x) => x.slug === editId);
+      if (r) setEditing({ page: r, isNew: false, isSeed: seeds.some((s) => s.slug === r.slug) });
+    });
+  }, [editId]);
 
   if (editing) return <PageEditor {...editing} onClose={() => { setEditing(null); load(); }} />;
 
@@ -124,6 +133,10 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
     f.onload = () => {
       const d = f.contentDocument;
       if (!d) return;
+      // Ctrl/⌘+S inside the visual editor saves too
+      d.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true })); }
+      });
       d.addEventListener('click', (e) => {
         const t = e.target as HTMLElement;
         if (t.closest('a')) e.preventDefault(); // edit links instead of following them
@@ -196,6 +209,11 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
   };
 
   const dirty = () => JSON.stringify(current()) !== savedJson;
+  // The visual editor lives in an iframe, so check for changes on a short timer.
+  const [isDirty, setIsDirty] = useState(false);
+  useEffect(() => { const t = setInterval(() => setIsDirty(dirty()), 2000); return () => clearInterval(t); });
+  const draftKey = `page:${isNew ? 'new' : page.slug}`;
+  useUnsaved(draftKey, isDirty, current);
 
   async function save(published = current().published) {
     const data = { ...current(), published };
@@ -214,8 +232,8 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
     const { error } = await db()!.from('pages').upsert(row);
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
-    setP(row as Page); setSavedJson(JSON.stringify(row));
-    setMsg({ kind: 'ok', text: `${published ? '' : 'Page hidden. '}${await publish()}` });
+    setP(row as Page); setSavedJson(JSON.stringify(row)); setIsDirty(false);
+    setMsg({ kind: 'ok', text: `${published ? '' : 'Page hidden. '}${await publish(published ? [`/${slug}`] : [])}` });
     if (isNew) onClose();
   }
 
@@ -279,9 +297,10 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
           {!isNew && (p.published
             ? <button class="adm-btn" disabled={busy} onClick={() => save(false)}>Hide page</button>
             : <button class="adm-btn" disabled={busy} onClick={() => save(true)}>Unhide page</button>)}
-          <button class="adm-btn primary" disabled={busy} onClick={() => save()}>{busy ? 'Saving…' : isNew ? 'Create page' : 'Save & publish'}</button>
+          <button class="adm-btn primary" data-save disabled={busy} onClick={() => save()}>{busy ? 'Saving…' : isNew ? 'Create page' : 'Save & publish'}</button>
         </div>
       </div>
+      <RestoreBanner storageKey={draftKey} savedAt={page.updated_at} current={page} onRestore={(v: Page) => { setP({ ...v, slug: isNew ? v.slug : page.slug }); if (tab === 'visual') { setTab('html'); setTimeout(() => setTab('visual'), 0); } }} />
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
       {!p.published && <p class="adm-msg error">This page is hidden. Visitors get a "not found" page.</p>}
 

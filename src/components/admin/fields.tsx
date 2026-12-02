@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 export type Field =
   | { k: string; label: string; type: 'text' | 'url' | 'textarea' | 'color' | 'bool' | 'image'; help?: string; rows?: number; placeholder?: string }
   | { k: string; label: string; type: 'strings'; help?: string }
-  | { k: string; label: string; type: 'group'; fields: Field[]; help?: string; open?: boolean }
+  | { k: string; label: string; type: 'group'; fields: Field[]; help?: string; open?: boolean; /** Child fields live on the parent object (just visually grouped). */ flat?: boolean }
   | { k: string; label: string; type: 'list'; fields: Field[]; itemLabel: string; titleKey?: string; help?: string };
 
 type Obj = Record<string, any>;
@@ -72,7 +72,9 @@ export function Fields({ schema, value, onChange, pickImage }: { schema: Field[]
               <details class="adm-group" key={f.k} open={f.open}>
                 <summary>{f.label}</summary>
                 {f.help && <p class="adm-muted adm-small">{f.help}</p>}
-                <Fields schema={f.fields} value={v ?? {}} onChange={(nv) => set(f.k, nv)} pickImage={pickImage} />
+                {f.flat
+                  ? <Fields schema={f.fields} value={value} onChange={onChange} pickImage={pickImage} />
+                  : <Fields schema={f.fields} value={v ?? {}} onChange={(nv) => set(f.k, nv)} pickImage={pickImage} />}
               </details>
             );
           case 'list':

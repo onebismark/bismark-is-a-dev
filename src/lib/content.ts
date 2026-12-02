@@ -100,7 +100,7 @@ export async function listPages(): Promise<SitePage[]> {
   try {
     const db = reader();
     if (db) {
-      const { data } = await db.from('pages').select('slug,title,description,noindex,published,sort_order,og_type,body_html,page_css,page_js');
+      const { data } = await db.from('pages').select('slug,title,description,noindex,published,sort_order,og_type,body_html,page_css,page_js,updated_at');
       for (const p of (data ?? []) as SitePage[]) bySlug.set(p.slug, p);
     }
   } catch (e) {

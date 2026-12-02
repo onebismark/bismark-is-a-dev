@@ -7,9 +7,17 @@ export const prerender = false;
 
 const [albums, content] = await Promise.all([getAlbums(), getContent()]);
 const pg = content.photography;
+const jsonLd = {
+  '@type': 'CollectionPage',
+  url: 'https://lordbismark.me/photography',
+  name: `${pg.title} ${pg.titleAccent}`.trim(),
+  description: pg.metaDescription,
+  author: { '@id': 'https://lordbismark.me/#person' },
+  hasPart: albums.map((a) => ({ '@type': 'ImageGallery', name: a.title, url: `https://lordbismark.me/photography/${a.slug}`, image: a.cover_url || undefined })),
+};
 ---
 
-<Layout title={`${pg.kicker} — ${pg.title} ${pg.titleAccent}`.replace(/\s+/g, ' ')} description={pg.metaDescription} content={content} ogKicker="Photography">
+<Layout title={`${pg.kicker} — ${pg.title} ${pg.titleAccent}`.replace(/\s+/g, ' ')} description={pg.metaDescription} content={content} ogKicker="Photography" jsonLd={jsonLd}>
   <div class="ph wrap">
     <header class="ph-head">
       <p class="kicker">{pg.kicker}</p>
