@@ -1,8 +1,14 @@
 name: Weekly backup
 
-# Exports all site content from Supabase every Monday and keeps it as a
-# downloadable file (Actions → Weekly backup → latest run → Artifacts) for 90 days.
-# Needs repository secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+# Every Monday: exports all site content from Supabase and saves it
+#   1. into the private repo onebismark/site-backups (kept forever, one file per week), and
+#   2. as a downloadable artifact on this run (kept 90 days, a fallback).
+#
+# Repository secrets needed:
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY  - read the database
+#   BACKUP_REPO_TOKEN                        - fine-grained token with "Contents: Read and write"
+#                                              on onebismark/site-backups
+# Optional repository variable BACKUP_REPO to use a different repo name.
 on:
   schedule:
     - cron: '17 3 * * 1'
@@ -14,18 +20,58 @@ permissions:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    env:
+      BACKUP_REPO: ${{ vars.BACKUP_REPO || 'onebismark/site-backups' }}
+      HAS_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - name: Export content
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/backup.mjs
-      - uses: actions/upload-artifact@v4
+
+      - name: Keep a copy on this run (90 days)
+        uses: actions/upload-artifact@v4
         with:
           name: content-backup
           path: backup/
           retention-days: 90
+
+      - name: Open the backup repo
+        if: env.HAS_REPO_TOKEN == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.BACKUP_REPO }}
+          token: ${{ secrets.BACKUP_REPO_TOKEN }}
+          path: backup-repo
+
+      - name: Save to the backup repo
+        if: env.HAS_REPO_TOKEN == 'true'
+        run: |
+          year=$(date -u +%Y)
+          mkdir -p "backup-repo/$year"
+          cp backup/*.json "backup-repo/$year/"
+          cp backup/*.json backup-repo/latest.json
+          cd backup-repo
+          if [ ! -f README.md ] || ! grep -q "lordbismark.me backups" README.md; then
+            printf '# lordbismark.me backups\n\nWeekly exports of all site content (pages, posts, projects, settings, messages, subscribers) from Supabase.\nCreated automatically by the "Weekly backup" workflow in onebismark/bismark-is-a-dev.\n\n- `latest.json`: the most recent backup\n- `YYYY/lordbismark-YYYY-MM-DD.json`: every weekly backup\n\nKeep this repository **private**: it contains contact messages and subscriber emails.\n' > README.md
+          fi
+          git config user.name "backup-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing new to save."
+          else
+            git commit -m "Backup $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: Reminder if the backup repo isn't set up
+        if: env.HAS_REPO_TOKEN != 'true'
+        run: echo "::warning::BACKUP_REPO_TOKEN is not set, so the backup was only saved as a 90-day artifact. See SETUP.md → Weekly backups."

@@ -78,11 +78,27 @@ After merging, **re-run `supabase/schema.sql`** once more (it adds history, prev
 | --- | --- |
 | **Spam protection** (contact, guest and newsletter forms) | Create a free widget at Cloudflare → Turnstile (add `lordbismark.me`). In Vercel add `PUBLIC_TURNSTILE_SITE_KEY` (site key) and `TURNSTILE_SECRET_KEY` (secret key), then redeploy. Without these, the forms work as before. |
 | **Emails to visitors** (auto-replies, newsletter, replies from the dashboard) | Resend can only email *other people* once your domain is verified: Resend → Domains → add `lordbismark.me` and add the DNS records it shows. Your `RESEND_API_KEY` is already set. |
-| **Weekly backups** | GitHub → your repo → Settings → Secrets and variables → Actions → add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (same values as in Vercel). Backups then run every Monday, and you can download them under Actions → Weekly backup → Artifacts. You can also click **Run workflow** to make one now. |
+| **Weekly backups** | See *Weekly backups* below. |
 | **Two-factor login** | Dashboard → Account → Set up two-factor login, then scan the QR code with an authenticator app. |
 | **Instant "Publish now"** | Optional: `ISR_BYPASS_TOKEN` (see 4b above). |
 
 Analytics, RSS (`/rss.xml`), search (`/search`), share images, edit history, previews, scheduled posts, redirects, image resizing and the editable 404 page need no setup.
+
+## Weekly backups
+
+Every Monday a GitHub Action exports all your content and saves it in a separate **private** repo (`onebismark/site-backups`): one file per week, kept forever. It also keeps a 90-day download on each run as a fallback.
+
+1. **Create the backup repo:** on GitHub, click **+ → New repository**. Name it `site-backups`, choose **Private**, tick **Add a README file**, then click **Create repository**.
+2. **Create a token that can write to it:** go to your GitHub profile picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+   - Name: `site backups`. Expiration: 1 year (set a reminder to renew it).
+   - Repository access: **Only select repositories** → `onebismark/site-backups`.
+   - Permissions → Repository permissions → **Contents: Read and write**.
+   - Click **Generate token** and copy it (it's shown once).
+3. **Add three secrets to this repo** (`bismark-is-a-dev` → Settings → Secrets and variables → Actions → New repository secret):
+   - `SUPABASE_URL`: your Supabase project URL (same as `PUBLIC_SUPABASE_URL` in Vercel)
+   - `SUPABASE_SERVICE_ROLE_KEY`: your `sb_secret_…` key
+   - `BACKUP_REPO_TOKEN`: the token from step 2
+4. **Test it:** Actions → **Weekly backup** → **Run workflow**. After the green ✓, `site-backups` contains `latest.json` and a `2026/` folder.
 
 ## Troubleshooting
 
