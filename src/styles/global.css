@@ -67,20 +67,28 @@
   --font-head:  'Syne', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono:  'JetBrains Mono', ui-monospace, monospace;
-  --nav-h: 60px;
+  --nav-h: 3.75rem;
 }
 
 /* Smooth cross-page transitions in browsers that support them (no JS router needed) */
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 120ms; }
 
-html { scroll-padding-top: calc(var(--nav-h) + 1rem); -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: calc(var(--nav-h) + 1rem); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Big screens: scale the whole site up a little so it doesn't look tiny on large monitors and TVs.
+   Layout widths are in rem, so columns grow together with the text. */
+@media (min-width: 1680px) { html { font-size: 106.25%; } }
+@media (min-width: 1920px) { html { font-size: 112.5%; } }
+@media (min-width: 2400px) { html { font-size: 131.25%; } }
+@media (min-width: 3200px) { html { font-size: 162.5%; } }
 
 body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-head);
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
@@ -88,7 +96,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-img, svg { display: block; max-width: 100%; }
+img, svg, video, canvas { display: block; max-width: 100%; }
+img, video { height: auto; }
+iframe { max-width: 100%; }
+
+/* Long words, links and code never push the page sideways on small screens */
+h1, h2, h3, h4, h5, h6 { overflow-wrap: break-word; text-wrap: balance; }
+p, li, dd, dt, td, th, blockquote, figcaption, label, summary { overflow-wrap: break-word; }
+p { text-wrap: pretty; }
+main pre { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+main table { max-width: 100%; }
+@media (max-width: 600px) {
+  h1, h2 { hyphens: auto; -webkit-hyphens: auto; }
+  main table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+/* Notched phones in landscape: keep content clear of the notch */
+.wrap { padding-left: max(1.5rem, env(safe-area-inset-left)); padding-right: max(1.5rem, env(safe-area-inset-right)); }
 a { color: inherit; }
 button, input, textarea, select { font: inherit; color: inherit; }
 
@@ -97,7 +120,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 .container {
   position: relative;
-  max-width: 620px;
+  max-width: 38.75rem;
   margin: 0 auto;
   padding: 3rem 1.5rem 4rem;
   display: flex;
@@ -106,7 +129,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   gap: 3rem;
 }
 
-.wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 1.5rem; }
+.wrap { width: 100%; max-width: 67.5rem; margin: 0 auto; padding: 0 1.5rem; }
 
 /* ── Skip link ── */
 .skip-link {
@@ -132,7 +155,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   margin-right: auto; white-space: nowrap;
 }
 .brand-mark {
-  width: 28px; height: 28px; border-radius: 50%;
+  width: 1.75rem; height: 1.75rem; border-radius: 50%;
   display: grid; place-items: center;
   background: var(--gold); color: var(--on-gold); font-size: 0.85rem;
 }
@@ -149,7 +172,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .nav-links a[aria-current="page"] { color: var(--gold); background: var(--gold-soft); }
 
 .icon-btn {
-  width: 38px; height: 38px; flex: none; border-radius: 50%;
+  width: 2.375rem; height: 2.375rem; flex: none; border-radius: 50%;
   display: grid; place-items: center; cursor: pointer;
   border: 1px solid var(--toggle-border); background: var(--toggle-bg); color: var(--toggle-color);
   transition: background .15s, border-color .15s;
@@ -170,9 +193,23 @@ button, input, textarea, select { font: inherit; color: inherit; }
     padding: 0.5rem 1rem 1rem;
     background: var(--bg); border-bottom: 1px solid var(--border);
     display: none;
+    /* short screens (phones in landscape): the menu scrolls instead of running off the bottom */
+    max-height: calc(100dvh - var(--nav-h)); overflow-y: auto; overscroll-behavior: contain;
   }
   .site-nav[data-open="true"] .nav-links { display: flex; }
   .nav-links a { padding: 0.8rem 0.75rem; font-size: 0.8rem; }
+}
+/* Small phones: everything in the top bar fits */
+@media (max-width: 420px) {
+  .site-nav .wrap { gap: 0.4rem; padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+  .site-nav .brand { min-width: 0; gap: 0.45rem; font-size: 0.95rem; }
+  .site-nav .brand > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .site-nav .brand-mark { width: 26px; height: 26px; flex: none; }
+  .site-nav .icon-btn { width: 36px; height: 36px; }
+}
+@media (max-width: 340px) {
+  .site-nav .brand { font-size: 0.85rem; }
+  .site-nav .brand-mark { display: none; }
 }
 
 /* ── Buttons ── */
@@ -200,6 +237,15 @@ button, input, textarea, select { font: inherit; color: inherit; }
 }
 .footer-cols ul { list-style: none; display: grid; gap: 0.4rem; }
 .footer-cols a { color: var(--footer-link); text-decoration: none; font-size: 0.88rem; }
+/* Touch screens: bigger, easier-to-tap footer links */
+@media (pointer: coarse) {
+  .footer-cols ul { gap: 0; }
+  .footer-cols a { display: inline-block; padding: 0.35rem 0; }
+}
+@media (max-width: 480px) {
+  .site-footer .wrap { gap: 1.5rem; }
+  .footer-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; width: 100%; }
+}
 .footer-cols a:hover { color: var(--gold); }
 .footer-copy { width: 100%; color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; }
 
