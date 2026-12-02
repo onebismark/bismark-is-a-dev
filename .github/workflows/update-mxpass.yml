@@ -1,0 +1,60 @@
+name: Update MXPass
+
+# Pulls the latest MXPass from onebismark/onebismark-mxpass, builds it for /tools/mxpass,
+# and opens a pull request when it changed. Runs daily and on demand (Actions → Update MXPass → Run).
+# Needs: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-mxpass
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: onebismark/onebismark-mxpass
+          path: .mxpass-src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build MXPass for /tools/mxpass
+        working-directory: .mxpass-src
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: |
+          npm ci
+          npm test
+          npm run build:site
+      - name: Copy into the site
+        run: node scripts/sync-mxpass.mjs .mxpass-src/dist-site "$(git -C .mxpass-src rev-parse --short HEAD)"
+      - name: Open a pull request if MXPass changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf .mxpass-src
+          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+            echo "MXPass is up to date."; exit 0
+          fi
+          VERSION=$(cat src/vendor/mxpass/VERSION)
+          BRANCH="mxpass-update"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A public/tools/mxpass public/tools/mxpass-sw.js src/vendor/mxpass
+          git commit -m "Update MXPass to ${VERSION}"
+          git push -f origin "$BRANCH"
+          gh pr view "$BRANCH" >/dev/null 2>&1 || gh pr create --head "$BRANCH" --base main \
+            --title "Update MXPass to ${VERSION}" \
+            --body "Automated update of /tools/mxpass from onebismark/onebismark-mxpass@${VERSION}."

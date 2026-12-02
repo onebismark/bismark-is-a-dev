@@ -147,3 +147,13 @@ npm run dev            # http://localhost:4321
 - **Every page** renders on Vercel and is cached for 60 seconds (ISR), so edits appear within a minute, or instantly with **Publish now**.
 - **`/api/contact`, `/api/guest`** validate input, save to Supabase with the service key, and email you through Resend.
 - **Security**: row-level security means visitors can only read *published* posts and projects. Messages and submissions are only readable by accounts in the `admins` table.
+
+
+## MXPass (/tools/mxpass)
+
+MXPass, the password manager, is built in its own repo ([onebismark/onebismark-mxpass](https://github.com/onebismark/onebismark-mxpass)) and served here at `/tools/mxpass`:
+
+- `src/pages/tools/mxpass.ts` returns the MXPass page unchanged, with strict security headers (CSP, no framing, no referrer).
+- `public/tools/mxpass/` holds its scripts, styles and icons. `public/tools/mxpass-sw.js` is its offline cache, which only covers `/tools/mxpass`.
+- **Updating:** the **Update MXPass** workflow runs daily (or Actions → Update MXPass → Run workflow). It builds the latest MXPass and opens a pull request when something changed. For it to open PRs, turn on *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*.
+- Manual update: in the MXPass repo run `npm run build:site`, then here run `node scripts/sync-mxpass.mjs ../onebismark-mxpass/dist-site`.

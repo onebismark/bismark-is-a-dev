@@ -118,7 +118,7 @@ const arrow = '→';
           <ul class="tool-list">
             {tools.items.map((t) => (
               <li>
-                <a href={t.href} rel={ext(t.href)}>
+                <a href={t.href} rel={ext(t.href)} data-astro-prefetch={t.href === '/tools/mxpass' ? 'false' : undefined}>
                   <span><strong>{t.name}</strong><small>{t.text}</small></span>
                   <span aria-hidden="true">{arrow}</span>
                 </a>
