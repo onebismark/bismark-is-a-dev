@@ -5,6 +5,11 @@ import { db } from './db';
 import { Login, SetPassword, MfaChallenge } from './Auth';
 import { Overview } from './Overview';
 import { publish } from './publish';
+import { Bell } from './Bell';
+import { confirmLeave } from './unsaved';
+import { useIdleSignOut } from './idle';
+import { logSignIn } from './security';
+import type { PaletteAction } from './CommandPalette';
 import './admin.css';
 
 /** Load a dashboard section's code only when it's first opened (keeps the dashboard fast). */
@@ -21,11 +26,12 @@ function lazy<P>(load: () => Promise<ComponentType<P>>) {
   };
 }
 
-const Pages = lazy(() => import('./Pages').then((m) => m.Pages));
+const Pages = lazy<{ editId?: string }>(() => import('./Pages').then((m) => m.Pages));
+const Seo = lazy<{ nav: Nav }>(() => import('./Seo').then((m) => m.Seo));
 const Posts = lazy<{ nav: Nav; editId?: string }>(() => import('./Posts').then((m) => m.Posts));
 const Projects = lazy(() => import('./Projects').then((m) => m.Projects));
 const Guest = lazy<{ nav: Nav }>(() => import('./Guest').then((m) => m.Guest));
-const Messages = lazy<{ nav: Nav }>(() => import('./Messages').then((m) => m.Messages));
+const Messages = lazy<{ nav: Nav; focusId?: string }>(() => import('./Messages').then((m) => m.Messages));
 const Account = lazy<{ email: string }>(() => import('./Account').then((m) => m.Account));
 const Media = lazy(() => import('./Media').then((m) => m.Media));
 const Analytics = lazy(() => import('./Insights').then((m) => m.Analytics));
@@ -36,8 +42,9 @@ const Photography = lazy(() => import('./Photography').then((m) => m.Photography
 type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
 
-export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'tools' | 'comments' | 'site' | 'theme' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'account';
-export interface Nav { go: (s: Section, opts?: { editPostId?: string }) => void; refreshCounts: () => void }
+export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'tools' | 'comments' | 'site' | 'theme' | 'seo' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'account';
+/** editId opens one item: a post id, a page slug, or a message id. */
+export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
 
 const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -50,6 +57,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'tools', label: 'Tools', group: 'Content' },
   { id: 'site', label: 'Site & navigation', group: 'Site' },
   { id: 'theme', label: 'Colours', group: 'Site' },
+  { id: 'seo', label: 'SEO checker', group: 'Site' },
   { id: 'media', label: 'Media library', group: 'Site' },
   { id: 'redirects', label: 'Redirects', group: 'Site' },
   { id: 'guest', label: 'Guest posts', group: 'Inbox' },
@@ -71,6 +79,9 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   const [editPostId, setEditPostId] = useState<string | undefined>();
   const [counts, setCounts] = useState({ pending: 0, unread: 0, comments: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [palette, setPalette] = useState<preact.ComponentType<any> | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   async function checkAdmin(s: Session | null) {
     setSession(s);
@@ -103,10 +114,60 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
 
   useEffect(() => { if (status === 'in') refreshCounts(); }, [status, section]);
 
+  // Keep notification counts fresh while the dashboard is open and visible.
+  useEffect(() => {
+    if (status !== 'in') return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') refreshCounts(); }, 60_000);
+    const onShow = () => { if (document.visibilityState === 'visible') refreshCounts(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow); };
+  }, [status]);
+
+  // Log each new sign-in (the server emails you about new devices).
+  useEffect(() => { if (status === 'in' && session) logSignIn(session.access_token); }, [status]);
+
+  const total = counts.pending + counts.unread + counts.comments;
+  useEffect(() => { document.title = `${total ? `(${total}) ` : ''}${SECTIONS.find((s) => s.id === section)?.label ?? 'Dashboard'} — Markmix CMS`; }, [total, section]);
+
   const nav: Nav = {
-    go: (s, opts) => { setEditPostId(opts?.editPostId); setSection(s); history.replaceState(null, '', `#${s}`); setMenuOpen(false); window.scrollTo(0, 0); },
+    go: (s, opts) => {
+      if (!confirmLeave()) return;
+      setEditPostId(opts?.editPostId ?? opts?.editId); setSection(s); history.replaceState(null, '', `#${s}`); setMenuOpen(false); window.scrollTo(0, 0);
+    },
     refreshCounts,
   };
+
+  async function openPalette() {
+    if (!palette) { const m = await import('./CommandPalette'); setPalette(() => m.default); }
+    setPaletteOpen(true);
+  }
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    if (status !== 'in') return;
+    let gPressed = 0;
+    const GO: Record<string, Section> = { o: 'overview', a: 'analytics', h: 'home', p: 'pages', b: 'posts', f: 'photography', m: 'messages', c: 'comments', s: 'site', e: 'seo', u: 'account' };
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable;
+      if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); paletteOpen ? setPaletteOpen(false) : openPalette(); return; }
+      if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        const btn = [...document.querySelectorAll<HTMLButtonElement>('.adm-body [data-save]')].find((b) => b.offsetParent && !b.disabled);
+        btn?.click();
+        return;
+      }
+      if (e.key === 'Escape') { setHelpOpen(false); setMenuOpen(false); return; }
+      if (typing || mod || e.altKey) return;
+      if (e.key === '?') { e.preventDefault(); setHelpOpen((v) => !v); return; }
+      if (e.key === '/') { e.preventDefault(); openPalette(); return; }
+      if (e.key === 'g') { gPressed = Date.now(); return; }
+      if (Date.now() - gPressed < 1200 && GO[e.key]) { e.preventDefault(); gPressed = 0; nav.go(GO[e.key]); }
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [status, paletteOpen, palette]);
+
 
   if (!supabase) return <NotConfigured />;
   if (status === 'loading') return <div class="adm-center"><p class="adm-muted">Loading…</p></div>;
@@ -126,9 +187,20 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   }
 
   const badge = (id: Section) => (id === 'guest' ? counts.pending : id === 'messages' ? counts.unread : id === 'comments' ? counts.comments : 0);
+  const Palette = palette;
+  const actions: PaletteAction[] = [
+    { label: 'Write a new post', run: () => nav.go('posts', { editId: 'new' }) },
+    { label: 'Publish now (refresh the live site)', run: () => publish() },
+    { label: 'View the live site', hint: 'opens a new tab', run: () => window.open('/', '_blank', 'noopener') },
+    { label: 'Switch light / dark mode', run: toggleTheme },
+    { label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
+    { label: 'Sign out', run: () => supabase.auth.signOut() },
+  ];
 
   return (
     <div class="adm" data-menu={menuOpen ? 'open' : 'closed'}>
+      <IdleGuard minutes={Number(session?.user.user_metadata?.idle_minutes ?? 60)} />
+      {menuOpen && <div class="adm-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside class="adm-side" aria-label="Dashboard">
         <a class="adm-brand" href="/"><span class="brand-mark" aria-hidden="true">⬡</span> Markmix <em>CMS</em></a>
         <nav>
@@ -154,13 +226,19 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
         <header class="adm-top">
           <button class="adm-menu" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button>
           <h1>{SECTIONS.find((s) => s.id === section)?.label}</h1>
+          <button class="adm-search-btn" onClick={openPalette} aria-label="Search and commands (Ctrl+K)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <span>Search</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
+          </button>
           <PublishButton />
+          <Bell counts={counts} nav={nav} />
           <button class="icon-btn" data-theme-toggle aria-label="Toggle light/dark mode" onClick={toggleTheme}>◐</button>
         </header>
         <div class="adm-body">
           {section === 'overview' && <Overview nav={nav} />}
           {section === 'home' && <Settings key="home" settingsKey="home" schemaName="homeSchema" viewHref="/" intro="Everything on the homepage. Open a section to edit it." />}
-          {section === 'pages' && <SubTabs tabs={[['Pages', <Pages />], ['404 page', <Settings key="nf" settingsKey="notfound" schemaName="notFoundSchema" viewHref="/this-page-does-not-exist" intro="What visitors see at an address that doesn't exist." />]]} />}
+          {section === 'seo' && <Seo nav={nav} />}
+          {section === 'pages' && <SubTabs tabs={[['Pages', <Pages editId={editPostId} />], ['404 page', <Settings key="nf" settingsKey="notfound" schemaName="notFoundSchema" viewHref="/this-page-does-not-exist" intro="What visitors see at an address that doesn't exist." />]]} />}
           {section === 'analytics' && <Analytics />}
           {section === 'photography' && <Photography />}
           {section === 'comments' && <Comments nav={nav} />}
@@ -174,9 +252,46 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'theme' && <Settings key="theme" settingsKey="theme" schemaName="themeSchema" viewHref="/" intro="Override the site colours. Leave a colour blank to keep the original. Keep text readable against the background." />}
           {section === 'media' && <Media />}
           {section === 'guest' && <Guest nav={nav} />}
-          {section === 'messages' && <Messages nav={nav} />}
+          {section === 'messages' && <Messages nav={nav} focusId={editPostId} />}
           {section === 'account' && <Account email={session?.user.email ?? ''} />}
         </div>
+      </div>
+      {paletteOpen && Palette && <Palette sections={SECTIONS} actions={actions} nav={nav} onClose={() => setPaletteOpen(false)} />}
+      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
+    </div>
+  );
+}
+
+function IdleGuard({ minutes }: { minutes: number }) {
+  const { left, stay } = useIdleSignOut(minutes);
+  if (left === null) return null;
+  return (
+    <div class="adm-overlay">
+      <div class="adm-card adm-narrow" role="alertdialog" aria-modal="true" aria-labelledby="idle-h">
+        <h2 id="idle-h">Still there?</h2>
+        <p class="adm-muted">You'll be signed out in <strong>{left}</strong> second{left === 1 ? '' : 's'} because the dashboard hasn't been used for a while. Unsaved edits stay on this device.</p>
+        <button class="adm-btn primary" onClick={stay} autoFocus>Stay signed in</button>
+      </div>
+    </div>
+  );
+}
+
+function ShortcutsHelp({ onClose }: { onClose: () => void }) {
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+  const rows: [string, string][] = [
+    [`${mod} K  or  /`, 'Search everything / run a command'],
+    [`${mod} S`, 'Save what you are editing'],
+    ['?', 'Show this list'],
+    ['Esc', 'Close a popup or the menu'],
+    ['g then o', 'Overview'], ['g then a', 'Analytics'], ['g then h', 'Homepage'], ['g then p', 'Pages'], ['g then b', 'Blog'],
+    ['g then f', 'Photography'], ['g then m', 'Messages'], ['g then c', 'Comments'], ['g then s', 'Site & navigation'], ['g then e', 'SEO checker'], ['g then u', 'Account'],
+  ];
+  return (
+    <div class="adm-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div class="adm-card adm-narrow" role="dialog" aria-modal="true" aria-labelledby="keys-h">
+        <h2 id="keys-h">Keyboard shortcuts</h2>
+        <table class="adm-keys"><tbody>{rows.map(([k, v]) => <tr><td><kbd>{k}</kbd></td><td>{v}</td></tr>)}</tbody></table>
+        <button class="adm-btn" onClick={onClose} autoFocus>Close</button>
       </div>
     </div>
   );
@@ -203,7 +318,7 @@ function PublishButton() {
       const m = await publish();
       setTitle(m); setState('done');
       setTimeout(() => setState('idle'), 2500);
-    }}>{state === 'busy' ? 'Publishing…' : state === 'done' ? 'Published ✓' : 'Publish now'}</button>
+    }}>{state === 'busy' ? 'Publishing…' : state === 'done' ? 'Published ✓' : <>Publish<span class="adm-hide-sm">&nbsp;now</span></>}</button>
   );
 }
 

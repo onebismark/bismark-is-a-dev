@@ -7,20 +7,18 @@ import { getContent } from '../lib/content';
 export const prerender = false;
 
 const content = await getContent();
-const { site, home } = content;
-const customAvatar = site.avatarUrl && /^https?:\/\//.test(site.avatarUrl) ? site.avatarUrl : '';
+const { home } = content;
+// Who you are is described on every page (see Layout); this marks the homepage as your profile.
 const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: home.portraitName,
-  alternateName: home.name,
+  '@type': 'ProfilePage',
+  '@id': 'https://lordbismark.me/#profile',
   url: 'https://lordbismark.me/',
-  image: customAvatar || 'https://lordbismark.me/profile-pic.webp',
-  description: home.metaDescription,
-  sameAs: site.socials.map((s) => s.href).filter((h) => /^https?:/.test(h)),
+  name: home.metaTitle,
+  mainEntity: { '@id': 'https://lordbismark.me/#person' },
+  about: { '@id': 'https://lordbismark.me/#person' },
 };
 ---
 
-<Layout title={home.metaTitle} description={home.metaDescription} ogType="profile" jsonLd={jsonLd} content={content}>
+<Layout title={home.metaTitle} description={home.metaDescription} ogType="profile" jsonLd={jsonLd} ogImageAlt={`${home.portraitName} — ${home.headline} ${home.headlineAccent}`.trim()} content={content}>
   <Home content={content} />
 </Layout>

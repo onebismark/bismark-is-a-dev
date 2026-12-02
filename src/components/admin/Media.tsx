@@ -33,10 +33,13 @@ async function optimise(file: File): Promise<File> {
   }
 }
 
+let lastSaving = { before: 0, after: 0 };
 async function upload(files: File[]): Promise<string[]> {
   const urls: string[] = [];
+  lastSaving = { before: 0, after: 0 };
   for (const original of files) {
     const file = await optimise(original);
+    lastSaving.before += original.size; lastSaving.after += file.size;
     const safe = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '');
     const name = `${Date.now().toString(36)}-${safe}`;
     const { error } = await db()!.storage.from(BUCKET).upload(name, file, { cacheControl: '31536000', upsert: false, contentType: file.type });
@@ -62,7 +65,8 @@ export function Media({ onPick }: { onPick?: (url: string) => void }) {
     setBusy(true); setMsg(null);
     try {
       const urls = await upload([...list]);
-      setMsg({ kind: 'ok', text: `Uploaded ${urls.length} file${urls.length > 1 ? 's' : ''}.` });
+      const saved = lastSaving.before - lastSaving.after;
+      setMsg({ kind: 'ok', text: `Uploaded ${urls.length} file${urls.length > 1 ? 's' : ''}.${saved > 20_000 ? ` Photos were resized and converted to WebP: ${fmtSize(lastSaving.before)} → ${fmtSize(lastSaving.after)} (${Math.round((saved / lastSaving.before) * 100)}% smaller), so pages load faster.` : ''}` });
       await load();
       if (onPick && urls.length === 1) onPick(urls[0]);
     } catch (e: any) {

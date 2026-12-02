@@ -34,9 +34,18 @@ const items = [
   })),
   ...staticPosts,
 ];
+const jsonLd = {
+  '@type': 'Blog',
+  '@id': 'https://lordbismark.me/blog#blog',
+  url: 'https://lordbismark.me/blog',
+  name: `${blog.title} ${blog.titleAccent}`.trim(),
+  description: blog.metaDescription,
+  author: { '@id': 'https://lordbismark.me/#person' },
+  blogPost: posts.slice(0, 20).map((p) => ({ '@type': 'BlogPosting', headline: p.title, url: `https://lordbismark.me/blog/${p.slug}`, datePublished: p.published_at ?? undefined })),
+};
 ---
 
-<Layout title={`${blog.kicker} — ${blog.title} ${blog.titleAccent}`.replace(/\s+/g, ' ')} description={blog.metaDescription} content={content} ogKicker="Blog">
+<Layout title={`${blog.kicker} — ${blog.title} ${blog.titleAccent}`.replace(/\s+/g, ' ')} description={blog.metaDescription} content={content} ogKicker="Blog" jsonLd={jsonLd}>
   <div class="blog wrap">
     <header class="blog-head">
       <p class="kicker">{blog.kicker}</p>

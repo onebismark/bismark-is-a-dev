@@ -2,12 +2,13 @@ import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate } from './db';
 import type { Nav } from './AdminApp';
 import { ReplyBox } from './extras';
+import { useSelection, BulkBar, SelectAll } from './Bulk';
 
 interface Msg { id: string; source: string; name: string; email: string; company: string | null; subject: string | null; message: string; is_read: boolean; created_at: string; replied_at?: string | null }
 
-export function Messages({ nav }: { nav: Nav }) {
+export function Messages({ nav, focusId }: { nav: Nav; focusId?: string }) {
   const [list, setList] = useState<Msg[] | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(focusId ?? null);
   const [onlyUnread, setOnlyUnread] = useState(false);
 
   async function load() {
@@ -15,8 +16,19 @@ export function Messages({ nav }: { nav: Nav }) {
     if (onlyUnread) q = q.eq('is_read', false);
     const { data } = await q;
     setList((data as Msg[]) ?? []);
+    return data;
   }
-  useEffect(() => { load(); }, [onlyUnread]);
+  useEffect(() => {
+    load().then(async () => {
+      if (focusId) { await db()!.from('messages').update({ is_read: true }).eq('id', focusId); nav.refreshCounts(); }
+    });
+  }, [onlyUnread]);
+  const selection = useSelection((list ?? []).map((m) => m.id));
+  async function bulk(ids: string[], change: 'read' | 'unread' | 'delete') {
+    if (change === 'delete') await db()!.from('messages').delete().in('id', ids);
+    else await db()!.from('messages').update({ is_read: change === 'read' }).in('id', ids);
+    await load(); nav.refreshCounts();
+  }
 
   async function toggle(m: Msg) {
     const opening = openId !== m.id;
@@ -45,10 +57,17 @@ export function Messages({ nav }: { nav: Nav }) {
         <label class="adm-check"><input type="checkbox" checked={onlyUnread} onChange={(e) => setOnlyUnread(e.currentTarget.checked)} /> Unread only</label>
         <span class="adm-muted adm-small">From /contact and /contact-company</span>
       </div>
+      {!!list?.length && <SelectAll selection={selection} />}
+      <BulkBar selection={selection} actions={[
+        { label: 'Mark read', run: (ids) => bulk(ids, 'read') },
+        { label: 'Mark unread', run: (ids) => bulk(ids, 'unread') },
+        { label: 'Delete', danger: true, confirm: 'Delete {n} messages?', run: (ids) => bulk(ids, 'delete') },
+      ]} />
       {list === null ? <p class="adm-muted">Loading…</p> : list.length === 0 ? <div class="adm-card adm-empty"><p>No messages.</p></div> : (
         <ul class="adm-cards">
           {list.map((m) => (
-            <li class={`adm-card ${m.is_read ? '' : 'unread'}`}>
+            <li class={`adm-card adm-has-cb ${m.is_read ? '' : 'unread'} ${selection.has(m.id) ? 'sel' : ''}`}>
+              <input type="checkbox" class="adm-card-cb adm-cb-abs" aria-label={`Select message from ${m.name}`} checked={selection.has(m.id)} onChange={() => selection.toggle(m.id)} />
               <button class="adm-row" aria-expanded={openId === m.id} onClick={() => toggle(m)}>
                 <span class="adm-card-head">
                   <span>

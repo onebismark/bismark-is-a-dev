@@ -127,7 +127,7 @@ function AlbumEditor({ album, onClose }: { album: Album; onClose: () => void }) 
     const next = { ...a, ...fields };
     const { error } = await db()!.from('albums').update({ title: next.title, slug: next.slug, description: next.description, published: next.published, cover_url: next.cover_url }).eq('id', a.id);
     if (error) { setMsg({ kind: 'error', text: error.code === '23505' ? 'Another album already uses that URL.' : friendlyError(error.message) }); return false; }
-    setA(next); setMsg({ kind: 'ok', text: 'Saved. ' + (await publish()) });
+    setA(next); setMsg({ kind: 'ok', text: 'Saved. ' + (await publish(next.published ? [`/photography/${next.slug}`, '/photography'] : [])) });
     return true;
   }
 
@@ -149,7 +149,7 @@ function AlbumEditor({ album, onClose }: { album: Album; onClose: () => void }) 
         const { error } = await db()!.from('photos').insert({ album_id: a.id, url, thumb_url, width: thumb.w, height: thumb.h, sort_order: order++ });
         if (error) throw error;
       }
-      setMsg({ kind: 'ok', text: `Uploaded ${list.length} photo${list.length === 1 ? '' : 's'}. Add a short description to each so screen readers and Google understand them. ` + (await publish()) });
+      setMsg({ kind: 'ok', text: `Uploaded ${list.length} photo${list.length === 1 ? '' : 's'}. Add a short description to each so screen readers and Google understand them. ` + (await publish([`/photography/${a.slug}`])) });
     } catch (e: any) {
       setMsg({ kind: 'error', text: /bucket/i.test(e.message ?? '') ? 'The "media" storage bucket is missing. Re-run supabase/schema.sql.' : friendlyError(e.message) });
     } finally {

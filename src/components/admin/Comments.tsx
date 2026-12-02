@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate, friendlyError } from './db';
 import { publish } from './publish';
 import type { Nav } from './AdminApp';
+import { useSelection, BulkBar, SelectAll } from './Bulk';
 
 interface Comment { id: string; post_slug: string; name: string; email: string | null; body: string; status: 'pending' | 'approved' | 'spam'; is_author: boolean; created_at: string }
 type Filter = 'pending' | 'approved' | 'spam' | 'all';
@@ -54,6 +55,15 @@ export function Comments({ nav }: { nav: Nav }) {
     nav.refreshCounts(); load();
   }
 
+  const selection = useSelection((list ?? []).map((c) => c.id));
+  async function bulk(ids: string[], status: Comment['status'] | 'delete') {
+    const touchedApproved = (list ?? []).some((c) => ids.includes(c.id) && c.status === 'approved') || status === 'approved';
+    if (status === 'delete') await db()!.from('comments').delete().in('id', ids);
+    else await db()!.from('comments').update({ status }).in('id', ids);
+    await load(); nav.refreshCounts();
+    if (touchedApproved) publish();
+  }
+
   return (
     <>
       <div class="adm-toolbar">
@@ -63,12 +73,19 @@ export function Comments({ nav }: { nav: Nav }) {
         <span class="adm-muted adm-small">Approved comments appear under the post within a minute.</span>
       </div>
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
+      {!!list?.length && <SelectAll selection={selection} />}
+      <BulkBar selection={selection} actions={[
+        { label: 'Approve', run: (ids) => bulk(ids, 'approved') },
+        { label: 'Mark as spam', run: (ids) => bulk(ids, 'spam') },
+        { label: 'Delete', danger: true, confirm: 'Delete {n} comments?', run: (ids) => bulk(ids, 'delete') },
+      ]} />
       {list === null ? <p class="adm-muted">Loading…</p> : list.length === 0 ? <div class="adm-card adm-empty"><p>{filter === 'pending' ? 'No comments waiting for approval.' : 'Nothing here.'}</p></div> : (
         <ul class="adm-cards">
           {list.map((c) => (
-            <li class={`adm-card ${c.status === 'pending' ? 'unread' : ''}`}>
+            <li class={`adm-card ${c.status === 'pending' ? 'unread' : ''} ${selection.has(c.id) ? 'sel' : ''}`}>
               <div class="adm-card-head">
-                <span>
+                <input type="checkbox" class="adm-card-cb" aria-label={`Select comment from ${c.name}`} checked={selection.has(c.id)} onChange={() => selection.toggle(c.id)} />
+                <span class="adm-grow">
                   <strong class="adm-title">{c.name}{c.is_author && ' (you)'}</strong>
                   <span class="adm-muted adm-small">on <a class="adm-link" href={`/blog/${c.post_slug}#comments-h`} target="_blank" rel="noopener">{titles[c.post_slug] ?? c.post_slug}</a> · {fmtDate(c.created_at)}{c.email ? ` · ${c.email}` : ''}</span>
                 </span>

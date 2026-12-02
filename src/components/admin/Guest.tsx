@@ -3,6 +3,7 @@ import { marked } from 'marked';
 import { db, fmtDate, slugify, words } from './db';
 import type { Nav } from './AdminApp';
 import { ReplyBox } from './extras';
+import { useSelection, BulkBar, SelectAll } from './Bulk';
 
 interface Sub {
   id: string; full_name: string; email: string; website: string | null; bio: string | null; title: string;
@@ -23,6 +24,12 @@ export function Guest({ nav }: { nav: Nav }) {
     setList((data as Sub[]) ?? []);
   }
   useEffect(() => { setList(null); load(); }, [filter]);
+  const selection = useSelection((list ?? []).map((s) => s.id));
+  async function bulk(ids: string[], change: 'rejected' | 'delete') {
+    if (change === 'delete') await db()!.from('guest_submissions').delete().in('id', ids);
+    else await db()!.from('guest_submissions').update({ status: 'rejected', reviewed_at: new Date().toISOString() }).in('id', ids);
+    await load(); nav.refreshCounts();
+  }
 
   if (open) return <Review sub={open} nav={nav} onBack={() => { setOpen(null); load(); nav.refreshCounts(); }} />;
 
@@ -34,12 +41,18 @@ export function Guest({ nav }: { nav: Nav }) {
         </div>
         <a class="adm-link" href="/guest" target="_blank" rel="noopener">Public form ↗</a>
       </div>
+      {!!list?.length && <SelectAll selection={selection} />}
+      <BulkBar selection={selection} actions={[
+        { label: 'Reject', run: (ids) => bulk(ids, 'rejected') },
+        { label: 'Delete', danger: true, confirm: 'Delete {n} submissions?', run: (ids) => bulk(ids, 'delete') },
+      ]} />
       {list === null ? <p class="adm-muted">Loading…</p> : list.length === 0 ? (
         <div class="adm-card adm-empty"><p>{filter === 'pending' ? 'No submissions waiting for review.' : 'Nothing here.'}</p></div>
       ) : (
         <ul class="adm-cards">
           {list.map((s) => (
-            <li class="adm-card adm-click">
+            <li class={`adm-card adm-click adm-has-cb ${selection.has(s.id) ? 'sel' : ''}`}>
+              <input type="checkbox" class="adm-card-cb adm-cb-abs" aria-label={`Select ${s.title}`} checked={selection.has(s.id)} onChange={() => selection.toggle(s.id)} />
               <button class="adm-row" onClick={() => setOpen(s)}>
                 <span class="adm-card-head">
                   <span><strong class="adm-title">{s.title}</strong><span class="adm-muted adm-small">{s.full_name} · {fmtDate(s.created_at)} · {words(s.content)} words</span></span>

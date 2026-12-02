@@ -102,6 +102,24 @@ After merging, **re-run `supabase/schema.sql`** (adds albums, photos, comments a
 | **Uptime alerts** | Automatic: every hour GitHub checks the key pages; if any fail, it opens an issue titled "Site problem" (you get an email) and closes it when they're back. Make sure you're *Watching* the repo (top of the repo page → Watch → All activity, or at least Issues). |
 | **Backup token reminder** | Automatic: a month before `BACKUP_REPO_TOKEN` expires, an issue tells you how to renew it. |
 
+### Search engines, favicon and account security
+
+After merging, **re-run `supabase/schema.sql`** (adds the sign-in log and 2FA backup codes; your data is kept). Then:
+
+| Feature | What to do |
+| --- | --- |
+| **Favicon & app icon** | Automatic: made from your logo letters and colours. Change the letters, or upload your own square PNG (512×512+), under Dashboard → Site & navigation → *Icon, Google & search engines*. |
+| **Google Search Console** | Go to [search.google.com/search-console](https://search.google.com/search-console) → Add property → **URL prefix** → `https://lordbismark.me` → choose **HTML tag** → copy it into Dashboard → Site & navigation → *Google Search Console code* → Save → back in Search Console click **Verify**. Then open **Sitemaps** and submit `sitemap-index.xml`. |
+| **Bing Webmaster Tools** (also feeds DuckDuckGo, Yahoo, ChatGPT search) | [bing.com/webmasters](https://www.bing.com/webmasters) → Add site → choose **Import from Google Search Console** (easiest), or the meta tag option and paste it into *Bing Webmaster code*. |
+| **IndexNow** (instant indexing on Bing, Yandex and others) | Automatic: every time you publish, the changed pages are sent. Uses a key made from your server secret, served at `/indexnow-key.txt`. Optional: set your own `INDEXNOW_KEY` (8–128 letters/numbers) in Vercel. |
+| **SEO checker** | Dashboard → SEO checker lists every page with title, description, heading, alt-text and duplicate problems, with a **Fix** button for each. |
+| **Security emails & sign-in log** | Automatic (needs `RESEND_API_KEY`): emails when your password, sign-in email or 2FA changes, when backup codes are made or used, and for sign-ins from a new device or country. See them under Account → Recent activity. |
+| **2FA backup codes** | Account → Two-factor login → **Create backup codes**. Save them somewhere safe (a password manager or printed). On the 2FA screen, "Lost your phone? Use a backup code" removes the lost authenticator so you can set up a new one. |
+| **Password rules** | New passwords need 10+ characters, must not be weak, and are checked against known data breaches (only an anonymous 5-character fragment of a scrambled version is sent). Recommended in Supabase → Authentication, in the **Email** provider settings: turn on **Secure password change** and **Secure email change**, and set **Minimum password length** to 10. |
+| **Auto sign-out** | Account → Auto sign-out (default 1 hour of inactivity; "Never" turns it off). |
+| **Install the dashboard as an app** | On your phone open `lordbismark.me/dashboard` → browser menu → **Add to Home Screen** / **Install app**. |
+| **Keyboard shortcuts** | Press `?` in the dashboard. `Ctrl/⌘ K` searches everything; `Ctrl/⌘ S` saves. |
+
 ## Weekly backups
 
 Every Monday a GitHub Action exports all your content and saves it in a separate **private** repo (`onebismark/site-backups`): one file per week, kept forever. It also keeps a 90-day download on each run as a fallback.

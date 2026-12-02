@@ -36,6 +36,18 @@ export const siteSchema: Field[] = [
   ] },
   { k: 'copyrightStartYear', label: 'Copyright start year', type: 'text' },
   { k: 'copyright', label: 'Copyright text', type: 'text' },
+  { k: 'seo', label: 'Icon, Google & search engines', type: 'group', flat: true, fields: [
+    { k: 'iconText', label: 'Favicon letters', type: 'text', placeholder: 'LB', help: 'The 1–3 letters on the browser-tab icon and phone home-screen icon. They use your gold and background colours.' },
+    { k: 'faviconUrl', label: 'Favicon image (optional)', type: 'image', help: 'Use your own square logo instead of the letters. Upload a PNG of at least 512×512. Blank = letters.' },
+    { k: 'jobTitle', label: 'Your job title (for Google)', type: 'text' },
+    { k: 'organization', label: 'Company / organisation', type: 'text' },
+    { k: 'locality', label: 'City', type: 'text' },
+    { k: 'country', label: 'Country', type: 'text' },
+    { k: 'knowsAbout', label: 'Topics you know about', type: 'strings', help: 'Helps Google connect you with these subjects.' },
+    { k: 'locale', label: 'Language/region code', type: 'text', placeholder: 'en_GB' },
+    { k: 'googleVerification', label: 'Google Search Console code', type: 'text', placeholder: 'Paste the code or the whole <meta …> tag', help: 'In Search Console choose "URL prefix" → "HTML tag", copy it here and save, then click Verify there.' },
+    { k: 'bingVerification', label: 'Bing Webmaster code', type: 'text', placeholder: 'Paste the code or the whole <meta …> tag' },
+  ] },
 ];
 
 export const homeSchema: Field[] = [

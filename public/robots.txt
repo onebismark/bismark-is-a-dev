@@ -1,6 +1,8 @@
-# robots.txt for Markmix Digital (2023 - present)
+# robots.txt for lordbismark.me
 User-agent: *
 Allow: /
+# Share images must stay reachable for X, LinkedIn, WhatsApp and Google previews
+Allow: /api/og
 Disallow: /api/
 Disallow: /dashboard
 Disallow: /preview

@@ -10,17 +10,17 @@ const [data, content] = await Promise.all([/^[a-z0-9-]{1,80}$/.test(slug) ? getA
 if (!data) return Astro.redirect('/photography', 302);
 const { album, photos } = data;
 const jsonLd = {
-  '@context': 'https://schema.org',
   '@type': 'ImageGallery',
+  url: `https://lordbismark.me/photography/${album.slug}`,
   name: album.title,
   description: album.description || undefined,
-  author: { '@type': 'Person', name: content.home.portraitName },
-  image: photos.slice(0, 20).map((p) => ({ '@type': 'ImageObject', contentUrl: p.url, caption: p.caption || p.alt || undefined })),
+  author: { '@id': 'https://lordbismark.me/#person' },
+  image: photos.slice(0, 30).map((p) => ({ '@type': 'ImageObject', contentUrl: p.url, thumbnailUrl: p.thumb_url || undefined, width: p.width || undefined, height: p.height || undefined, caption: p.caption || p.alt || undefined, creator: { '@id': 'https://lordbismark.me/#person' }, creditText: content.home.portraitName, copyrightNotice: `© ${content.home.portraitName}` })),
 };
 const cover = album.cover_url || photos[0]?.url;
 ---
 
-<Layout title={`${album.title} — Photography`} description={album.description || content.photography.metaDescription} content={content} ogKicker="Photography" ogImageUrl={cover ?? undefined} jsonLd={jsonLd}>
+<Layout title={`${album.title} — Photography`} description={album.description || content.photography.metaDescription} content={content} ogKicker="Photography" ogImageUrl={cover ?? undefined} ogImageAlt={photos[0]?.alt || album.title} jsonLd={jsonLd} breadcrumbs={[{ name: 'Photography', path: '/photography' }, { name: album.title, path: `/photography/${album.slug}` }]}>
   <div class="album wrap">
     <a class="crumb" href="/photography">← All albums</a>
     <header>

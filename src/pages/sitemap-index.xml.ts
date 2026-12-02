@@ -1,30 +1,45 @@
 import type { APIRoute } from 'astro';
 import { listPages, getContent } from '../lib/content';
 import { getPublishedPosts } from '../lib/supabase';
-import { getAlbums } from '../lib/photos';
+import { getAlbumsWithPhotos } from '../lib/photos';
 
 export const prerender = false;
 
+interface Entry { loc: string; lastmod?: string; images?: string[] }
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const imagesIn = (text: string) => [...(text || '').matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)/g), ...(text || '').matchAll(/<img[^>]+src="(https?:\/\/[^"]+)"/g)].map((m) => m[1]);
+
+/** Every public page, with images, so Google finds new content (and your photos for Google Images). */
 export const GET: APIRoute = async ({ site }) => {
   const base = (site?.href ?? 'https://lordbismark.me/').replace(/\/$/, '');
-  const [pages, posts, { tools }, albums] = await Promise.all([listPages(), getPublishedPosts(), getContent(), getAlbums()]);
-  const urls: { loc: string; lastmod?: string }[] = [
-    { loc: `${base}/` },
+  const abs = (u: string) => (u.startsWith('/') ? base + u : u);
+  const [pages, posts, content, albums] = await Promise.all([listPages(), getPublishedPosts(), getContent(), getAlbumsWithPhotos()]);
+  const avatar = /^https?:\/\//.test(content.site.avatarUrl) ? content.site.avatarUrl : `${base}/profile-pic.webp`;
+  const urls: Entry[] = [
+    { loc: `${base}/`, images: [avatar] },
     { loc: `${base}/projects` },
-    { loc: `${base}/blog` },
+    { loc: `${base}/blog`, lastmod: posts[0] ? (posts[0].updated_at || posts[0].published_at || '').slice(0, 10) || undefined : undefined },
     { loc: `${base}/tools` },
     { loc: `${base}/photography` },
-    ...albums.map((a) => ({ loc: `${base}/photography/${a.slug}` })),
-    ...tools.items.filter((t) => t.href.startsWith('/')).map((t) => ({ loc: base + t.href })),
-    ...pages.filter((p) => !p.noindex).map((p) => ({ loc: `${base}/${p.slug}` })),
-    ...posts.map((p) => ({ loc: `${base}/blog/${p.slug}`, lastmod: (p.updated_at || p.published_at || '').slice(0, 10) || undefined })),
+    ...albums.map((a) => ({ loc: `${base}/photography/${a.slug}`, images: a.photos.map((p) => p.url) })),
+    ...content.tools.items.filter((t) => t.href.startsWith('/')).map((t) => ({ loc: base + t.href })),
+    ...pages.filter((p) => !p.noindex).map((p) => ({ loc: `${base}/${p.slug}`, lastmod: (p as { updated_at?: string }).updated_at?.slice(0, 10) })),
+    ...posts.map((p) => ({
+      loc: `${base}/blog/${p.slug}`,
+      lastmod: (p.updated_at || p.published_at || '').slice(0, 10) || undefined,
+      images: [...(p.cover_url ? [p.cover_url] : []), ...imagesIn(p.content)],
+    })),
   ];
   const seen = new Set<string>();
   const body = urls
     .filter((u) => !seen.has(u.loc) && seen.add(u.loc))
-    .map((u) => `  <url><loc>${u.loc.replace(/&/g, '&amp;')}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}</url>`)
+    .map((u) => {
+      const imgs = [...new Set((u.images ?? []).map(abs))].slice(0, 1000);
+      return `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}${imgs.map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join('')}</url>`;
+    })
     .join('\n');
-  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`, {
-    headers: { 'Content-Type': 'application/xml; charset=utf-8' },
-  });
+  return new Response(
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>\n`,
+    { headers: { 'Content-Type': 'application/xml; charset=utf-8' } },
+  );
 };
