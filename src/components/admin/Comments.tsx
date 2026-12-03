@@ -3,6 +3,7 @@ import { db, fmtDate, friendlyError } from './db';
 import { publish } from './publish';
 import type { Nav } from './AdminApp';
 import { useSelection, BulkBar, SelectAll } from './Bulk';
+import { siteUrl } from './hosts';
 
 interface Comment { id: string; post_slug: string; name: string; email: string | null; body: string; status: 'pending' | 'approved' | 'spam'; is_author: boolean; created_at: string }
 type Filter = 'pending' | 'approved' | 'spam' | 'all';
@@ -87,7 +88,7 @@ export function Comments({ nav }: { nav: Nav }) {
                 <input type="checkbox" class="adm-card-cb" aria-label={`Select comment from ${c.name}`} checked={selection.has(c.id)} onChange={() => selection.toggle(c.id)} />
                 <span class="adm-grow">
                   <strong class="adm-title">{c.name}{c.is_author && ' (you)'}</strong>
-                  <span class="adm-muted adm-small">on <a class="adm-link" href={`/blog/${c.post_slug}#comments-h`} target="_blank" rel="noopener">{titles[c.post_slug] ?? c.post_slug}</a> · {fmtDate(c.created_at)}{c.email ? ` · ${c.email}` : ''}</span>
+                  <span class="adm-muted adm-small">on <a class="adm-link" href={siteUrl(`/blog/${c.post_slug}#comments-h`)} target="_blank" rel="noopener">{titles[c.post_slug] ?? c.post_slug}</a> · {fmtDate(c.created_at)}{c.email ? ` · ${c.email}` : ''}</span>
                 </span>
                 <span class={`adm-pill ${c.status === 'approved' ? 'published' : c.status === 'pending' ? 'pending' : 'rejected'}`}>{c.status}</span>
               </div>

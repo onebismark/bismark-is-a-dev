@@ -6,6 +6,7 @@ import { showHistory, openPreview } from './extras';
 import { useUnsaved } from './unsaved';
 import { RestoreBanner } from './Restore';
 import seedPages from '../../content/seed-pages.json';
+import { siteUrl } from './hosts';
 
 interface Page {
   slug: string; title: string; description: string; noindex: boolean; og_type: string;
@@ -85,7 +86,7 @@ export function Pages({ editId }: { editId?: string } = {}) {
                   <td><span class={`adm-pill ${r.state === 'hidden' ? 'rejected' : r.state === 'default' ? '' : 'published'}`}>{label[r.state]}</span></td>
                   <td class="adm-small">{r.updated_at ? fmtDate(r.updated_at) : '—'}</td>
                   <td class="adm-row-actions">
-                    {r.state !== 'hidden' && <a class="adm-btn sm" href={`/${r.slug}`} target="_blank" rel="noopener">View</a>}
+                    {r.state !== 'hidden' && <a class="adm-btn sm" href={siteUrl(`/${r.slug}`)} target="_blank" rel="noopener">View</a>}
                     <button class="adm-btn sm" onClick={() => setEditing({ page: r, isNew: false, isSeed: seeds.some((s) => s.slug === r.slug) })}>Edit</button>
                   </td>
                 </tr>
@@ -285,7 +286,7 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
       <div class="adm-toolbar adm-sticky">
         <button class="adm-btn" onClick={() => { if (!dirty() || confirm('Leave without saving your changes?')) onClose(); }}>← All pages</button>
         <div class="adm-actions">
-          {!isNew && p.published && <a class="adm-btn" href={`/${p.slug}`} target="_blank" rel="noopener">View ↗</a>}
+          {!isNew && p.published && <a class="adm-btn" href={siteUrl(`/${p.slug}`)} target="_blank" rel="noopener">View ↗</a>}
           <button class="adm-btn" title="See your unsaved changes" onClick={() => { const d = current(); const slug = isNew ? slugify(d.slug || d.title) : d.slug; openPreview(`page:${slug}`, d, slug); }}>Preview</button>
           {!isNew && <button class="adm-btn" onClick={() => showHistory('pages', p.slug, p.title.split(' — ')[0], (d) => {
             setP({ ...p, ...d } as Page); setTab('html');

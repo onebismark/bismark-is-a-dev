@@ -29,7 +29,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   await sendMail({
     subject: `[Comment] ${name} on "${post.title}"`,
-    text: `${name}${email ? ` <${email}>` : ''} commented on "${post.title}":\n\n${body}\n\nApprove or remove it: ${dashboardLink('#comments')}`,
+    text: `${name}${email ? ` <${email}>` : ''} commented on "${post.title}":\n\n${body}\n\nApprove or remove it: ${dashboardLink('/comments')}`,
     replyTo: email || undefined,
   });
   return json({ ok: true });

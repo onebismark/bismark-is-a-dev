@@ -6,7 +6,7 @@ import { Login, SetPassword, MfaChallenge } from './Auth';
 import { Overview } from './Overview';
 import { publish } from './publish';
 import { Bell } from './Bell';
-import { siteUrl } from './hosts';
+import { siteUrl, sectionPath, sectionFromUrl } from './hosts';
 import { confirmLeave } from './unsaved';
 import { useIdleSignOut } from './idle';
 import { logSignIn } from './security';
@@ -73,10 +73,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   const supabase = db();
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<'loading' | 'out' | 'denied' | 'in' | 'recovery' | 'mfa'>('loading');
-  const [section, setSection] = useState<Section>(() => {
-    const h = location.hash.slice(1) as Section;
-    return SECTIONS.some((s) => s.id === h) ? h : initial;
-  });
+  const [section, setSection] = useState<Section>(() => (sectionFromUrl() as Section | null) ?? initial);
   const [editPostId, setEditPostId] = useState<string | undefined>();
   const [counts, setCounts] = useState({ pending: 0, unread: 0, comments: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -133,10 +130,32 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   const nav: Nav = {
     go: (s, opts) => {
       if (!confirmLeave()) return;
-      setEditPostId(opts?.editPostId ?? opts?.editId); setSection(s); history.replaceState(null, '', `#${s}`); setMenuOpen(false); window.scrollTo(0, 0);
+      setEditPostId(opts?.editPostId ?? opts?.editId); setSection(s);
+      const url = sectionPath(s);
+      if (location.pathname !== url || location.hash) history[location.pathname === url ? 'replaceState' : 'pushState']({ section: s }, '', url);
+      setMenuOpen(false); window.scrollTo(0, 0);
     },
     refreshCounts,
   };
+
+  // Once signed in, show the section's own address (e.g. /overview instead of / or #overview).
+  useEffect(() => {
+    if (status !== 'in') return;
+    const url = sectionPath(section);
+    if (location.pathname !== url || /^#[a-z_]*$/.test(location.hash)) history.replaceState({ section }, '', url + location.search);
+  }, [status]);
+
+  // Browser back / forward buttons move between sections.
+  useEffect(() => {
+    const onPop = () => {
+      const s = sectionFromUrl() as Section | null;
+      if (!s || s === section) return;
+      if (!confirmLeave()) { history.pushState({ section }, '', sectionPath(section)); return; }
+      setEditPostId(undefined); setSection(s); setMenuOpen(false);
+    };
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
+  }, [section]);
 
   async function openPalette() {
     if (!palette) { const m = await import('./CommandPalette'); setPalette(() => m.default); }

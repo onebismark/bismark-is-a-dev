@@ -4,6 +4,7 @@ import type { Nav } from './AdminApp';
 import { defaults } from '../../content/defaults';
 import { merge } from '../../lib/content-merge';
 import seedPages from '../../content/seed-pages.json';
+import { siteUrl } from './hosts';
 
 type Level = 'error' | 'warn' | 'ok';
 interface Issue { level: Level; text: string }
@@ -133,7 +134,7 @@ export function Seo({ nav }: { nav: Nav }) {
               <div class="adm-card-head">
                 <span><strong class="adm-title">{r.name}</strong><span class="adm-muted adm-small">{r.kind} · {r.url}</span></span>
                 <span class="adm-actions">
-                  {r.kind !== 'Site' && <a class="adm-btn sm" href={r.url} target="_blank" rel="noopener">View</a>}
+                  {r.kind !== 'Site' && <a class="adm-btn sm" href={siteUrl(r.url)} target="_blank" rel="noopener">View</a>}
                   <button class="adm-btn sm primary" onClick={r.open}>Fix</button>
                 </span>
               </div>

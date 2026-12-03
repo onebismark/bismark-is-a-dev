@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate } from './db';
 import type { Nav } from './AdminApp';
+import { siteUrl } from './hosts';
 
 interface Stats { published: number; drafts: number; projects: number; pending: number; unread: number }
 
@@ -111,7 +112,7 @@ export function Overview({ nav }: { nav: Nav }) {
       <div class="adm-overview-feed"><ActivityFeed nav={nav} /></div>
       <div class="adm-actions">
         <button class="adm-btn primary" onClick={() => nav.go('posts', { editPostId: 'new' })}>Write a new post</button>
-        <a class="adm-btn" href="/blog" target="_blank" rel="noopener">Open the blog ↗</a>
+        <a class="adm-btn" href={siteUrl("/blog")} target="_blank" rel="noopener">Open the blog ↗</a>
       </div>
     </>
   );

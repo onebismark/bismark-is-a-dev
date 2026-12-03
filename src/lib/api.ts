@@ -92,8 +92,8 @@ export async function sendMail(opts: { subject: string; text: string; replyTo?: 
   return { ok: !error, id: data?.id };
 }
 
-/** The dashboard's address, for links in emails ("#guest", "#account"…). */
-export function dashboardLink(hash = ''): string {
+/** The dashboard's address, for links in emails: dashboardLink('/guest'). */
+export function dashboardLink(path = ''): string {
   const host = ((import.meta.env.DASHBOARD_HOST as string | undefined) || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  return host ? `https://${host}/${hash}` : `https://lordbismark.me/dashboard${hash}`;
+  return host ? `https://${host}${path || '/'}` : `https://lordbismark.me/dashboard${path}`;
 }
