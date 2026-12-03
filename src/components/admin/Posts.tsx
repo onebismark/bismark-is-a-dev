@@ -8,6 +8,7 @@ import { showHistory, openPreview, accessToken } from './extras';
 import { useUnsaved } from './unsaved';
 import { RestoreBanner } from './Restore';
 import { useSelection, BulkBar } from './Bulk';
+import { siteUrl } from './hosts';
 
 interface Post {
   id?: string; slug: string; title: string; excerpt: string | null; content: string; category: string | null;
@@ -84,7 +85,7 @@ export function Posts({ nav, editId }: { nav: Nav; editId?: string }) {
                   <td><span class={`adm-pill ${p.status}`}>{p.status === 'published' && p.published_at && new Date(p.published_at) > new Date() ? 'scheduled' : p.status}</span></td>
                   <td class="adm-small">{fmtDate(p.updated_at)}</td>
                   <td class="adm-row-actions">
-                    {p.status === 'published' && <a class="adm-btn sm" href={`/blog/${p.slug}`} target="_blank" rel="noopener">View</a>}
+                    {p.status === 'published' && <a class="adm-btn sm" href={siteUrl(`/blog/${p.slug}`)} target="_blank" rel="noopener">View</a>}
                     <button class="adm-btn sm" onClick={() => setEditing(p)}>Edit</button>
                     <button class="adm-btn sm danger" onClick={() => remove(p)}>Delete</button>
                   </td>
@@ -165,7 +166,7 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
       <div class="adm-toolbar">
         <button class="adm-btn" onClick={() => { if (JSON.stringify(p) === savedJson || confirm('Leave without saving? A copy of your changes is kept on this device.')) onClose(); }}>← Back to posts</button>
         <div class="adm-actions">
-          {p.id && p.status === 'published' && !scheduled && <a class="adm-btn" href={`/blog/${p.slug}`} target="_blank" rel="noopener">View live ↗</a>}
+          {p.id && p.status === 'published' && !scheduled && <a class="adm-btn" href={siteUrl(`/blog/${p.slug}`)} target="_blank" rel="noopener">View live ↗</a>}
           <button class="adm-btn" onClick={() => { const slug = slugify(p.slug || p.title); openPreview(`post:${slug}`, { ...p, slug, created_at: p.published_at ?? new Date().toISOString(), updated_at: new Date().toISOString() }, `blog/${slug}`); }}>Preview</button>
           {p.id && <button class="adm-btn" onClick={() => showHistory('posts', p.id!, p.title, (d) => { setP({ ...p, ...d } as Post); setRichKey((k) => k + 1); setMsg({ kind: 'ok', text: 'Older version loaded. Click Update/Save to keep it.' }); })}>History</button>}
           {p.status === 'published'

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db } from './db';
 import { publish } from './publish';
+import { siteUrl } from './hosts';
 
 interface Project {
   id?: string; title: string; category: string; description: string; tech: string[];
@@ -54,7 +55,7 @@ export function Projects() {
   return (
     <>
       <div class="adm-toolbar">
-        <p class="adm-muted">Shown on <a class="adm-link" href="/projects" target="_blank" rel="noopener">/projects</a>, grouped by category, in this order.</p>
+        <p class="adm-muted">Shown on <a class="adm-link" href={siteUrl("/projects")} target="_blank" rel="noopener">/projects</a>, grouped by category, in this order.</p>
         <button class="adm-btn primary" onClick={() => open(blank((list?.length ?? 0) + 1))}>Add project</button>
       </div>
 

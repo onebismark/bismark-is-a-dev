@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate, friendlyError } from './db';
+import { siteUrl } from './hosts';
 
 interface View { day: string; path: string; referrer: string; views: number }
 
@@ -194,7 +195,7 @@ export function Redirects() {
               {list.map((r) => (
                 <tr>
                   <td><code>{r.from_path}</code></td>
-                  <td><a class="adm-link" href={r.to_path} target="_blank" rel="noopener">{r.to_path}</a></td>
+                  <td><a class="adm-link" href={r.to_path.startsWith("/") ? siteUrl(r.to_path) : r.to_path} target="_blank" rel="noopener">{r.to_path}</a></td>
                   <td class="adm-small">{r.permanent ? '301 permanent' : '302 temporary'}</td>
                   <td class="adm-row-actions"><button class="adm-btn sm danger" onClick={() => remove(r)}>Delete</button></td>
                 </tr>

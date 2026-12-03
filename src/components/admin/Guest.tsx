@@ -4,6 +4,7 @@ import { db, fmtDate, slugify, words } from './db';
 import type { Nav } from './AdminApp';
 import { ReplyBox } from './extras';
 import { useSelection, BulkBar, SelectAll } from './Bulk';
+import { siteUrl } from './hosts';
 
 interface Sub {
   id: string; full_name: string; email: string; website: string | null; bio: string | null; title: string;
@@ -39,7 +40,7 @@ export function Guest({ nav }: { nav: Nav }) {
         <div class="adm-seg" role="group" aria-label="Filter">
           {(['pending', 'approved', 'rejected', 'all'] as const).map((f) => <button aria-pressed={filter === f} onClick={() => setFilter(f)}>{f[0].toUpperCase() + f.slice(1)}</button>)}
         </div>
-        <a class="adm-link" href="/guest" target="_blank" rel="noopener">Public form ↗</a>
+        <a class="adm-link" href={siteUrl("/guest")} target="_blank" rel="noopener">Public form ↗</a>
       </div>
       {!!list?.length && <SelectAll selection={selection} />}
       <BulkBar selection={selection} actions={[

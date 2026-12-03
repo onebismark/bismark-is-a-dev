@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { db, slugify, friendlyError } from './db';
 import { publish } from './publish';
 import { SettingsSection } from './SettingsSection';
+import { siteUrl } from './hosts';
 
 interface Album { id: string; slug: string; title: string; description: string; cover_url: string | null; sort_order: number; published: boolean }
 interface Photo { id: string; album_id: string; url: string; thumb_url: string | null; width: number | null; height: number | null; caption: string; alt: string; sort_order: number }
@@ -78,7 +79,7 @@ function Albums() {
   return (
     <>
       <div class="adm-toolbar">
-        <p class="adm-muted adm-small">Shown at <a class="adm-link" href="/photography" target="_blank" rel="noopener">/photography</a> in this order.</p>
+        <p class="adm-muted adm-small">Shown at <a class="adm-link" href={siteUrl("/photography")} target="_blank" rel="noopener">/photography</a> in this order.</p>
         <button class="adm-btn primary" onClick={create}>New album</button>
       </div>
       {msg && <p class="adm-msg error">{msg}</p>}
@@ -200,7 +201,7 @@ function AlbumEditor({ album, onClose }: { album: Album; onClose: () => void }) 
       <div class="adm-toolbar adm-sticky">
         <button class="adm-btn" onClick={onClose}>← All albums</button>
         <div class="adm-actions">
-          {a.published && <a class="adm-btn" href={`/photography/${a.slug}`} target="_blank" rel="noopener">View ↗</a>}
+          {a.published && <a class="adm-btn" href={siteUrl(`/photography/${a.slug}`)} target="_blank" rel="noopener">View ↗</a>}
           <button class="adm-btn" onClick={() => saveAlbum({ published: !a.published })}>{a.published ? 'Hide album' : 'Show album'}</button>
           <button class="adm-btn danger" onClick={deleteAlbum}>Delete album</button>
           <label class="adm-btn primary">

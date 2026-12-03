@@ -1,0 +1,5 @@
+/** Every dashboard section; each has its own address, e.g. ctrl.lordbismark.me/posts. */
+export const SECTION_IDS = [
+  'overview', 'analytics', 'home', 'pages', 'posts', 'photography', 'projects', 'tools', 'comments',
+  'site', 'theme', 'seo', 'media', 'redirects', 'guest', 'messages', 'subscribers', 'emails', 'account',
+] as const;

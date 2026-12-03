@@ -76,7 +76,7 @@ export async function recordEvent(db: SupabaseClient, user: User, event: Securit
     await sendTo({
       to: user.email,
       subject: `Security alert: ${LABELS[event]}`,
-      text: `${LABELS[event]}.\n\nWhen: ${when}\nDevice: ${device}\nWhere (approximate): ${place}\n\nIf this was you, there's nothing to do.\n\nIf it wasn't you: open ${dashboardLink('#account')}, reset your password, click "Sign out everywhere", and make sure two-factor login is on. If you can't sign in, use "Forgot password?" on the sign-in page.`,
+      text: `${LABELS[event]}.\n\nWhen: ${when}\nDevice: ${device}\nWhere (approximate): ${place}\n\nIf this was you, there's nothing to do.\n\nIf it wasn't you: open ${dashboardLink('/account')}, reset your password, click "Sign out everywhere", and make sure two-factor login is on. If you can't sign in, use "Forgot password?" on the sign-in page.`,
     }).catch(() => undefined);
   }
   return { logged: !error, alerted: alert };

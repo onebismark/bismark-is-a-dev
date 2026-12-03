@@ -9,6 +9,7 @@ import { showHistory, openPreview } from './extras';
 import { ContrastCheck } from './Contrast';
 import { useUnsaved } from './unsaved';
 import { RestoreBanner } from './Restore';
+import { siteUrl } from './hosts';
 
 /** Edits one settings section (merged over the built-in defaults) and saves it to the database. */
 export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { settingsKey: SettingsKey; schema: Field[]; intro?: string; viewHref?: string }) {
@@ -56,7 +57,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
       <div class="adm-toolbar adm-sticky">
         <p class="adm-muted adm-small">{intro} {customised ? '' : <em>(showing built-in content)</em>}</p>
         <div class="adm-actions">
-          {viewHref && <a class="adm-btn" href={viewHref} target="_blank" rel="noopener">View ↗</a>}
+          {viewHref && <a class="adm-btn" href={viewHref.startsWith("/") ? siteUrl(viewHref) : viewHref} target="_blank" rel="noopener">View ↗</a>}
           {['home', 'site', 'theme'].includes(settingsKey) && (
             <button class="adm-btn" title="See your unsaved changes on the homepage" onClick={() => openPreview(`settings:${settingsKey}`, value, '')}>Preview</button>
           )}

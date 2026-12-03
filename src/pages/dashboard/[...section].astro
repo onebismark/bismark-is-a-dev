@@ -1,0 +1,14 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import AdminApp from '../../components/admin/AdminApp';
+import { SECTION_IDS } from '../../components/admin/sections';
+
+// One static copy of the dashboard per section, so /dashboard/posts (or ctrl.lordbismark.me/posts) loads directly.
+export function getStaticPaths() {
+  return [{ params: { section: undefined } }, ...SECTION_IDS.map((section) => ({ params: { section } }))];
+}
+---
+
+<Layout title="Dashboard — Markmix CMS" description="Private dashboard." noindex bare manifest="/dashboard.webmanifest">
+  <AdminApp client:only="preact" initial="overview" />
+</Layout>

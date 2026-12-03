@@ -114,7 +114,7 @@ function EmailCard({ email }: { email: string }) {
     const ok = await checkPassword(email, cur, human.token);
     human.reset();
     if (!ok) { setBusy(false); setMsg({ kind: 'error', text: 'Your password is wrong (or the human check expired).' }); return; }
-    const { error } = await db()!.auth.updateUser({ email: to }, { emailRedirectTo: dashboardUrl('#account') });
+    const { error } = await db()!.auth.updateUser({ email: to }, { emailRedirectTo: dashboardUrl('/account') });
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: error.message }); return; }
     setPending(to); setNext(''); setCur('');

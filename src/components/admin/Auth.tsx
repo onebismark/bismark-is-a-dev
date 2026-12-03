@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { db } from './db';
 import { recoveryApi, reportEvent } from './security';
 import { StrengthMeter, newPasswordProblem } from './PasswordBits';
-import { dashboardUrl, dashboardPath, siteUrl } from './hosts';
+import { dashboardUrl, dashboardPath, siteUrl, sectionPath } from './hosts';
 import { useTurnstile } from './Turnstile';
 
 /* ── Shared sign-in shell: brand panel + form, responsive from 280px phones to big screens ── */
@@ -286,7 +286,7 @@ export function MfaChallenge({ onDone, email }: { onDone: () => void; email?: st
       await db()!.auth.refreshSession();
       setBusy(false);
       alert('You are in. Your lost authenticator was removed and two-factor login is now OFF. Open Account and set it up again on your new phone.');
-      location.hash = '#account';
+      history.replaceState(null, '', sectionPath('account'));
       onDone();
       return;
     }

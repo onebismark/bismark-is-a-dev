@@ -19,9 +19,9 @@ export const GET: APIRoute = async () => {
       { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Blog posts', url: '/dashboard#posts' },
-      { name: 'Messages', url: '/dashboard#messages' },
-      { name: 'Comments', url: '/dashboard#comments' },
+      { name: 'Blog posts', url: '/dashboard/posts' },
+      { name: 'Messages', url: '/dashboard/messages' },
+      { name: 'Comments', url: '/dashboard/comments' },
     ],
   };
   return new Response(JSON.stringify(manifest, null, 2), {
