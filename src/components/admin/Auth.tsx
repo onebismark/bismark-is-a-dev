@@ -3,6 +3,7 @@ import { db } from './db';
 import { recoveryApi, reportEvent } from './security';
 import { StrengthMeter, newPasswordProblem } from './PasswordBits';
 import { dashboardUrl, dashboardPath, siteUrl } from './hosts';
+import { useTurnstile } from './Turnstile';
 
 /* ── Shared sign-in shell: brand panel + form, responsive from 280px phones to big screens ── */
 
@@ -67,6 +68,7 @@ const Spinner = () => <span class="auth-spin" aria-hidden="true" />;
 
 function friendly(message: string): string {
   if (/invalid login credentials/i.test(message)) return 'Wrong email or password.';
+  if (/captcha/i.test(message)) return 'The human check failed or expired. Tick it again, then retry.';
   if (/email not confirmed/i.test(message)) return 'This email isn’t confirmed yet. Check your inbox for the confirmation link.';
   if (/rate|too many|seconds/i.test(message)) return 'Too many attempts. Wait a minute and try again.';
   if (/fetch|network|load failed/i.test(message)) return 'Can’t reach the server. Check your connection and try again.';
@@ -96,6 +98,7 @@ export function Login() {
     } catch { /* ignore */ }
     return null;
   });
+  const human = useTurnstile('dashboard_login');
   const pwRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
 
@@ -108,14 +111,17 @@ export function Login() {
   const keepEmail = (v: string) => { try { remember ? localStorage.setItem(EMAIL_KEY, v) : localStorage.removeItem(EMAIL_KEY); } catch { /* ignore */ } };
   const capsCheck = (e: KeyboardEvent) => setCaps(!!e.getModifierState?.('CapsLock'));
   const go = (v: typeof view) => { setView(v); setMsg(null); };
+  const needHuman = () => { if (human.ready) return false; setMsg({ kind: 'warn', text: 'Please complete the “Verify you are human” check first.' }); return true; };
 
   async function signIn(e: Event) {
     e.preventDefault();
-    if (waitS) return;
+    if (waitS || needHuman()) return;
     setBusy(true); setMsg(null);
-    const { error } = await db()!.auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await db()!.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken: human.token } });
     setBusy(false);
+    human.reset(); // each check works once
     if (!error) { keepEmail(email.trim()); return; }
+    if (/captcha/i.test(error.message)) { setMsg({ kind: 'error', text: friendly(error.message) }); return; }
     const n = fails + 1;
     setFails(n);
     setPassword('');
@@ -130,9 +136,11 @@ export function Login() {
 
   async function sendLink(e: Event) {
     e.preventDefault();
+    if (needHuman()) return;
     setBusy(true); setMsg(null);
-    const { error } = await db()!.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: dashboardUrl() } });
+    const { error } = await db()!.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: dashboardUrl(), captchaToken: human.token } });
     setBusy(false);
+    human.reset();
     if (error) { setMsg({ kind: 'error', text: friendly(error.message) }); return; }
     keepEmail(email.trim());
     setSentText(`We sent a sign-in link to ${email.trim()}. Open it on this device to sign in. It works once and expires after an hour.`);
@@ -141,9 +149,11 @@ export function Login() {
 
   async function sendReset(e: Event) {
     e.preventDefault();
+    if (needHuman()) return;
     setBusy(true); setMsg(null);
-    const { error } = await db()!.auth.resetPasswordForEmail(email.trim(), { redirectTo: dashboardUrl() });
+    const { error } = await db()!.auth.resetPasswordForEmail(email.trim(), { redirectTo: dashboardUrl(), captchaToken: human.token });
     setBusy(false);
+    human.reset();
     if (error) { setMsg({ kind: 'error', text: friendly(error.message) }); return; }
     setSentText(`If ${email.trim()} has an account, a reset link is on its way. It works once and expires after an hour.`);
     setView('sent');
@@ -177,6 +187,7 @@ export function Login() {
           ? 'No password needed: we’ll email you a one-time link. Two-factor login still applies.'
           : 'Enter your email and we’ll send a link to choose a new password.'}</p>
         {emailField}
+        {human.box}
         {notice}
         <button class="adm-btn primary wide" disabled={busy || !email.trim()}>{busy ? <><Spinner /> Sending…</> : view === 'link' ? 'Email me a sign-in link' : 'Send reset link'}</button>
         <button type="button" class="adm-link auth-center-link" onClick={() => go('password')}>← Back to password sign-in</button>
@@ -208,6 +219,7 @@ export function Login() {
           <input type="checkbox" checked={remember} onChange={(e) => { const on = e.currentTarget.checked; setRemember(on); try { localStorage.setItem('lb-login-remember', on ? '1' : '0'); if (!on) localStorage.removeItem(EMAIL_KEY); } catch { /* ignore */ } }} />
           Remember my email on this device
         </label>
+        {human.box}
         {notice}
         <button class="adm-btn primary wide" disabled={busy || waitS > 0}>
           {busy ? <><Spinner /> Signing in…</> : waitS ? `Try again in ${waitS}s` : 'Sign in'}

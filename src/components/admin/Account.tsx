@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate, friendlyError } from './db';
 import { dashboardUrl } from './hosts';
+import { useTurnstile } from './Turnstile';
 import { reportEvent, checkPassword, sessionIdOf, recoveryApi } from './security';
 import { StrengthMeter, newPasswordProblem } from './PasswordBits';
 
@@ -28,16 +29,21 @@ function PasswordCard({ email }: { email: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [resetSent, setResetSent] = useState(0);
+  const human = useTurnstile('dashboard_password');
+  const needHuman = () => { if (human.ready) return false; setMsg({ kind: 'warn', text: 'Please complete the “Verify you are human” check first.' }); return true; };
 
   async function submit(e: Event) {
     e.preventDefault();
     setMsg(null);
     if (!cur) { setMsg({ kind: 'error', text: 'Enter your current password.' }); return; }
+    if (needHuman()) return;
     setBusy(true);
     const problem = await newPasswordProblem(pw, pw2);
     if (problem) { setBusy(false); setMsg({ kind: 'error', text: problem }); return; }
     if (pw === cur) { setBusy(false); setMsg({ kind: 'error', text: 'The new password must be different from the current one.' }); return; }
-    if (!(await checkPassword(email, cur))) { setBusy(false); setMsg({ kind: 'error', text: 'Your current password is wrong. Forgot it? Use "Email me a reset link" below.' }); return; }
+    const ok = await checkPassword(email, cur, human.token);
+    human.reset();
+    if (!ok) { setBusy(false); setMsg({ kind: 'error', text: 'Your current password is wrong (or the human check expired). Forgot it? Use "Email me a reset link" below.' }); return; }
     const { error } = await db()!.auth.updateUser(nonce ? { password: pw, nonce } : { password: pw });
     if (error && /reauthenticat/i.test(`${error.code} ${error.message}`) && nonce === null) {
       // Supabase's "secure password change" wants an emailed code for older sessions.
@@ -55,9 +61,11 @@ function PasswordCard({ email }: { email: string }) {
 
   async function sendReset() {
     if (Date.now() - resetSent < 60_000) { setMsg({ kind: 'warn', text: 'A link was just sent. Wait a minute before asking again.' }); return; }
+    if (needHuman()) return;
     setBusy(true);
-    const { error } = await db()!.auth.resetPasswordForEmail(email, { redirectTo: dashboardUrl() });
+    const { error } = await db()!.auth.resetPasswordForEmail(email, { redirectTo: dashboardUrl(), captchaToken: human.token });
     setBusy(false);
+    human.reset();
     if (error) { setMsg({ kind: 'error', text: /rate|seconds/i.test(error.message) ? 'Too many reset emails. Wait a minute and try again.' : error.message }); return; }
     setResetSent(Date.now());
     setMsg({ kind: 'ok', text: `Reset link sent to ${email}. Check your inbox (and spam). The link works once and expires after an hour.` });
@@ -75,6 +83,7 @@ function PasswordCard({ email }: { email: string }) {
       {nonce !== null && (
         <label class="adm-field"><span>Code from the email</span><input class="adm-input" inputMode="numeric" autocomplete="one-time-code" value={nonce} onInput={(e) => setNonce(e.currentTarget.value.trim())} /></label>
       )}
+      {human.box}
       <p class="adm-muted adm-small">New passwords are checked against known data breaches. Only a short, anonymous piece of a scrambled version is sent; your password never leaves this page.</p>
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
       <div class="adm-actions">
@@ -92,6 +101,7 @@ function EmailCard({ email }: { email: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   useEffect(() => { db()!.auth.getUser().then(({ data }) => setPending(data.user?.new_email ?? '')); }, []);
+  const human = useTurnstile('dashboard_email');
 
   async function submit(e: Event) {
     e.preventDefault();
@@ -99,8 +109,11 @@ function EmailCard({ email }: { email: string }) {
     const to = next.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { setMsg({ kind: 'error', text: 'Enter a valid email address.' }); return; }
     if (to === email.toLowerCase()) { setMsg({ kind: 'error', text: "That's already your sign-in email." }); return; }
+    if (!human.ready) { setMsg({ kind: 'warn', text: 'Please complete the “Verify you are human” check first.' }); return; }
     setBusy(true);
-    if (!(await checkPassword(email, cur))) { setBusy(false); setMsg({ kind: 'error', text: 'Your password is wrong.' }); return; }
+    const ok = await checkPassword(email, cur, human.token);
+    human.reset();
+    if (!ok) { setBusy(false); setMsg({ kind: 'error', text: 'Your password is wrong (or the human check expired).' }); return; }
     const { error } = await db()!.auth.updateUser({ email: to }, { emailRedirectTo: dashboardUrl('#account') });
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: error.message }); return; }
@@ -115,6 +128,7 @@ function EmailCard({ email }: { email: string }) {
       <p class="adm-muted">You sign in with <strong>{email}</strong>.{pending && <> A change to <strong>{pending}</strong> is waiting for confirmation.</>}</p>
       <label class="adm-field"><span>New email</span><input class="adm-input" type="email" autocomplete="email" value={next} onInput={(e) => setNext(e.currentTarget.value)} /></label>
       <label class="adm-field"><span>Your password</span><input class="adm-input" type="password" autocomplete="current-password" value={cur} onInput={(e) => setCur(e.currentTarget.value)} /></label>
+      {human.box}
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
       <button class="adm-btn" disabled={busy || !next || !cur}>{busy ? 'Sending…' : 'Change email'}</button>
     </form>

@@ -124,10 +124,13 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={metaDescription} />
-    <link rel="canonical" href={canonical} />
+    {indexable && <link rel="canonical" href={canonical} />}
     {indexable
       ? <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-      : <meta name="robots" content="noindex, nofollow" />}
+      : <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate" />}
+    {!indexable && <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />}
+    {!indexable && <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet" />}
+    {!indexable && <meta name="referrer" content="same-origin" />}
     <meta name="author" content={site.author} />
     {googleCode && <meta name="google-site-verification" content={googleCode} />}
     {bingCode && <meta name="msvalidate.01" content={bingCode} />}

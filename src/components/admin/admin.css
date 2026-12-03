@@ -432,3 +432,8 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 }
 /* Short screens (phones in landscape, keyboard open) */
 @media (max-height: 520px) { .auth-box { padding-top: 1rem; padding-bottom: 1rem; gap: .8rem; } }
+
+/* Cloudflare "Verify you are human" box */
+.auth-human { display: grid; gap: .5rem; }
+.auth-human-box { min-height: 65px; width: 100%; }
+.auth-human-box iframe { max-width: 100%; }
