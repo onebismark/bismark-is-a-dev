@@ -1,56 +1,221 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { db } from './db';
 import { recoveryApi, reportEvent } from './security';
 import { StrengthMeter, newPasswordProblem } from './PasswordBits';
+import { dashboardUrl, dashboardPath, siteUrl } from './hosts';
+
+/* ── Shared sign-in shell: brand panel + form, responsive from 280px phones to big screens ── */
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('theme', next); } catch { /* ignore */ }
+}
+
+function useOnline() {
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false);
+    addEventListener('online', on); addEventListener('offline', off);
+    return () => { removeEventListener('online', on); removeEventListener('offline', off); };
+  }, []);
+  return online;
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? 'Working late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+export function AuthShell({ children, step }: { children: preact.ComponentChildren; step?: string }) {
+  const online = useOnline();
+  return (
+    <div class="auth">
+      <aside class="auth-side" aria-hidden="true">
+        <div class="auth-side-in">
+          <span class="auth-logo"><span class="brand-mark">⬡</span> Markmix <em>CMS</em></span>
+          <div class="auth-hello">
+            <img src="/profile-pic.webp" alt="" width="88" height="88" class="auth-avatar" />
+            <p class="auth-kicker">{greeting()}</p>
+            <p class="auth-big">Everything on <span>lordbismark.me</span>, in one place.</p>
+          </div>
+          <ul class="auth-points">
+            <li>Pages, posts and photos</li>
+            <li>Messages and comments</li>
+            <li>Protected with two-factor login</li>
+          </ul>
+        </div>
+      </aside>
+      <main class="auth-main">
+        <header class="auth-top">
+          <a class="auth-back" href={siteUrl('/')}><span aria-hidden="true">←</span> lordbismark.me</a>
+          <button type="button" class="icon-btn" aria-label="Switch light or dark mode" onClick={toggleTheme}>◐</button>
+        </header>
+        <div class="auth-box">
+          <span class="auth-logo auth-logo-sm" aria-hidden="true"><span class="brand-mark">⬡</span> Markmix <em>CMS</em></span>
+          {step && <p class="auth-step">{step}</p>}
+          {!online && <p class="adm-msg warn" role="status">You're offline. Check your connection, then try again.</p>}
+          {children}
+        </div>
+        <p class="auth-foot">Private area · <a href={siteUrl('/privacy')}>Privacy</a></p>
+      </main>
+    </div>
+  );
+}
+
+const Spinner = () => <span class="auth-spin" aria-hidden="true" />;
+
+function friendly(message: string): string {
+  if (/invalid login credentials/i.test(message)) return 'Wrong email or password.';
+  if (/email not confirmed/i.test(message)) return 'This email isn’t confirmed yet. Check your inbox for the confirmation link.';
+  if (/rate|too many|seconds/i.test(message)) return 'Too many attempts. Wait a minute and try again.';
+  if (/fetch|network|load failed/i.test(message)) return 'Can’t reach the server. Check your connection and try again.';
+  if (/signups not allowed|user not found/i.test(message)) return 'There’s no dashboard account for that email.';
+  return message;
+}
+
+const EMAIL_KEY = 'lb-login-email';
+const LOCK_KEY = 'lb-login-lock';
 
 export function Login() {
-  const [email, setEmail] = useState('');
+  const [view, setView] = useState<'password' | 'link' | 'forgot' | 'sent'>('password');
+  const [email, setEmail] = useState(() => { try { return localStorage.getItem(EMAIL_KEY) ?? ''; } catch { return ''; } });
+  const [remember, setRemember] = useState(() => { try { return localStorage.getItem('lb-login-remember') !== '0'; } catch { return true; } });
   const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [caps, setCaps] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(() => {
+  const [sentText, setSentText] = useState('');
+  const [fails, setFails] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(() => { try { return Number(sessionStorage.getItem(LOCK_KEY)) || 0; } catch { return 0; } });
+  const [now, setNow] = useState(Date.now());
+  const [msg, setMsg] = useState<{ kind: 'error' | 'ok' | 'warn'; text: string } | null>(() => {
     try {
       const m = sessionStorage.getItem('lb-idle-signed-out');
       if (m) { sessionStorage.removeItem('lb-idle-signed-out'); return { kind: 'ok', text: `You were signed out after ${Number(m) >= 60 ? `${Number(m) / 60} hour${Number(m) > 60 ? 's' : ''}` : `${m} minutes`} without activity. Unsaved edits are kept on this device.` }; }
     } catch { /* ignore */ }
     return null;
   });
+  const pwRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
-  async function submit(e: Event) {
+  // focus the first empty field
+  useEffect(() => { (email && view === 'password' ? pwRef : emailRef).current?.focus(); }, [view]);
+  // countdown while locked
+  const waitS = Math.max(0, Math.ceil((lockedUntil - now) / 1000));
+  useEffect(() => { if (!waitS) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [waitS > 0]);
+
+  const keepEmail = (v: string) => { try { remember ? localStorage.setItem(EMAIL_KEY, v) : localStorage.removeItem(EMAIL_KEY); } catch { /* ignore */ } };
+  const capsCheck = (e: KeyboardEvent) => setCaps(!!e.getModifierState?.('CapsLock'));
+  const go = (v: typeof view) => { setView(v); setMsg(null); };
+
+  async function signIn(e: Event) {
     e.preventDefault();
+    if (waitS) return;
     setBusy(true); setMsg(null);
     const { error } = await db()!.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) setMsg({ kind: 'error', text: error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message });
+    if (!error) { keepEmail(email.trim()); return; }
+    const n = fails + 1;
+    setFails(n);
+    setPassword('');
+    pwRef.current?.focus();
+    if (n >= 5) {
+      const until = Date.now() + 30_000 * 2 ** Math.min(n - 5, 4); // 30s, 1m, 2m… after repeated misses
+      setLockedUntil(until); setNow(Date.now());
+      try { sessionStorage.setItem(LOCK_KEY, String(until)); } catch { /* ignore */ }
+      setMsg({ kind: 'error', text: `${friendly(error.message)} Too many tries: wait a moment, or use “Email me a sign-in link”.` });
+    } else setMsg({ kind: 'error', text: friendly(error.message) + (n >= 3 ? ` (${5 - n} ${5 - n === 1 ? 'try' : 'tries'} left before a short pause)` : '') });
   }
 
-  async function forgot() {
-    if (!email.trim()) { setMsg({ kind: 'error', text: 'Enter your email first, then click "Forgot password".' }); return; }
-    setBusy(true);
-    const { error } = await db()!.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/dashboard` });
+  async function sendLink(e: Event) {
+    e.preventDefault();
+    setBusy(true); setMsg(null);
+    const { error } = await db()!.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: dashboardUrl() } });
     setBusy(false);
-    setMsg(error
-      ? { kind: 'error', text: /rate|seconds/i.test(error.message) ? 'Too many reset emails. Wait a minute and try again.' : error.message }
-      : { kind: 'ok', text: 'Check your inbox (and spam folder): if that email has an account, a reset link is on its way. It works once and expires after an hour.' });
+    if (error) { setMsg({ kind: 'error', text: friendly(error.message) }); return; }
+    keepEmail(email.trim());
+    setSentText(`We sent a sign-in link to ${email.trim()}. Open it on this device to sign in. It works once and expires after an hour.`);
+    setView('sent');
   }
+
+  async function sendReset(e: Event) {
+    e.preventDefault();
+    setBusy(true); setMsg(null);
+    const { error } = await db()!.auth.resetPasswordForEmail(email.trim(), { redirectTo: dashboardUrl() });
+    setBusy(false);
+    if (error) { setMsg({ kind: 'error', text: friendly(error.message) }); return; }
+    setSentText(`If ${email.trim()} has an account, a reset link is on its way. It works once and expires after an hour.`);
+    setView('sent');
+  }
+
+  const emailField = (
+    <label class="adm-field">
+      <span>Email</span>
+      <input ref={emailRef} class="adm-input" type="email" name="email" autocomplete="username" inputMode="email" autocapitalize="none" spellcheck={false} required
+        value={email} onInput={(e) => setEmail(e.currentTarget.value)} />
+    </label>
+  );
+  const notice = msg && <p class={`adm-msg ${msg.kind}`} role={msg.kind === 'error' ? 'alert' : 'status'}>{msg.text}</p>;
+
+  if (view === 'sent') return (
+    <AuthShell step="Check your email">
+      <div class="auth-sent" role="status">
+        <span class="auth-mail" aria-hidden="true">✉</span>
+        <h1>Check your inbox</h1>
+        <p class="adm-muted">{sentText} Not there? Look in spam or promotions.</p>
+      </div>
+      <button type="button" class="adm-btn wide" onClick={() => go('password')}>Back to sign in</button>
+    </AuthShell>
+  );
+
+  if (view === 'link' || view === 'forgot') return (
+    <AuthShell>
+      <form class="auth-form" onSubmit={view === 'link' ? sendLink : sendReset} noValidate={false}>
+        <h1>{view === 'link' ? 'Sign in with an email link' : 'Reset your password'}</h1>
+        <p class="adm-muted">{view === 'link'
+          ? 'No password needed: we’ll email you a one-time link. Two-factor login still applies.'
+          : 'Enter your email and we’ll send a link to choose a new password.'}</p>
+        {emailField}
+        {notice}
+        <button class="adm-btn primary wide" disabled={busy || !email.trim()}>{busy ? <><Spinner /> Sending…</> : view === 'link' ? 'Email me a sign-in link' : 'Send reset link'}</button>
+        <button type="button" class="adm-link auth-center-link" onClick={() => go('password')}>← Back to password sign-in</button>
+      </form>
+    </AuthShell>
+  );
 
   return (
-    <div class="adm-center">
-      <form class="adm-card adm-narrow" onSubmit={submit}>
-        <a class="adm-brand" href="/"><span class="brand-mark" aria-hidden="true">⬡</span> Markmix <em>CMS</em></a>
+    <AuthShell>
+      <form class="auth-form" onSubmit={signIn}>
         <h1>Sign in</h1>
-        <label class="adm-field">
-          <span>Email</span>
-          <input class="adm-input" type="email" autocomplete="username" required value={email} onInput={(e) => setEmail(e.currentTarget.value)} />
+        <p class="adm-muted">Welcome back. Sign in to manage your site.</p>
+        {emailField}
+        <div class="adm-field">
+          <span class="auth-label-row"><label for="auth-pw">Password</label><button type="button" class="adm-link" onClick={() => go('forgot')}>Forgot password?</button></span>
+          <div class="auth-pw">
+            <input id="auth-pw" ref={pwRef} class="adm-input" type={(show ? 'text' : 'password') as 'text'} name="password" autocomplete="current-password" required
+              value={password} onInput={(e) => setPassword(e.currentTarget.value)} onKeyUp={capsCheck} onKeyDown={capsCheck} onBlur={() => setCaps(false)}
+              aria-describedby={caps ? 'auth-caps' : undefined} />
+            <button type="button" class="auth-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => { setShow(!show); pwRef.current?.focus(); }}>
+              {show
+                ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /></svg>
+                : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}
+            </button>
+          </div>
+          {caps && <small id="auth-caps" class="auth-caps" role="status">⇪ Caps Lock is on</small>}
+        </div>
+        <label class="adm-check auth-remember">
+          <input type="checkbox" checked={remember} onChange={(e) => { const on = e.currentTarget.checked; setRemember(on); try { localStorage.setItem('lb-login-remember', on ? '1' : '0'); if (!on) localStorage.removeItem(EMAIL_KEY); } catch { /* ignore */ } }} />
+          Remember my email on this device
         </label>
-        <label class="adm-field">
-          <span>Password</span>
-          <input class="adm-input" type="password" autocomplete="current-password" required value={password} onInput={(e) => setPassword(e.currentTarget.value)} />
-        </label>
-        {msg && <p class={`adm-msg ${msg.kind}`} role="alert">{msg.text}</p>}
-        <button class="adm-btn primary wide" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <button type="button" class="adm-link" onClick={forgot} disabled={busy}>Forgot password?</button>
+        {notice}
+        <button class="adm-btn primary wide" disabled={busy || waitS > 0}>
+          {busy ? <><Spinner /> Signing in…</> : waitS ? `Try again in ${waitS}s` : 'Sign in'}
+        </button>
+        <div class="auth-or"><span>or</span></div>
+        <button type="button" class="adm-btn wide" onClick={() => go('link')} disabled={busy}>Email me a sign-in link</button>
       </form>
-    </div>
+    </AuthShell>
   );
 }
 
@@ -68,13 +233,14 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
     setBusy(false);
     if (error) { setMsg(error.message); return; }
     reportEvent('password_changed');
-    history.replaceState(null, '', '/dashboard');
+    history.replaceState(null, '', dashboardPath());
     onDone();
   }
   return (
-    <div class="adm-center">
-      <form class="adm-card adm-narrow" onSubmit={submit}>
+    <AuthShell step="Password reset">
+      <form class="auth-form" onSubmit={submit}>
         <h1>Choose a new password</h1>
+        <p class="adm-muted">Use 10 or more characters. A few random words work well.</p>
         <label class="adm-field"><span>New password</span>
           <input class="adm-input" type="password" autocomplete="new-password" required value={pw} onInput={(e) => setPw(e.currentTarget.value)} />
         </label>
@@ -83,9 +249,9 @@ export function SetPassword({ onDone }: { onDone: () => void }) {
           <input class="adm-input" type="password" autocomplete="new-password" required value={pw2} onInput={(e) => setPw2(e.currentTarget.value)} />
         </label>
         {msg && <p class="adm-msg error" role="alert">{msg}</p>}
-        <button class="adm-btn primary wide" disabled={busy}>{busy ? 'Checking…' : 'Save password'}</button>
+        <button class="adm-btn primary wide" disabled={busy}>{busy ? <><Spinner /> Checking…</> : 'Save password'}</button>
       </form>
-    </div>
+    </AuthShell>
   );
 }
 
@@ -95,8 +261,12 @@ export function MfaChallenge({ onDone, email }: { onDone: () => void; email?: st
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const formRef = useRef<HTMLFormElement>(null);
+  // the moment 6 digits are typed or pasted, check them
+  useEffect(() => { if (!useBackup && /^\d{6}$/.test(code.replace(/\s/g, '')) && !busy) formRef.current?.requestSubmit(); }, [code]);
   async function submit(e: Event) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true); setMsg('');
     if (useBackup) {
       const { ok, data } = await recoveryApi('use', code);
@@ -113,12 +283,12 @@ export function MfaChallenge({ onDone, email }: { onDone: () => void; email?: st
     if (fe || !factor) { setBusy(false); setMsg(fe?.message ?? 'No authenticator found for this account.'); return; }
     const { error } = await db()!.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.replace(/\s/g, '') });
     setBusy(false);
-    if (error) { setMsg(error.message.includes('Invalid') ? 'That code is wrong or expired. Try the newest one.' : error.message); return; }
+    if (error) { setCode(''); setMsg(error.message.includes('Invalid') ? 'That code is wrong or expired. Try the newest one.' : friendly(error.message)); return; }
     onDone();
   }
   return (
-    <div class="adm-center">
-      <form class="adm-card adm-narrow" onSubmit={submit}>
+    <AuthShell step="Step 2 of 2">
+      <form class="auth-form" ref={formRef} onSubmit={submit}>
         <h1>Two-factor check</h1>
         {useBackup
           ? <p class="adm-muted">Enter one of your backup codes (like <code>ABCDE-23456</code>). It removes the lost authenticator so you can set up a new one.</p>
@@ -126,13 +296,15 @@ export function MfaChallenge({ onDone, email }: { onDone: () => void; email?: st
         <label class="adm-field"><span>{useBackup ? 'Backup code' : 'Code'}</span>
           {useBackup
             ? <input key="b" class="adm-input lg" autocomplete="off" autocapitalize="characters" spellcheck={false} maxLength={14} required value={code} onInput={(e) => setCode(e.currentTarget.value)} autoFocus />
-            : <input key="t" class="adm-input lg" inputMode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required value={code} onInput={(e) => setCode(e.currentTarget.value)} autoFocus />}
+            : <input key="t" class="adm-input lg auth-otp" inputMode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required placeholder="••••••" value={code} onInput={(e) => setCode(e.currentTarget.value.replace(/[^\d ]/g, ''))} autoFocus />}
         </label>
         {msg && <p class="adm-msg error" role="alert">{msg}</p>}
-        <button class="adm-btn primary wide" disabled={busy}>{busy ? 'Checking…' : 'Verify'}</button>
-        <button type="button" class="adm-link" onClick={() => { setUseBackup(!useBackup); setCode(''); setMsg(''); }}>{useBackup ? 'Use my authenticator app instead' : 'Lost your phone? Use a backup code'}</button>
-        <button type="button" class="adm-link" onClick={() => db()!.auth.signOut()}>Sign out</button>
+        <button class="adm-btn primary wide" disabled={busy}>{busy ? <><Spinner /> Checking…</> : 'Verify'}</button>
+        <div class="auth-links">
+          <button type="button" class="adm-link" onClick={() => { setUseBackup(!useBackup); setCode(''); setMsg(''); }}>{useBackup ? 'Use my authenticator app instead' : 'Lost your phone? Use a backup code'}</button>
+          <button type="button" class="adm-link" onClick={() => db()!.auth.signOut()}>Use a different account</button>
+        </div>
       </form>
-    </div>
+    </AuthShell>
   );
 }

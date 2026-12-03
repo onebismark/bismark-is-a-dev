@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 import preact from '@astrojs/preact';
+import dashboardHost from './integrations/dashboard-host.mjs';
 
 // Pages that used to be served as /page.html — keep old links working.
 const legacy = ['about', 'colophon', 'colophon-uses', 'company', 'contact', 'contact-company', 'faq', 'guest',
@@ -49,5 +50,6 @@ export default defineConfig({
 
   integrations: [
     preact(), // only used by the dashboards
+    dashboardHost(), // serves the dashboard on its own subdomain when DASHBOARD_HOST is set
   ],
 });

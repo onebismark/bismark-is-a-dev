@@ -1,11 +1,11 @@
 import type { APIRoute } from 'astro';
 import { serviceClient } from '../../lib/supabase';
-import { json, clean, isEmail, readBody, rateLimited, sendMail, verifyTurnstile } from '../../lib/api';
+import { json, clean, isEmail, readBody, rateLimited, sendMail, verifyTurnstile, dashboardLink } from '../../lib/api';
 
 export const prerender = false;
 
 /** New blog comment: saved as pending until approved in the dashboard. */
-export const POST: APIRoute = async ({ request, url }) => {
+export const POST: APIRoute = async ({ request }) => {
   const b = await readBody(request);
   if (clean(b.company_url)) return json({ ok: true }); // honeypot
   if (rateLimited(request, 'comments', 5)) return json({ error: 'Too many comments. Please try again later.' }, 429);
@@ -29,7 +29,7 @@ export const POST: APIRoute = async ({ request, url }) => {
 
   await sendMail({
     subject: `[Comment] ${name} on "${post.title}"`,
-    text: `${name}${email ? ` <${email}>` : ''} commented on "${post.title}":\n\n${body}\n\nApprove or remove it: ${url.origin}/dashboard#comments`,
+    text: `${name}${email ? ` <${email}>` : ''} commented on "${post.title}":\n\n${body}\n\nApprove or remove it: ${dashboardLink('#comments')}`,
     replyTo: email || undefined,
   });
   return json({ ok: true });

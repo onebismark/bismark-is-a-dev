@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", ".vercel"],
+  "exclude": ["dist", ".vercel", "public"],
   "compilerOptions": {
     "jsx": "react-jsx",
     "jsxImportSource": "preact"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate, friendlyError } from './db';
+import { dashboardUrl } from './hosts';
 import { reportEvent, checkPassword, sessionIdOf, recoveryApi } from './security';
 import { StrengthMeter, newPasswordProblem } from './PasswordBits';
 
@@ -55,7 +56,7 @@ function PasswordCard({ email }: { email: string }) {
   async function sendReset() {
     if (Date.now() - resetSent < 60_000) { setMsg({ kind: 'warn', text: 'A link was just sent. Wait a minute before asking again.' }); return; }
     setBusy(true);
-    const { error } = await db()!.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/dashboard` });
+    const { error } = await db()!.auth.resetPasswordForEmail(email, { redirectTo: dashboardUrl() });
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: /rate|seconds/i.test(error.message) ? 'Too many reset emails. Wait a minute and try again.' : error.message }); return; }
     setResetSent(Date.now());
@@ -100,7 +101,7 @@ function EmailCard({ email }: { email: string }) {
     if (to === email.toLowerCase()) { setMsg({ kind: 'error', text: "That's already your sign-in email." }); return; }
     setBusy(true);
     if (!(await checkPassword(email, cur))) { setBusy(false); setMsg({ kind: 'error', text: 'Your password is wrong.' }); return; }
-    const { error } = await db()!.auth.updateUser({ email: to }, { emailRedirectTo: `${location.origin}/dashboard#account` });
+    const { error } = await db()!.auth.updateUser({ email: to }, { emailRedirectTo: dashboardUrl('#account') });
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: error.message }); return; }
     setPending(to); setNext(''); setCur('');

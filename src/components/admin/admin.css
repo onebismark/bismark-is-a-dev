@@ -363,3 +363,72 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
   .adm-card { padding: 1rem; }
 }
 @media (display-mode: standalone) { .adm-top { padding-top: max(.6rem, env(safe-area-inset-top)); } }
+
+/* ── Sign-in screens ── */
+.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--bg); }
+.auth-side { display: none; }
+.auth-main { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: max(1rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left)); }
+.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.auth-back { font-family: var(--font-mono); font-size: .76rem; letter-spacing: .06em; color: var(--muted2); text-decoration: none; padding: .5rem 0; }
+.auth-back:hover { color: var(--gold); }
+.auth-box { width: min(25rem, 100%); margin: auto; padding: 2rem 0; display: grid; gap: 1rem; }
+.auth-logo { display: inline-flex; align-items: center; gap: .55rem; font-weight: 800; color: var(--text-strong); font-size: 1.05rem; }
+.auth-logo em { font-style: normal; color: var(--gold); }
+.auth-logo .brand-mark { width: 1.9rem; height: 1.9rem; }
+.auth-step { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin-top: .4rem; }
+.auth-form { display: grid; gap: 1rem; }
+.auth-form h1, .auth-sent h1 { font-size: clamp(1.55rem, 5vw, 2rem); line-height: 1.1; letter-spacing: -0.02em; color: var(--text-strong); }
+.auth-form > .adm-muted { margin-top: -.5rem; }
+.auth-form .adm-field { margin: 0; }
+.auth-form .adm-input { min-height: 3rem; font-size: 16px; }
+.auth-form .adm-btn.wide { min-height: 3rem; font-size: .9rem; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; }
+.auth-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; }
+.auth-label-row .adm-link { font-size: .8rem; }
+.auth-pw { position: relative; }
+.auth-pw .adm-input { width: 100%; padding-right: 3rem; }
+.auth-eye { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted2); cursor: pointer; }
+.auth-eye:hover, .auth-eye[aria-pressed="true"] { color: var(--gold); }
+.auth-eye:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.auth-caps { display: inline-block; margin-top: .35rem; font-size: .78rem; color: #e0a43a; }
+.auth-remember { font-size: .86rem; color: var(--muted2); }
+.auth-or { display: flex; align-items: center; gap: .8rem; color: var(--muted); font-family: var(--font-mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 1rem; }
+.auth-center-link { justify-self: center; }
+.auth-otp { text-align: center; letter-spacing: .5em; font-family: var(--font-mono); font-size: 1.4rem !important; padding-left: .5em; }
+.auth-sent { display: grid; gap: .7rem; justify-items: start; }
+.auth-mail { width: 3.2rem; height: 3.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); font-size: 1.4rem; }
+.auth-foot { text-align: center; font-size: .76rem; color: var(--muted); }
+.auth-foot a { color: inherit; }
+.auth-spin { width: 1em; height: 1em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: auth-spin .7s linear infinite; }
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .auth-spin { animation-duration: 2s; } }
+
+/* Tablets and up: the form sits in a card */
+@media (min-width: 600px) {
+  .auth-box { padding: 2.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); box-shadow: 0 24px 60px rgba(0,0,0,.08); }
+}
+/* Laptops and up: brand panel on the left */
+@media (min-width: 960px) {
+  .auth { grid-template-columns: minmax(22rem, 5fr) 7fr; }
+  .auth-side { display: block; position: relative; overflow: hidden; background: radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 60%), #0d0d13; color: #ece8df; }
+  .auth-side::after { content: ''; position: absolute; inset: auto -20% -30% auto; width: 70%; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(207,170,90,.18); box-shadow: 0 0 0 3rem rgba(207,170,90,.04), 0 0 0 6rem rgba(207,170,90,.03); }
+  .auth-side-in { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(2rem, 4vw, 3.5rem); }
+  .auth-side .auth-logo { color: #fff; }
+  .auth-hello { display: grid; gap: 1rem; max-width: 26rem; }
+  .auth-avatar { width: 5.5rem; height: 5.5rem; border-radius: 50%; object-fit: cover; border: 2px solid #cfaa5a; }
+  .auth-kicker { font-family: var(--font-mono); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: #cfaa5a; }
+  .auth-big { font-size: clamp(1.8rem, 2.6vw, 2.6rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+  .auth-big span { color: #cfaa5a; }
+  .auth-points { list-style: none; display: grid; gap: .55rem; font-size: .92rem; color: #b9b4a8; position: relative; z-index: 1; }
+  .auth-points li::before { content: '✓'; color: #cfaa5a; margin-right: .6rem; }
+  .auth-logo-sm { display: none; }
+}
+/* Very small phones */
+@media (max-width: 360px) {
+  .auth-main { padding-left: 1rem; padding-right: 1rem; }
+  .auth-label-row { flex-wrap: wrap; }
+  .auth-links { flex-direction: column; }
+}
+/* Short screens (phones in landscape, keyboard open) */
+@media (max-height: 520px) { .auth-box { padding-top: 1rem; padding-bottom: 1rem; gap: .8rem; } }

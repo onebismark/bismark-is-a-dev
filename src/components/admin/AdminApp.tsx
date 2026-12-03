@@ -6,6 +6,7 @@ import { Login, SetPassword, MfaChallenge } from './Auth';
 import { Overview } from './Overview';
 import { publish } from './publish';
 import { Bell } from './Bell';
+import { siteUrl } from './hosts';
 import { confirmLeave } from './unsaved';
 import { useIdleSignOut } from './idle';
 import { logSignIn } from './security';
@@ -191,7 +192,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   const actions: PaletteAction[] = [
     { label: 'Write a new post', run: () => nav.go('posts', { editId: 'new' }) },
     { label: 'Publish now (refresh the live site)', run: () => publish() },
-    { label: 'View the live site', hint: 'opens a new tab', run: () => window.open('/', '_blank', 'noopener') },
+    { label: 'View the live site', hint: 'opens a new tab', run: () => window.open(siteUrl('/'), '_blank', 'noopener') },
     { label: 'Switch light / dark mode', run: toggleTheme },
     { label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
     { label: 'Sign out', run: () => supabase.auth.signOut() },
@@ -202,7 +203,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
       <IdleGuard minutes={Number(session?.user.user_metadata?.idle_minutes ?? 60)} />
       {menuOpen && <div class="adm-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside class="adm-side" aria-label="Dashboard">
-        <a class="adm-brand" href="/"><span class="brand-mark" aria-hidden="true">⬡</span> Markmix <em>CMS</em></a>
+        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true">⬡</span> Markmix <em>CMS</em></a>
         <nav>
           <ul>
             {SECTIONS.map((s, i) => (
@@ -218,7 +219,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
         </nav>
         <div class="adm-side-foot">
           <span class="adm-muted adm-small" title={session?.user.email}>{session?.user.email}</span>
-          <a class="adm-link" href="/" target="_blank" rel="noopener">View site ↗</a>
+          <a class="adm-link" href={siteUrl("/")} target="_blank" rel="noopener">View site ↗</a>
           <button class="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button>
         </div>
       </aside>
@@ -334,7 +335,7 @@ function NotConfigured() {
       <div class="adm-card adm-narrow">
         <h1>Connect the database</h1>
         <p class="adm-muted">The dashboard needs Supabase. Add <code>PUBLIC_SUPABASE_URL</code> and <code>PUBLIC_SUPABASE_ANON_KEY</code> to your environment variables, then redeploy. Step-by-step instructions are in <code>SETUP.md</code> in the repo.</p>
-        <a class="adm-btn" href="/">Back to site</a>
+        <a class="adm-btn" href={siteUrl("/")}>Back to site</a>
       </div>
     </div>
   );
