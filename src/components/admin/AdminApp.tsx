@@ -7,6 +7,7 @@ import { Overview } from './Overview';
 import { publish } from './publish';
 import { Bell } from './Bell';
 import { siteUrl, sectionPath, sectionFromUrl } from './hosts';
+import { rejectOtherGitHub } from './github';
 import { confirmLeave } from './unsaved';
 import { useIdleSignOut } from './idle';
 import { logSignIn } from './security';
@@ -80,10 +81,12 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   const [palette, setPalette] = useState<preact.ComponentType<any> | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [loginKey, setLoginKey] = useState(0); // remount the sign-in screen to show a new notice
 
   async function checkAdmin(s: Session | null) {
     setSession(s);
     if (!s || !supabase) { setStatus('out'); return; }
+    if (await rejectOtherGitHub(s.user)) { setLoginKey((k) => k + 1); setStatus('out'); return; }
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') { setStatus('mfa'); return; }
     const { data } = await supabase.from('admins').select('user_id').eq('user_id', s.user.id).maybeSingle();
@@ -192,7 +195,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   if (!supabase) return <NotConfigured />;
   if (status === 'loading') return <div class="adm-center"><p class="adm-muted">Loading…</p></div>;
   if (status === 'recovery') return <SetPassword onDone={() => checkAdmin(session)} />;
-  if (status === 'out') return <Login />;
+  if (status === 'out') return <Login key={loginKey} />;
   if (status === 'mfa') return <MfaChallenge email={session?.user.email} onDone={() => supabase.auth.getSession().then(({ data }) => checkAdmin(data.session))} />;
   if (status === 'denied') {
     return (

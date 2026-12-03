@@ -6,9 +6,10 @@ import { sendTo, dashboardLink } from './api';
 
 export type SecurityEvent =
   | 'sign_in' | 'password_changed' | 'email_change_requested' | 'mfa_enabled' | 'mfa_disabled'
-  | 'backup_codes_created' | 'recovery_code_used' | 'signed_out_everywhere' | 'signed_out_others';
+  | 'backup_codes_created' | 'recovery_code_used' | 'signed_out_everywhere' | 'signed_out_others'
+  | 'github_connected' | 'github_disconnected';
 
-export const CLIENT_EVENTS: SecurityEvent[] = ['sign_in', 'password_changed', 'email_change_requested', 'mfa_enabled', 'mfa_disabled', 'signed_out_everywhere', 'signed_out_others'];
+export const CLIENT_EVENTS: SecurityEvent[] = ['sign_in', 'password_changed', 'email_change_requested', 'mfa_enabled', 'mfa_disabled', 'signed_out_everywhere', 'signed_out_others', 'github_connected', 'github_disconnected'];
 
 const LABELS: Record<SecurityEvent, string> = {
   sign_in: 'New sign-in to your dashboard',
@@ -20,6 +21,8 @@ const LABELS: Record<SecurityEvent, string> = {
   recovery_code_used: 'A 2FA backup code was used to sign in',
   signed_out_everywhere: 'You were signed out on every device',
   signed_out_others: 'Your other devices were signed out',
+  github_connected: 'A GitHub account was connected as a way to sign in',
+  github_disconnected: 'GitHub sign-in was disconnected',
 };
 
 /** The signed-in user behind a bearer token, if the token is genuine and the user is an admin. */

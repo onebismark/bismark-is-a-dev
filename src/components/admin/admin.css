@@ -437,3 +437,6 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 .auth-human { display: grid; gap: .5rem; }
 .auth-human-box { min-height: 65px; width: 100%; }
 .auth-human-box iframe { max-width: 100%; }
+.auth-github { background: #1f2328; color: #fff; border-color: #1f2328; }
+.auth-github:hover:not(:disabled) { background: #000; border-color: #000; }
+[data-theme="dark"] .auth-github { background: #f0f0f0; color: #1f2328; border-color: #f0f0f0; }
