@@ -9,7 +9,7 @@ export const GET: APIRoute = async () => {
     short_name: 'Dashboard',
     id: '/dashboard',
     start_url: '/dashboard',
-    scope: '/dashboard',
+    scope: '/',
     display: 'standalone',
     background_color: '#09090e',
     theme_color: '#09090e',
@@ -19,7 +19,7 @@ export const GET: APIRoute = async () => {
       { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'New post', url: '/dashboard#posts' },
+      { name: 'Blog posts', url: '/dashboard#posts' },
       { name: 'Messages', url: '/dashboard#messages' },
       { name: 'Comments', url: '/dashboard#comments' },
     ],

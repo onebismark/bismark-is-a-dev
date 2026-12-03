@@ -120,6 +120,22 @@ After merging, **re-run `supabase/schema.sql`** (adds the sign-in log and 2FA ba
 | **Install the dashboard as an app** | On your phone open `lordbismark.me/dashboard` → browser menu → **Add to Home Screen** / **Install app**. |
 | **Keyboard shortcuts** | Press `?` in the dashboard. `Ctrl/⌘ K` searches everything; `Ctrl/⌘ S` saves. |
 
+## Dashboard on its own address (ctrl.lordbismark.me)
+
+The dashboard can live at **https://ctrl.lordbismark.me** instead of lordbismark.me/dashboard. Do the steps **in this order**, so the old address never points at a domain that isn't ready:
+
+1. **Vercel → your project → Settings → Domains → Add** `ctrl.lordbismark.me`.
+2. **DNS** (where you bought lordbismark.me): add the record Vercel shows, usually **CNAME**, name `ctrl`, value `cname.vercel-dns.com`. Wait until Vercel shows it as **Valid**.
+3. **Supabase → Authentication → URL Configuration → Redirect URLs → Add** `https://ctrl.lordbismark.me/**`. Sign-in links and password-reset emails need this.
+4. **Vercel → Settings → Environment Variables → Add** `DASHBOARD_HOST` = `ctrl.lordbismark.me` (Production), then **Redeploy**.
+
+After that:
+- `ctrl.lordbismark.me` opens the dashboard; `lordbismark.me/dashboard` (and old bookmarks or email links) redirect there.
+- Public pages asked for on `ctrl.` go to the main site, and search engines are told never to list `ctrl.`.
+- Browsers keep logins per address, so **sign in once more** on the new address (and re-install the dashboard app on your phone if you installed it).
+
+To undo it, delete the `DASHBOARD_HOST` variable and redeploy.
+
 ## Weekly backups
 
 Every Monday a GitHub Action exports all your content and saves it in a separate **private** repo (`onebismark/site-backups`): one file per week, kept forever. It also keeps a 90-day download on each run as a fallback.

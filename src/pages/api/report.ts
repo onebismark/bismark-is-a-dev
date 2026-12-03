@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { serviceClient } from '../../lib/supabase';
-import { json, sendMail } from '../../lib/api';
+import { json, sendMail, dashboardLink } from '../../lib/api';
 
 export const prerender = false;
 
@@ -56,7 +56,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     `Comments waiting for approval: ${comments.count ?? 0}`,
     `Posts published this week: ${(posts.data ?? []).length}${(posts.data ?? []).length ? ' (' + (posts.data ?? []).map((p: { title: string }) => p.title).join(', ') + ')' : ''}`,
     '',
-    `Open the dashboard: ${url.origin}/dashboard`,
+    `Open the dashboard: ${dashboardLink()}`,
   ];
   const mail = await sendMail({ subject: `Weekly report: ${now.toLocaleString()} views ${change.startsWith('+') || change.startsWith('-') ? `(${change.split(' ')[0]})` : ''}`.trim(), text: lines.join('\n') });
   return json({ ok: mail.ok, views: now, change, emailed: mail.ok });
