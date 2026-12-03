@@ -30,11 +30,11 @@ export async function logSignIn(accessToken: string) {
  * Check a password without touching the current login: sign in on a throwaway client
  * that keeps nothing, then end that extra session.
  */
-export async function checkPassword(email: string, password: string): Promise<boolean> {
+export async function checkPassword(email: string, password: string, captchaToken?: string): Promise<boolean> {
   const tmp = createClient(import.meta.env.PUBLIC_SUPABASE_URL!, import.meta.env.PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'lb-verify-tmp' },
   });
-  const { data, error } = await tmp.auth.signInWithPassword({ email, password });
+  const { data, error } = await tmp.auth.signInWithPassword({ email, password, options: { captchaToken } });
   if (error || !data.session) return false;
   await tmp.auth.signOut({ scope: 'local' }).catch(() => undefined);
   return true;

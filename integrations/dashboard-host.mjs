@@ -24,7 +24,7 @@ export default function dashboardHost() {
           ...[site, `www.${site}`].map((h) => ({
             src: '^/dashboard/?$', has: [{ type: 'host', value: h }], status: 308, headers: { Location: `https://${dash}/` },
           })),
-          { src: '^/(.*)$', has: onDash, headers: { 'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }, continue: true },
+          { src: '^/(.*)$', has: onDash, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }, continue: true },
           { src: '^/dashboard/?$', has: onDash, status: 308, headers: { Location: '/' } },
           { src: '^/$', has: onDash, dest: '/dashboard/index.html' },
           // public pages asked for on the dashboard host go to the main site (files, APIs and previews stay)

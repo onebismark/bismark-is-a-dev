@@ -136,6 +136,16 @@ After that:
 
 To undo it, delete the `DASHBOARD_HOST` variable and redeploy.
 
+## "Verify you are human" on the dashboard sign-in (Cloudflare Turnstile)
+
+Blocks bots on sign-in, email sign-in links and password resets. Supabase checks every token itself, so bots that skip the page and call the login API directly are blocked too. Do the steps **in this order**; doing step 3 first would block your own sign-in:
+
+1. **Cloudflare → Turnstile → Add widget** (or edit your existing one). Hostnames: `lordbismark.me` **and** `ctrl.lordbismark.me`. Widget mode: **Managed**. Copy the **Site key** and **Secret key**.
+2. **Vercel → Settings → Environment Variables**: set `PUBLIC_TURNSTILE_SITE_KEY` (site key) and `TURNSTILE_SECRET_KEY` (secret key, also protects the contact, guest and newsletter forms) → **Redeploy**. Open ctrl.lordbismark.me and check that the "Verify you are human" box appears.
+3. **Supabase → Authentication → Attack Protection → Enable CAPTCHA protection** → provider **Turnstile by Cloudflare** → paste the **Secret key** → Save.
+
+Locked out? Turn the Supabase switch from step 3 off, sign in, then fix the keys.
+
 ## Weekly backups
 
 Every Monday a GitHub Action exports all your content and saves it in a separate **private** repo (`onebismark/site-backups`): one file per week, kept forever. It also keeps a 90-day download on each run as a fallback.
