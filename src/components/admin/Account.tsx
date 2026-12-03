@@ -1,7 +1,9 @@
+import type { User } from '@supabase/supabase-js';
 import { useEffect, useState } from 'preact/hooks';
 import { db, fmtDate, friendlyError } from './db';
 import { dashboardUrl } from './hosts';
 import { useTurnstile } from './Turnstile';
+import { githubOn, GITHUB_LOGIN, connectGitHub, githubIdentity, githubUsername } from './github';
 import { reportEvent, checkPassword, sessionIdOf, recoveryApi } from './security';
 import { StrengthMeter, newPasswordProblem } from './PasswordBits';
 
@@ -10,6 +12,7 @@ export function Account({ email }: { email: string }) {
     <div class="adm-cols">
       <PasswordCard email={email} />
       <EmailCard email={email} />
+      {githubOn && <SignInMethods />}
       <TwoFactor />
       <SignInLog />
       <SessionsCard />
@@ -135,10 +138,70 @@ function EmailCard({ email }: { email: string }) {
   );
 }
 
+function SignInMethods() {
+  const [user, setUser] = useState<User | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  const load = () => db()!.auth.getUser().then(({ data }) => setUser(data.user));
+  useEffect(() => {
+    load();
+    // just came back from GitHub after connecting?
+    if (sessionStorage.getItem('lb-gh-linking')) {
+      sessionStorage.removeItem('lb-gh-linking');
+      db()!.auth.getUser().then(({ data }) => {
+        const name = githubUsername(data.user);
+        if (name) { reportEvent('github_connected'); setMsg({ kind: 'ok', text: `GitHub @${name} is connected. You can now use “Continue with GitHub” on the sign-in page.` }); }
+      });
+    }
+  }, []);
+  const gh = githubIdentity(user);
+  const name = githubUsername(user);
+  const wrong = !!name && name.toLowerCase() !== GITHUB_LOGIN.toLowerCase();
+
+  async function connect() {
+    setBusy(true); setMsg(null);
+    try { sessionStorage.setItem('lb-gh-linking', '1'); } catch { /* ignore */ }
+    const err = await connectGitHub();
+    if (err) {
+      setBusy(false);
+      setMsg({ kind: 'error', text: /manual linking/i.test(err) ? 'Turn on “Allow manual linking” in Supabase → Authentication → Sign In / Providers first (see SETUP.md).' : err });
+    }
+  }
+  async function disconnect() {
+    if (!gh || !confirm(`Disconnect GitHub @${name}? You'll sign in with your email and password only.`)) return;
+    setBusy(true);
+    const { error } = await db()!.auth.unlinkIdentity(gh);
+    setBusy(false);
+    if (error) { setMsg({ kind: 'error', text: error.message }); return; }
+    reportEvent('github_disconnected');
+    setMsg({ kind: 'ok', text: 'GitHub is disconnected.' });
+    load();
+  }
+
+  return (
+    <section class="adm-card">
+      <h2>Sign-in methods</h2>
+      <p class="adm-muted">Use your GitHub account (<strong>@{GITHUB_LOGIN}</strong> only) as another way in. Two-factor login still applies.</p>
+      <ul class="adm-log">
+        <li><strong>Email &amp; password</strong><span class="adm-pill published">on</span></li>
+        <li>
+          <strong>GitHub</strong>
+          {gh ? <span class={`adm-pill ${wrong ? 'draft' : 'published'}`}>@{name}</span> : <span class="adm-pill">not connected</span>}
+          {wrong && <span class="adm-muted adm-small">This isn't @{GITHUB_LOGIN}: disconnect it.</span>}
+        </li>
+      </ul>
+      {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
+      {gh
+        ? <button class="adm-btn danger" disabled={busy} onClick={disconnect}>Disconnect GitHub</button>
+        : <button class="adm-btn primary" disabled={busy} onClick={connect}>{busy ? 'Opening GitHub…' : 'Connect GitHub'}</button>}
+    </section>
+  );
+}
+
 interface LogRow { id: number; event: string; device: string; city: string; country: string; session_id: string | null; created_at: string }
 const EVENT_TEXT: Record<string, string> = {
   sign_in: 'Signed in', password_changed: 'Password changed', email_change_requested: 'Email change requested', mfa_enabled: '2FA turned on',
-  mfa_disabled: '2FA turned off', backup_codes_created: 'Backup codes created', recovery_code_used: 'Backup code used', signed_out_everywhere: 'Signed out everywhere', signed_out_others: 'Signed out other devices',
+  mfa_disabled: '2FA turned off', github_connected: 'GitHub connected', github_disconnected: 'GitHub disconnected', backup_codes_created: 'Backup codes created', recovery_code_used: 'Backup code used', signed_out_everywhere: 'Signed out everywhere', signed_out_others: 'Signed out other devices',
 };
 
 function SignInLog() {

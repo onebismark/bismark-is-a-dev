@@ -146,6 +146,27 @@ Blocks bots on sign-in, email sign-in links and password resets. Supabase checks
 
 Locked out? Turn the Supabase switch from step 3 off, sign in, then fix the keys.
 
+## Sign in with GitHub (your account only)
+
+Adds **Continue with GitHub** to the dashboard sign-in, for **one** GitHub account. Three locks keep everyone else out:
+- New sign-ups are switched off.
+- Only accounts in the `admins` table can read or change anything.
+- The dashboard rejects any GitHub username other than yours.
+
+Two-factor login still applies after GitHub.
+
+1. **GitHub → Settings → Developer settings → OAuth Apps → New OAuth App**
+   - Application name: `lordbismark dashboard`
+   - Homepage URL: `https://ctrl.lordbismark.me`
+   - Authorization callback URL: copy it from Supabase → Authentication → Sign In / Providers → **GitHub** (it looks like `https://<your-project>.supabase.co/auth/v1/callback`)
+   - Register, then **Generate a new client secret**.
+2. **Supabase → Authentication → Sign In / Providers → GitHub**: turn it on, paste the **Client ID** and **Client secret**, Save.
+3. **Supabase → Authentication → Sign In / Providers** (user sign-up settings): turn **off** "Allow new users to sign up" and turn **on** "Allow manual linking". Save.
+4. **Vercel → Settings → Environment Variables**: add `PUBLIC_GITHUB_LOGIN` = your GitHub username (e.g. `onebismark`), then **Redeploy**.
+5. Sign in with your email and password → **Account → Sign-in methods → Connect GitHub** → approve on GitHub.
+
+From then on, use **Continue with GitHub** on the sign-in page. To remove it: Account → Sign-in methods → Disconnect GitHub, and delete `PUBLIC_GITHUB_LOGIN`.
+
 ## Weekly backups
 
 Every Monday a GitHub Action exports all your content and saves it in a separate **private** repo (`onebismark/site-backups`): one file per week, kept forever. It also keeps a 90-day download on each run as a fallback.
