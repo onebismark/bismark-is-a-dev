@@ -1,4 +1,5 @@
 import type { Field } from './fields';
+import { HOME_SECTIONS } from '../../content/defaults';
 
 const link: Field[] = [
   { k: 'label', label: 'Text', type: 'text' },
@@ -57,37 +58,31 @@ export const homeSchema: Field[] = [
   { k: 'headline', label: 'Tagline', type: 'text' },
   { k: 'headlineAccent', label: 'Tagline (gold italic end)', type: 'text' },
   { k: 'intro', label: 'Intro paragraph', type: 'textarea', rows: 4 },
-  { k: 'roles', label: 'Role chips', type: 'strings' },
-  { k: 'highlightChip', label: 'Highlighted chip', type: 'text' },
   cta('ctaPrimary', 'Main button'),
   cta('ctaSecondary', 'Second button'),
   { k: 'portraitName', label: 'Name under photo', type: 'text' },
   { k: 'portraitCaption', label: 'Caption under photo', type: 'text' },
   { k: 'portraitAlt', label: 'Photo description (for screen readers)', type: 'text' },
-  { k: 'showSections', label: 'Show / hide sections', type: 'group', fields: [
-    { k: 'facts', label: 'Quick facts', type: 'bool' },
-    { k: 'doing', label: 'What I do', type: 'bool' },
-    { k: 'now', label: 'Now', type: 'bool' },
-    { k: 'work', label: 'Selected work', type: 'bool' },
-    { k: 'tools', label: 'Free tools', type: 'bool' },
-    { k: 'uses', label: 'Setup / uses', type: 'bool' },
-    { k: 'cta', label: 'Contact box', type: 'bool' },
-  ] },
-  { k: 'facts', label: 'Quick facts', type: 'list', itemLabel: 'fact', fields: [
+  { k: 'layout', label: 'Homepage sections (show, hide and reorder)', type: 'sections', options: HOME_SECTIONS, help: 'The intro with your photo always comes first. Tick what to show and use the arrows to change the order.' },
+  { k: 'facts', label: 'Quick facts (one small line under your intro)', type: 'list', itemLabel: 'fact', fields: [
     { k: 'label', label: 'Label', type: 'text' }, { k: 'value', label: 'Value', type: 'text' },
   ] },
   { k: 'doing', label: 'Section: What I do', type: 'group', fields: [...sectionHead, { k: 'items', label: 'Cards', type: 'list', itemLabel: 'card', fields: [
     { k: 'title', label: 'Title', type: 'text' }, { k: 'text', label: 'Text', type: 'textarea' },
   ] }] },
-  { k: 'now', label: 'Section: Now', type: 'group', fields: [...sectionHead, { k: 'items', label: 'Cards', type: 'list', itemLabel: 'card', fields: [
-    { k: 'title', label: 'Title', type: 'text' }, { k: 'text', label: 'Text', type: 'textarea' },
-  ] }] },
+  { k: 'now', label: 'Section: Now', type: 'group', fields: [
+    { k: 'kicker', label: 'Small label', type: 'text' },
+    { k: 'summary', label: 'What you are doing now (one or two sentences)', type: 'textarea', rows: 2 },
+    { k: 'linkLabel', label: 'Link text', type: 'text' }, { k: 'linkHref', label: 'Link', type: 'url' },
+  ] },
   { k: 'work', label: 'Section: Selected work', type: 'group', fields: [...sectionHead, { k: 'items', label: 'Projects', type: 'list', itemLabel: 'project', fields: [
     { k: 'title', label: 'Title', type: 'text' }, { k: 'tag', label: 'Tag', type: 'text' },
-    { k: 'text', label: 'Description', type: 'textarea' }, { k: 'tech', label: 'Tech / tags', type: 'strings' },
+    { k: 'text', label: 'Description (one sentence)', type: 'textarea' },
+    { k: 'image', label: 'Picture (16:10 works best)', type: 'image' }, { k: 'imageAlt', label: 'Picture description', type: 'text' },
     { k: 'href', label: 'Link', type: 'url' },
   ] }] },
-  { k: 'toolsSection', label: 'Section: Free tools (heading)', type: 'group', help: 'The tools listed come from the Tools section of the dashboard.', fields: sectionHead },
+  { k: 'toolsSection', label: 'Section: Free tools', type: 'group', help: 'Tool names and descriptions come from the Tools section of the dashboard.', fields: [...sectionHead,
+    { k: 'featured', label: 'Tools to feature (their links, e.g. /tools/mxpass)', type: 'strings', help: 'Up to 3 look best. Blank = the first 3 tools.' }] },
   { k: 'uses', label: 'Section: Setup', type: 'group', fields: [...sectionHead, { k: 'items', label: 'Rows', type: 'list', itemLabel: 'row', fields: [
     { k: 'label', label: 'Label', type: 'text' }, { k: 'value', label: 'Value', type: 'text' },
   ] }] },

@@ -55,13 +55,25 @@ export interface HomeContent {
   portraitAlt: string;
   facts: { label: string; value: string }[];
   doing: SectionHead & { items: { title: string; text: string }[] };
-  now: SectionHead & { items: { title: string; text: string }[] };
-  work: SectionHead & { items: { title: string; tag: string; text: string; tech: string[]; href: string }[] };
-  toolsSection: SectionHead;
+  now: SectionHead & { summary: string; items: { title: string; text: string }[] };
+  work: SectionHead & { items: { title: string; tag: string; text: string; tech: string[]; href: string; image: string; imageAlt: string }[] };
+  toolsSection: SectionHead & { featured: string[] };
   uses: SectionHead & { items: { label: string; value: string }[] };
   cta: { kicker: string; title: string; titleAccent: string; text: string; primary: Cta; secondary: Cta };
   showSections: { facts: boolean; doing: boolean; now: boolean; work: boolean; tools: boolean; uses: boolean; cta: boolean };
+  /** Homepage sections below the intro, in order, each shown or hidden. */
+  layout: { id: HomeSectionId; show: boolean }[];
 }
+
+export type HomeSectionId = 'work' | 'tools' | 'now' | 'doing' | 'uses' | 'cta';
+export const HOME_SECTIONS: Record<HomeSectionId, string> = {
+  work: 'Selected work (with pictures)',
+  tools: 'Free tools (featured)',
+  now: 'Now (one line)',
+  doing: 'What I do',
+  uses: 'Setup / what I use',
+  cta: 'Contact box',
+};
 
 export interface ToolsContent {
   title: string;
@@ -165,7 +177,7 @@ export const defaults: SiteContent = {
     name: 'Lord Bismark',
     headline: 'I build fast web tools and',
     headlineAccent: 'clean visual work.',
-    intro: 'I build fast, lightweight web tools and clean visual work, with purpose rather than noise. I study Information Technology at KNUST and run Markmix Digital, my studio for responsive web apps, browser utilities and photography.',
+    intro: 'I study Information Technology at KNUST and run Markmix Digital, a small studio for responsive web apps, private browser tools and photography.',
     roles: ['Web Developer', 'Photographer', 'IT Student'],
     highlightChip: 'Founder, Markmix Digital',
     ctaPrimary: { label: 'Get in touch', href: '/contact' },
@@ -180,7 +192,7 @@ export const defaults: SiteContent = {
       { label: 'Values', value: 'Clarity · Autonomy · Deliberate craft' },
     ],
     doing: {
-      ...head('01 — What I do', 'Practical builds,', 'made with care.', 'Services →', '/services'),
+      ...head('What I do', 'Practical builds,', 'made with care.', 'Services →', '/services'),
       items: [
         { title: 'Web development', text: 'Responsive sites and interfaces with HTML, CSS and JavaScript, delivered fast and static-first.' },
         { title: 'Browser utilities', text: 'Client-side tools such as generators, calculators and converters that run entirely on your device.' },
@@ -189,7 +201,8 @@ export const defaults: SiteContent = {
       ],
     },
     now: {
-      ...head('02 — Now · updated December 2026', "What I'm focused on", 'right now.', 'Full /now page →', '/now'),
+      ...head('Now', "What I'm focused on", 'right now.', 'More on /now →', '/now'),
+      summary: 'Level 100 BSc IT at KNUST, growing Markmix Digital, and refining my Linux and security workflow.',
       items: [
         { title: 'University & code', text: 'Level 100 BSc Information Technology at KNUST, alongside responsive web development and browser utilities.' },
         { title: 'Markmix Digital', text: 'Running the studio since 2023: clean web tools, visual designs and monochrome/portrait photography.' },
@@ -197,16 +210,16 @@ export const defaults: SiteContent = {
       ],
     },
     work: {
-      ...head('03 — Selected work', "Things I've", 'shipped.', 'All projects →', '/projects'),
+      ...head('Selected work', "Things I've", 'shipped.', 'All projects →', '/projects'),
       items: [
-        { title: 'Client-side web utilities suite', tag: 'Markmix Digital', text: 'ZIP Creator & Extractor, QR Code Generator, Age Calculator and File Converter, built for quick local use.', tech: ['HTML5', 'CSS3', 'JavaScript'], href: '/tools' },
-        { title: 'Responsive web & profile pages', tag: 'Web', text: 'Clean, responsive pages with theme toggling, accessible navigation and low-overhead static delivery.', tech: ['Astro', 'CSS', 'Vercel'], href: 'https://github.com/onebismark' },
-        { title: 'Monochrome, portrait & flyer work', tag: 'Visuals', text: 'Portrait edits, monochrome film-grain silhouettes, flyers and print-ready layouts.', tech: ['Photoshop', 'Portraits', 'Print'], href: '/contact' },
+        { title: 'Private browser tools', tag: 'Markmix Digital', text: 'Password manager, QR codes, ZIP and file conversion. Everything runs on your device.', tech: ['HTML5', 'CSS3', 'JavaScript'], href: '/tools', image: '/images/work-tools.webp', imageAlt: 'The Markmix Digital tools page in dark mode' },
+        { title: 'Fast, responsive websites', tag: 'Web', text: 'Clean pages that load instantly, work on every screen and are easy to edit.', tech: ['Astro', 'CSS', 'Vercel'], href: '/projects', image: '/images/work-web.webp', imageAlt: 'The About page of lordbismark.me in light mode' },
+        { title: 'Portraits & monochrome', tag: 'Photography', text: 'Portrait edits, film-grain monochrome, flyers and print-ready layouts.', tech: ['Photoshop', 'Portraits', 'Print'], href: '/photography', image: '/images/work-visuals.webp', imageAlt: 'Black-and-white photo of a man reading a newspaper' },
       ],
     },
-    toolsSection: head('04 — Free tools', 'Utilities that run', 'in your browser.', 'All tools →', '/tools'),
+    toolsSection: { ...head('Free tools', 'Private tools that run', 'in your browser.', 'All tools →', '/tools'), featured: ['/tools/mxpass', '/tools/qr-code-generator', '/tools/file-converter'] },
     uses: {
-      ...head('05 — Setup', 'What I', 'use.', 'Full setup →', '/uses'),
+      ...head('Setup', 'What I', 'use.', 'Full setup →', '/uses'),
       items: [
         { label: 'Laptops', value: 'ThinkPad T480 & Lenovo Chromebook' },
         { label: 'Phones', value: 'Galaxy A56 & iPhone X' },
@@ -225,6 +238,14 @@ export const defaults: SiteContent = {
       secondary: { label: 'Just say hello', href: '/contact' },
     },
     showSections: { facts: true, doing: true, now: true, work: true, tools: true, uses: true, cta: true },
+    layout: [
+      { id: 'work', show: true },
+      { id: 'tools', show: true },
+      { id: 'now', show: true },
+      { id: 'cta', show: true },
+      { id: 'doing', show: false },
+      { id: 'uses', show: false },
+    ],
   },
 
   tools: {
