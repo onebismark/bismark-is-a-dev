@@ -31,10 +31,8 @@ export const siteSchema: Field[] = [
   { k: 'footerBrandFirst', label: 'Footer logo (first word)', type: 'text' },
   { k: 'footerBrandSecond', label: 'Footer logo (gold word)', type: 'text' },
   { k: 'footerBlurb', label: 'Footer description', type: 'textarea', rows: 2 },
-  { k: 'footerColumns', label: 'Footer link columns', type: 'list', itemLabel: 'column', titleKey: 'title', fields: [
-    { k: 'title', label: 'Column heading', type: 'text' },
-    { k: 'links', label: 'Links', type: 'list', itemLabel: 'link', fields: link },
-  ] },
+  { k: 'footerNav', label: 'Footer links (one row; 6–8 look best)', type: 'list', itemLabel: 'link', titleKey: 'label', fields: link },
+  { k: 'footerSmall', label: 'Small footer links (next to the copyright)', type: 'list', itemLabel: 'link', titleKey: 'label', fields: link },
   { k: 'copyrightStartYear', label: 'Copyright start year', type: 'text' },
   { k: 'copyright', label: 'Copyright text', type: 'text' },
   { k: 'seo', label: 'Icon, Google & search engines', type: 'group', flat: true, fields: [
@@ -63,7 +61,8 @@ export const homeSchema: Field[] = [
   { k: 'portraitName', label: 'Name under photo', type: 'text' },
   { k: 'portraitCaption', label: 'Caption under photo', type: 'text' },
   { k: 'portraitAlt', label: 'Photo description (for screen readers)', type: 'text' },
-  { k: 'layout', label: 'Homepage sections (show, hide and reorder)', type: 'sections', options: HOME_SECTIONS, help: 'The intro with your photo always comes first. Tick what to show and use the arrows to change the order.' },
+  { k: 'blocks', label: 'Homepage sections (show, hide and reorder)', type: 'sections', options: HOME_SECTIONS, help: 'The intro with your photo always comes first. Tick what to show and use the arrows to change the order.' },
+  { k: 'showFacts', label: 'Show the quick facts line under the intro', type: 'bool' },
   { k: 'facts', label: 'Quick facts (one small line under your intro)', type: 'list', itemLabel: 'fact', fields: [
     { k: 'label', label: 'Label', type: 'text' }, { k: 'value', label: 'Value', type: 'text' },
   ] },

@@ -4,26 +4,36 @@ interface Props { site: SiteSettings }
 const { site } = Astro.props;
 const year = new Date().getFullYear();
 const start = site.copyrightStartYear && site.copyrightStartYear !== String(year) ? `${site.copyrightStartYear}–` : '';
+const ext = (href: string) => (/^https?:/.test(href) ? 'noopener' : undefined);
+const nav = (site.footerNav ?? []).filter((l) => l.label && l.href);
+const small = (site.footerSmall ?? []).filter((l) => l.label && l.href);
+// Profiles with an address (the "all links" page stays in the list too, it's useful)
+const socials = site.socials.filter((s) => s.label && /^https?:\/\//.test(s.href));
 ---
 
 <footer class="site-footer">
   <div class="wrap">
-    <div class="footer-brand">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⬡</span><span>{site.footerBrandFirst} <em>{site.footerBrandSecond}</em></span></a>
-      {site.footerBlurb && <p>{site.footerBlurb}</p>}
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⬡</span><span>{site.footerBrandFirst} <em>{site.footerBrandSecond}</em></span></a>
+        {site.footerBlurb && <p>{site.footerBlurb}</p>}
+      </div>
+      {nav.length > 0 && (
+        <nav class="footer-nav" aria-label="Footer">
+          <ul>{nav.map((l) => <li><a href={l.href} rel={ext(l.href)}>{l.label}</a></li>)}</ul>
+        </nav>
+      )}
     </div>
-    <div class="footer-cols">
-      {site.footerColumns.filter((c) => c.title || c.links.length).map((c) => (
-        <div>
-          <h2>{c.title}</h2>
-          <ul>
-            {c.links.filter((l) => l.label && l.href).map((l) => (
-              <li><a href={l.href} rel={/^https?:/.test(l.href) ? 'noopener' : undefined}>{l.label}</a></li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <div class="footer-bottom">
+      <p class="footer-copy">© {start}{year} {site.copyright}</p>
+      {socials.length > 0 && (
+        <ul class="footer-social" aria-label="Elsewhere">
+          {socials.map((s) => <li><a href={s.href} rel="noopener me">{s.label}</a></li>)}
+        </ul>
+      )}
+      {small.length > 0 && (
+        <ul class="footer-small">{small.map((l) => <li><a href={l.href} rel={ext(l.href)}>{l.label}</a></li>)}</ul>
+      )}
     </div>
-    <p class="footer-copy">© {start}{year} {site.copyright}</p>
   </div>
 </footer>
