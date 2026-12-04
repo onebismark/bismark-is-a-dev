@@ -21,6 +21,10 @@ export interface SiteSettings {
   copyrightStartYear: string;
   nav: Link[];
   footerColumns: { title: string; links: Link[] }[];
+  /** Main footer links (one tidy row). */
+  footerNav: Link[];
+  /** Small links next to the copyright line. */
+  footerSmall: Link[];
   socials: { label: string; href: string; handle: string }[];
   /** Letters drawn on the favicon / app icon (1–3 characters). */
   iconText: string;
@@ -61,8 +65,12 @@ export interface HomeContent {
   uses: SectionHead & { items: { label: string; value: string }[] };
   cta: { kicker: string; title: string; titleAccent: string; text: string; primary: Cta; secondary: Cta };
   showSections: { facts: boolean; doing: boolean; now: boolean; work: boolean; tools: boolean; uses: boolean; cta: boolean };
-  /** Homepage sections below the intro, in order, each shown or hidden. */
+  /** Homepage sections below the intro, in order, each shown or hidden. (Older saved order.) */
   layout: { id: HomeSectionId; show: boolean }[];
+  /** Homepage sections below the intro, in order, each shown or hidden. */
+  blocks: { id: HomeSectionId; show: boolean }[];
+  /** Show the small line of quick facts under the intro. */
+  showFacts: boolean;
 }
 
 export type HomeSectionId = 'work' | 'tools' | 'now' | 'doing' | 'uses' | 'cta';
@@ -126,7 +134,7 @@ export const defaults: SiteContent = {
     avatarUrl: '',
     footerBrandFirst: 'Markmix',
     footerBrandSecond: 'Digital',
-    footerBlurb: 'Fast, lightweight web tools, visual design and photography from Kumasi, Ghana.',
+    footerBlurb: 'Web tools, design and photography from Kumasi, Ghana.',
     copyright: 'Bismark Agyapong · Markmix Digital. All rights reserved.',
     copyrightStartYear: '2023',
     nav: [
@@ -144,6 +152,21 @@ export const defaults: SiteContent = {
       { title: 'Studio', links: [{ label: 'Markmix Digital', href: '/company' }, { label: 'Services', href: '/services' }, { label: 'Projects', href: '/projects' }, { label: 'Tools', href: '/tools' }, { label: 'Resources', href: '/resources' }] },
       { title: 'Connect', links: [{ label: 'Contact', href: '/contact' }, { label: 'Studio inquiries', href: '/contact-company' }, { label: 'Write a guest post', href: '/guest' }, { label: 'FAQ', href: '/faq' }, { label: 'GitHub', href: 'https://github.com/onebismark' }] },
       { title: 'Site', links: [{ label: 'Sitemap', href: '/sitemap' }, { label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }] },
+    ],
+    footerNav: [
+      { label: 'About', href: '/about' },
+      { label: 'Projects', href: '/projects' },
+      { label: 'Free tools', href: '/tools' },
+      { label: 'Photography', href: '/photography' },
+      { label: 'Blog', href: '/blog' },
+      { label: 'Now', href: '/now' },
+      { label: 'Uses', href: '/uses' },
+      { label: 'Contact', href: '/contact' },
+    ],
+    footerSmall: [
+      { label: 'Privacy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
+      { label: 'Sitemap', href: '/sitemap' },
     ],
     socials: [
       { label: 'GitHub', href: 'https://github.com/onebismark', handle: 'onebismark' },
@@ -246,6 +269,17 @@ export const defaults: SiteContent = {
       { id: 'doing', show: false },
       { id: 'uses', show: false },
     ],
+    // Simple and in a sensible order: who I am → what I've made → let's talk.
+    // Tools, Now and Uses are linked from the footer instead.
+    blocks: [
+      { id: 'work', show: true },
+      { id: 'cta', show: true },
+      { id: 'tools', show: false },
+      { id: 'now', show: false },
+      { id: 'doing', show: false },
+      { id: 'uses', show: false },
+    ],
+    showFacts: false,
   },
 
   tools: {

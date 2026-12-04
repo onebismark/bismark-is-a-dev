@@ -9,13 +9,13 @@ const ext = (href: string) => (/^https?:\/\//.test(href) ? 'noopener' : undefine
 const customAvatar = Astro.props.content.site.avatarUrl && /^https?:\/\//.test(Astro.props.content.site.avatarUrl) ? Astro.props.content.site.avatarUrl : '';
 
 // Sections below the intro, in the order chosen in the dashboard (unknown/missing ones stay hidden).
-const saved = Array.isArray(home.layout) ? home.layout : defaults.home.layout;
+const saved = Array.isArray(home.blocks) ? home.blocks : defaults.home.blocks;
 const order = [
   ...saved.filter((r, i) => r && r.id in HOME_SECTIONS && saved.findIndex((x) => x.id === r.id) === i),
   ...(Object.keys(HOME_SECTIONS) as HomeSectionId[]).filter((id) => !saved.some((r) => r.id === id)).map((id) => ({ id, show: false })),
 ].filter((r) => r.show).map((r) => r.id);
 
-const facts = home.facts.map((f) => f.value).filter(Boolean);
+const facts = home.showFacts ? home.facts.map((f) => f.value).filter(Boolean) : [];
 const featuredHrefs = (home.toolsSection.featured ?? []).filter(Boolean);
 const featured = (featuredHrefs.length
   ? featuredHrefs.map((h) => tools.items.find((t) => t.href === h)).filter((t): t is (typeof tools.items)[number] => !!t)
@@ -265,7 +265,7 @@ const work = home.work.items.slice(0, 3).map((p, i) => (p.image === undefined
     .hero-portrait { order: -1; flex-direction: row; align-items: center; gap: 1rem; }
     .portrait { width: 5.5rem; border-width: 3px; }
     .portrait-ring { padding: 4px; }
-    figcaption { text-align: left; }
+    figcaption { display: none; } /* the name is right below in the heading */
   }
   @media (max-width: 600px) {
     /* phones: swipe through the work cards instead of a long stack */
