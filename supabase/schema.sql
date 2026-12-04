@@ -11,8 +11,14 @@ create table if not exists public.admins (
   created_at timestamptz not null default now()
 );
 
+-- Optional: the GitHub username allowed to sign in to the dashboard without the 2FA step.
+-- Set it with:  update public.admins set github_login = 'your-github-username';
+alter table public.admins add column if not exists github_login text;
+
 -- An admin is someone in public.admins. If they've turned on two-factor login,
--- their session must also have passed the second step (aal2) to change anything.
+-- their session must have passed it (aal2) before they can change anything,
+-- unless they signed in with GitHub as the exact GitHub account named in admins.github_login
+-- (GitHub then provides the second factor; someone who links a different GitHub account gets nothing).
 create or replace function public.is_admin()
 returns boolean
 language sql stable security definer
@@ -22,8 +28,51 @@ as $$
      and (
        coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
        or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified')
+       or (
+         -- this session was started by signing in with GitHub…
+         exists (
+           select 1 from jsonb_array_elements(case when jsonb_typeof(auth.jwt() -> 'amr') = 'array' then auth.jwt() -> 'amr' else '[]'::jsonb end) m
+           where m ->> 'method' = 'oauth'
+         )
+         -- …and the connected GitHub account is the one you named
+         and exists (
+           select 1 from public.admins a
+           join auth.identities i on i.user_id = a.user_id and i.provider = 'github'
+           where a.user_id = auth.uid()
+             and coalesce(a.github_login, '') <> ''
+             and lower(coalesce(i.identity_data ->> 'user_name', i.identity_data ->> 'preferred_username', '')) = lower(a.github_login)
+         )
+         -- …and no other GitHub account is connected (the session token doesn't say which one was used)
+         and not exists (
+           select 1 from public.admins a
+           join auth.identities i on i.user_id = a.user_id and i.provider = 'github'
+           where a.user_id = auth.uid()
+             and lower(coalesce(i.identity_data ->> 'user_name', i.identity_data ->> 'preferred_username', '')) <> lower(coalesce(a.github_login, ''))
+         )
+       )
      );
 $$;
+
+-- Turn "GitHub sign-in skips the 2FA step" on or off from the dashboard.
+-- Only an admin, and (if 2FA is on) only from a session that passed 2FA, can change it.
+create or replace function public.set_github_login(login text)
+returns void
+language plpgsql security definer
+set search_path = public, auth
+as $$
+begin
+  if not exists (select 1 from public.admins where user_id = auth.uid()) then
+    raise exception 'Only admins can change this';
+  end if;
+  if coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2'
+     and exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified') then
+    raise exception 'Sign in with your email, password and two-factor code to change this';
+  end if;
+  update public.admins set github_login = nullif(trim(coalesce(login, '')), '') where user_id = auth.uid();
+end;
+$$;
+revoke all on function public.set_github_login(text) from public, anon;
+grant execute on function public.set_github_login(text) to authenticated;
 
 -- keep updated_at fresh
 create or replace function public.touch_updated_at()

@@ -154,6 +154,20 @@ function SignInMethods() {
       });
     }
   }, []);
+  const [skip2fa, setSkip2fa] = useState<boolean | null>(null);
+  useEffect(() => {
+    db()!.auth.getUser().then(({ data }) => data.user && db()!.from('admins').select('github_login').eq('user_id', data.user.id).maybeSingle()
+      .then(({ data: row, error }) => setSkip2fa(error ? null : !!(row as { github_login?: string } | null)?.github_login)));
+  }, []);
+  async function toggleSkip(on: boolean) {
+    setBusy(true); setMsg(null);
+    const { error } = await db()!.rpc('set_github_login', { login: on ? GITHUB_LOGIN : '' });
+    setBusy(false);
+    if (error) { setMsg({ kind: 'error', text: /function|schema cache/i.test(error.message) ? friendlyError(error.message) : error.message }); return; }
+    setSkip2fa(on);
+    reportEvent(on ? 'github_skips_2fa_on' : 'github_skips_2fa_off');
+    setMsg({ kind: 'ok', text: on ? `Done. “Continue with GitHub” as @${GITHUB_LOGIN} now goes straight in, without the 2FA code. Email and password sign-ins still ask for it.` : 'Done. GitHub sign-ins ask for your 2FA code again.' });
+  }
   const gh = githubIdentity(user);
   const name = githubUsername(user);
   const wrong = !!name && name.toLowerCase() !== GITHUB_LOGIN.toLowerCase();
@@ -198,6 +212,13 @@ function SignInMethods() {
           {wrong && <span class="adm-muted adm-small">This isn't @{GITHUB_LOGIN}: disconnect it.</span>}
         </li>
       </ul>
+      {gh && !wrong && skip2fa !== null && (
+        <label class="adm-check">
+          <input type="checkbox" checked={skip2fa} disabled={busy} onChange={(e) => toggleSkip(e.currentTarget.checked)} />
+          Skip the 2FA code when I use “Continue with GitHub”
+        </label>
+      )}
+      {gh && skip2fa && <p class="adm-muted adm-small">Keep two-factor login turned on <strong>in your GitHub account</strong> (GitHub → Settings → Password and authentication): GitHub is now your second step.</p>}
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
       {gh
         ? <button class="adm-btn danger" disabled={busy} onClick={disconnect}>Disconnect GitHub</button>
@@ -209,7 +230,7 @@ function SignInMethods() {
 interface LogRow { id: number; event: string; device: string; city: string; country: string; session_id: string | null; created_at: string }
 const EVENT_TEXT: Record<string, string> = {
   sign_in: 'Signed in', password_changed: 'Password changed', email_change_requested: 'Email change requested', mfa_enabled: '2FA turned on',
-  mfa_disabled: '2FA turned off', github_connected: 'GitHub connected', github_disconnected: 'GitHub disconnected', backup_codes_created: 'Backup codes created', recovery_code_used: 'Backup code used', signed_out_everywhere: 'Signed out everywhere', signed_out_others: 'Signed out other devices',
+  mfa_disabled: '2FA turned off', github_connected: 'GitHub connected', github_disconnected: 'GitHub disconnected', github_skips_2fa_on: 'GitHub sign-in set to skip 2FA', github_skips_2fa_off: 'GitHub sign-in asks for 2FA again', backup_codes_created: 'Backup codes created', recovery_code_used: 'Backup code used', signed_out_everywhere: 'Signed out everywhere', signed_out_others: 'Signed out other devices',
 };
 
 function SignInLog() {

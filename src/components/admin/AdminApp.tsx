@@ -88,7 +88,12 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
     if (!s || !supabase) { setStatus('out'); return; }
     if (await rejectOtherGitHub(s.user)) { setLoginKey((k) => k + 1); setStatus('out'); return; }
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') { setStatus('mfa'); return; }
+    if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+      // Signed in with your own GitHub account and the shortcut is on? GitHub counts as the second step.
+      const viaGitHub = aal.currentAuthenticationMethods?.some((m) => (typeof m === 'string' ? m : m.method) === 'oauth');
+      const allowed = viaGitHub && (await supabase.rpc('is_admin')).data === true;
+      if (!allowed) { setStatus('mfa'); return; }
+    }
     const { data } = await supabase.from('admins').select('user_id').eq('user_id', s.user.id).maybeSingle();
     setStatus(data ? 'in' : 'denied');
   }
