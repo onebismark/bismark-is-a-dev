@@ -12,7 +12,7 @@ export function Account({ email }: { email: string }) {
     <div class="adm-cols">
       <PasswordCard email={email} />
       <EmailCard email={email} />
-      {githubOn && <SignInMethods />}
+      <SignInMethods />
       <TwoFactor />
       <SignInLog />
       <SessionsCard />
@@ -177,6 +177,14 @@ function SignInMethods() {
     setMsg({ kind: 'ok', text: 'GitHub is disconnected.' });
     load();
   }
+
+  if (!githubOn) return (
+    <section class="adm-card">
+      <h2>Sign-in methods</h2>
+      <p class="adm-muted">You sign in with your email and password.</p>
+      <p class="adm-msg warn">GitHub sign-in isn't switched on for this site yet. In Vercel → Settings → Environment Variables, add <code>PUBLIC_GITHUB_LOGIN</code> = your GitHub username, tick <strong>Production</strong>, then redeploy the latest deployment <strong>without</strong> build cache. After that, refresh this page.</p>
+    </section>
+  );
 
   return (
     <section class="adm-card">
