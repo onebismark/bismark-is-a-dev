@@ -440,3 +440,11 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 .auth-github { background: #1f2328; color: #fff; border-color: #1f2328; }
 .auth-github:hover:not(:disabled) { background: #000; border-color: #000; }
 [data-theme="dark"] .auth-github { background: #f0f0f0; color: #1f2328; border-color: #f0f0f0; }
+
+/* Homepage sections: show / hide / reorder */
+.adm-sections { border: 1px solid var(--border); border-radius: 10px; padding: .8rem 1rem 1rem; }
+.adm-sections legend { padding: 0 .35rem; font-family: var(--font-mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted2); }
+.adm-sections ol { list-style: none; display: grid; gap: .4rem; margin-top: .5rem; counter-reset: sec; }
+.adm-sections li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.adm-sections li.off { opacity: .6; }
+.adm-sections li .adm-check { margin: 0; }

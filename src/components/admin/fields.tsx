@@ -4,7 +4,9 @@ export type Field =
   | { k: string; label: string; type: 'text' | 'url' | 'textarea' | 'color' | 'bool' | 'image'; help?: string; rows?: number; placeholder?: string }
   | { k: string; label: string; type: 'strings'; help?: string }
   | { k: string; label: string; type: 'group'; fields: Field[]; help?: string; open?: boolean; /** Child fields live on the parent object (just visually grouped). */ flat?: boolean }
-  | { k: string; label: string; type: 'list'; fields: Field[]; itemLabel: string; titleKey?: string; help?: string };
+  | { k: string; label: string; type: 'list'; fields: Field[]; itemLabel: string; titleKey?: string; help?: string }
+  /** Show/hide + reorder a fixed set of sections: value is [{ id, show }] */
+  | { k: string; label: string; type: 'sections'; options: Record<string, string>; help?: string };
 
 type Obj = Record<string, any>;
 
@@ -79,9 +81,41 @@ export function Fields({ schema, value, onChange, pickImage }: { schema: Field[]
             );
           case 'list':
             return <ListField key={f.k} field={f} items={v ?? []} onChange={(nv) => set(f.k, nv)} pickImage={pickImage} />;
+          case 'sections':
+            return <SectionsField key={f.k} field={f} value={v} onChange={(nv) => set(f.k, nv)} />;
         }
       })}
     </div>
+  );
+}
+
+type SectionRow = { id: string; show: boolean };
+/** Every known section once, in the saved order; new ones are added at the end, hidden. */
+export function normaliseSections(value: unknown, options: Record<string, string>): SectionRow[] {
+  const rows = (Array.isArray(value) ? value : []).filter((r): r is SectionRow => !!r && typeof r.id === 'string' && r.id in options);
+  const seen = new Set(rows.map((r) => r.id));
+  return [...rows.filter((r, i) => rows.findIndex((x) => x.id === r.id) === i), ...Object.keys(options).filter((id) => !seen.has(id)).map((id) => ({ id, show: false }))];
+}
+
+function SectionsField({ field, value, onChange }: { field: Extract<Field, { type: 'sections' }>; value: unknown; onChange: (v: SectionRow[]) => void }) {
+  const rows = normaliseSections(value, field.options);
+  const move = (i: number, d: number) => { const n = [...rows]; [n[i], n[i + d]] = [n[i + d], n[i]]; onChange(n); };
+  return (
+    <fieldset class="adm-field adm-sections">
+      <legend>{field.label}</legend>
+      {field.help && <p class="adm-muted adm-small">{field.help}</p>}
+      <ol>
+        {rows.map((r, i) => (
+          <li class={r.show ? '' : 'off'}>
+            <label class="adm-check"><input type="checkbox" checked={r.show} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, show: e.currentTarget.checked } : x)))} /> {field.options[r.id]}</label>
+            <span class="adm-actions">
+              <button type="button" class="adm-btn sm" aria-label={`Move ${field.options[r.id]} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+              <button type="button" class="adm-btn sm" aria-label={`Move ${field.options[r.id]} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>↓</button>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </fieldset>
   );
 }
 
