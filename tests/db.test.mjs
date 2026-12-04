@@ -15,7 +15,8 @@ await db.exec(`
   create schema auth;
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1')) $$;
+  create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1'), 'amr', coalesce(nullif(current_setting('request.jwt.claim.amr', true), ''), '[]')::jsonb) $$;
+  create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid, provider text, identity_data jsonb);
   create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid, status text);
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -145,6 +146,38 @@ await as('authenticated', ADMIN, async () => {
 await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${ADMIN}', false); select set_config('request.jwt.claim.aal', 'aal2', false);`);
 ok('2FA on + aal2: is_admin true', (await db.query('select public.is_admin() a')).rows[0].a === true);
 await db.exec(`reset role; select set_config('request.jwt.claim.aal', '', false);`);
+// GitHub sign-in can stand in for the 2FA step, but only for the GitHub account named in admins.github_login
+const isAdminWith = async (amr) => {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${ADMIN}', false); select set_config('request.jwt.claim.amr', '${amr}', false);`);
+  const r = (await db.query('select public.is_admin() a')).rows[0].a;
+  await db.exec(`reset role; select set_config('request.jwt.claim.amr', '', false);`);
+  return r;
+};
+const OAUTH = '[{"method":"oauth","timestamp":1}]', PASSWORD = '[{"method":"password","timestamp":1}]';
+ok('GitHub session, no github_login set: still needs 2FA', (await isAdminWith(OAUTH)) === false);
+await db.exec(`update public.admins set github_login = 'OneBismark' where user_id = '${ADMIN}';
+  insert into auth.identities (user_id, provider, identity_data) values ('${ADMIN}', 'github', '{"user_name":"attacker"}');`);
+ok('GitHub session from a different GitHub account: needs 2FA', (await isAdminWith(OAUTH)) === false);
+await db.exec(`update auth.identities set identity_data = '{"user_name":"onebismark"}' where user_id = '${ADMIN}';`);
+ok('GitHub session from your GitHub account: no 2FA step', (await isAdminWith(OAUTH)) === true);
+ok('password session: still needs 2FA', (await isAdminWith(PASSWORD)) === false);
+await db.exec(`insert into auth.identities (user_id, provider, identity_data) values ('${ADMIN}', 'github', '{"user_name":"attacker"}');`);
+ok('a second GitHub account linked: 2FA needed again', (await isAdminWith(OAUTH)) === false);
+await db.exec(`delete from auth.identities where identity_data->>'user_name' = 'attacker';`);
+await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${USER}', false); select set_config('request.jwt.claim.amr', '${OAUTH}', false);`);
+ok('non-admin with GitHub: no access', (await db.query('select public.is_admin() a')).rows[0].a === false);
+await db.exec(`reset role; select set_config('request.jwt.claim.amr', '', false); update public.admins set github_login = null;`);
+await as('authenticated', ADMIN, async () => {
+  ok('turning the GitHub shortcut on needs a 2FA session', !!(await run(`select public.set_github_login('onebismark')`)).error);
+});
+await as('authenticated', USER, async () => {
+  ok('non-admin cannot set a GitHub login', !!(await run(`select public.set_github_login('attacker')`)).error);
+});
+await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${ADMIN}', false); select set_config('request.jwt.claim.aal', 'aal2', false);`);
+ok('admin with 2FA can turn it on', !(await run(`select public.set_github_login('onebismark')`)).error);
+await db.exec(`reset role; select set_config('request.jwt.claim.aal', '', false);`);
+ok('saved', (await db.query(`select github_login from public.admins where user_id = '${ADMIN}'`)).rows[0].github_login === 'onebismark');
+await db.exec(`update public.admins set github_login = null;`);
 // ── photography & comments
 await db.exec(`insert into public.albums (id, slug, title, published) values ('aaaaaaaa-0000-0000-0000-000000000001', 'portraits', 'Portraits', true), ('aaaaaaaa-0000-0000-0000-000000000002', 'hidden-album', 'Hidden', false);
   insert into public.photos (album_id, url) values ('aaaaaaaa-0000-0000-0000-000000000001', 'a.webp'), ('aaaaaaaa-0000-0000-0000-000000000002', 'b.webp');

@@ -165,6 +165,8 @@ Two-factor login still applies after GitHub.
 4. **Vercel → Settings → Environment Variables**: add `PUBLIC_GITHUB_LOGIN` = your GitHub username (e.g. `onebismark`), then **Redeploy**.
 5. Sign in with your email and password → **Account → Sign-in methods → Connect GitHub** → approve on GitHub.
 
+**Optional: skip the 2FA code for GitHub sign-ins.** After re-running `supabase/schema.sql`, sign in with email + password + 2FA code, then tick **Account → Sign-in methods → "Skip the 2FA code when I use Continue with GitHub"**. GitHub then counts as your second step, so keep two-factor login on in your GitHub account. Email/password sign-ins still ask for the code. If a different GitHub account is ever connected to your login, the code is required again automatically.
+
 From then on, use **Continue with GitHub** on the sign-in page. To remove it: Account → Sign-in methods → Disconnect GitHub, and delete `PUBLIC_GITHUB_LOGIN`.
 
 ## Weekly backups
