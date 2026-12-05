@@ -14,6 +14,7 @@ export default function dashboardHost() {
     name: 'dashboard-host',
     hooks: {
       'astro:build:done': async ({ logger }) => {
+        await addShortLinks(logger);
         const dash = (process.env.DASHBOARD_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
         if (!dash) return;
         const site = (process.env.SITE_HOST || 'lordbismark.me').trim().toLowerCase();
@@ -45,4 +46,25 @@ export default function dashboardHost() {
       },
     },
   };
+}
+
+// ── Short links ─────────────────────────────────────────────────
+// Answered by Vercel's edge before any page loads (no HTML, no JavaScript):
+// the browser goes straight to the destination. 307 = temporary, so browsers
+// don't remember it forever if a link changes later.
+export const SHORT_LINKS = {
+  '/chat': 'https://blacksky.community/profile/did:plc:n2romueix7j5qqlc6n4263qv',
+};
+
+async function addShortLinks(logger) {
+  const file = new URL('../.vercel/output/config.json', import.meta.url);
+  let config;
+  try { config = JSON.parse(await readFile(file, 'utf8')); } catch { return; }
+  const esc = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rules = Object.entries(SHORT_LINKS).map(([from, to]) => ({
+    src: `^${esc(from)}/?$`, status: 307, headers: { Location: to, 'Cache-Control': 'public, max-age=0, must-revalidate' },
+  }));
+  config.routes = [...rules, ...(config.routes ?? [])];
+  await writeFile(file, JSON.stringify(config, null, '\t'));
+  logger.info(`Short links: ${Object.keys(SHORT_LINKS).join(', ')}`);
 }

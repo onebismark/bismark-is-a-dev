@@ -16,7 +16,7 @@ export interface SitePage {
 }
 
 /** URLs that belong to code, so a CMS page can't take them over. */
-export const RESERVED_SLUGS = ['', 'index', 'blog', 'tools', 'projects', 'api', 'dashboard', 'cms-dashboard', 'guest-admin', 'photography', '404', '_astro', '_image', 'sitemap-index.xml', 'robots.txt', 'rss.xml', 'search', 'search.json', 'preview', 'og', 'subscribe'];
+export const RESERVED_SLUGS = ['', 'index', 'blog', 'tools', 'projects', 'api', 'dashboard', 'cms-dashboard', 'guest-admin', 'photography', '404', '_astro', '_image', 'sitemap-index.xml', 'robots.txt', 'rss.xml', 'search', 'search.json', 'preview', 'og', 'subscribe', 'chat'];
 
 import { merge } from './content-merge';
 export { merge };
