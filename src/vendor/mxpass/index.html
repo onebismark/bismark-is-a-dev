@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; frame-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
     <meta name="description" content="MXPass: private, offline KeePass-compatible password manager by Markmix Digital." />
@@ -16,8 +16,9 @@
     <title>MXPass</title>
     <link rel="preload" href="/tools/mxpass/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/tools/mxpass/assets/syne-latin-600-normal-BiwQbQXw.woff2" as="font" type="font/woff2" crossorigin />
-    <script type="module" crossorigin src="/tools/mxpass/assets/index-BNYoZBIZ.js"></script>
-    <link rel="stylesheet" crossorigin href="/tools/mxpass/assets/index-BtoXcibV.css">
+    <script type="module" crossorigin src="/tools/mxpass/assets/main-TGvSrX5_.js"></script>
+    <link rel="modulepreload" crossorigin href="/tools/mxpass/assets/config-BJTzxUHC.js">
+    <link rel="stylesheet" crossorigin href="/tools/mxpass/assets/main-BnXCDyti.css">
   </head>
   <body>
     <div id="app"></div>
