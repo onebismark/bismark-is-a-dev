@@ -6,6 +6,12 @@ const link: Field[] = [
   { k: 'href', label: 'Link (URL or /page)', type: 'url' },
 ];
 const cta = (k: string, label: string): Field => ({ k, label, type: 'group', fields: link });
+/** The same "Google & sharing" box on every page. */
+const seoGroup = (page: string): Field => ({ k: 'seo', label: 'Google & sharing', type: 'group', fields: [
+  { k: 'metaTitle', label: `Title in Google and browser tabs for ${page} (blank = automatic)`, type: 'text', help: 'About 50–60 characters.' },
+  { k: 'ogImage', label: 'Image when this page is shared (1200×630)', type: 'image', help: 'Blank = a branded image is made automatically.' },
+  { k: 'noindex', label: 'Hide this page from Google', type: 'bool' },
+] });
 const sectionHead: Field[] = [
   { k: 'kicker', label: 'Small label above', type: 'text' },
   { k: 'title', label: 'Heading', type: 'text' },
@@ -50,6 +56,10 @@ export const siteSchema: Field[] = [
 ];
 
 export const homeSchema: Field[] = [
+  { k: 'seo', label: 'Sharing image & visibility', type: 'group', fields: [
+    { k: 'ogImage', label: 'Image when the homepage is shared (1200×630)', type: 'image', help: 'Blank = a branded image is made automatically.' },
+    { k: 'noindex', label: 'Hide the homepage from Google', type: 'bool' },
+  ] },
   { k: 'eyebrow', label: 'Status badge', type: 'text', help: 'Small pill above your name. Blank hides it.' },
   { k: 'greeting', label: 'Greeting', type: 'text' },
   { k: 'name', label: 'Name (gold)', type: 'text' },
@@ -101,13 +111,14 @@ export const toolsSchema: Field[] = [
   { k: 'title', label: 'Page heading', type: 'text' },
   { k: 'titleAccent', label: 'Heading (gold italic part)', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea' },
-  { k: 'items', label: 'Tools listed (on /tools and the homepage)', type: 'list', itemLabel: 'tool', titleKey: 'name', fields: [
+  { k: 'items', label: 'Tools shown on the homepage (MXPass is here; the rest link to the Markmix Digital site)', type: 'list', itemLabel: 'tool', titleKey: 'name', fields: [
     { k: 'name', label: 'Name', type: 'text' }, { k: 'href', label: 'Link', type: 'url' }, { k: 'text', label: 'Short description', type: 'textarea', rows: 2 },
   ] },
   { k: 'metaDescription', label: 'Search result description', type: 'textarea', rows: 2 },
 ];
 
 export const blogSchema: Field[] = [
+  seoGroup('the blog'),
   { k: 'kicker', label: 'Small label', type: 'text' },
   { k: 'title', label: 'Heading', type: 'text' },
   { k: 'titleAccent', label: 'Heading (gold italic end)', type: 'text' },
@@ -117,6 +128,7 @@ export const blogSchema: Field[] = [
 ];
 
 export const projectsPageSchema: Field[] = [
+  seoGroup('the projects page'),
   { k: 'tag', label: 'Small label', type: 'text' },
   { k: 'title', label: 'Heading', type: 'text' },
   { k: 'titleAccent', label: 'Heading (gold part)', type: 'text' },
@@ -157,6 +169,7 @@ export const notFoundSchema: Field[] = [
 ];
 
 export const photographySchema: Field[] = [
+  seoGroup('the photography page'),
   { k: 'kicker', label: 'Small label', type: 'text' },
   { k: 'title', label: 'Heading', type: 'text' },
   { k: 'titleAccent', label: 'Heading (gold italic end)', type: 'text' },

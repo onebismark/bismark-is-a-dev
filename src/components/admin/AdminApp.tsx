@@ -6,7 +6,7 @@ import { Login, SetPassword, MfaChallenge } from './Auth';
 import { Overview } from './Overview';
 import { publish } from './publish';
 import { Bell } from './Bell';
-import { siteUrl, sectionPath, sectionFromUrl } from './hosts';
+import { siteUrl, sectionPath, sectionFromUrl, dashboardBase } from './hosts';
 import { rejectOtherGitHub } from './github';
 import { confirmLeave } from './unsaved';
 import { useIdleSignOut } from './idle';
@@ -77,6 +77,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   const [section, setSection] = useState<Section>(() => (sectionFromUrl() as Section | null) ?? initial);
   const [editPostId, setEditPostId] = useState<string | undefined>();
   const [counts, setCounts] = useState({ pending: 0, unread: 0, comments: 0 });
+  const [mmLeads, setMmLeads] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [palette, setPalette] = useState<preact.ComponentType<any> | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -106,6 +107,9 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
       supabase.from('comments').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     ]);
     setCounts({ pending: g.count ?? 0, unread: m.count ?? 0, comments: c.count ?? 0 });
+    // New quote requests on the Markmix Digital website (shown on the switch). Fine if Markmix isn't set up.
+    const mm = await supabase.from('mm_leads').select('id', { count: 'exact', head: true }).eq('status', 'new');
+    setMmLeads(mm.error ? 0 : mm.count ?? 0);
   }
 
   useEffect(() => {
@@ -132,8 +136,16 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   // Log each new sign-in (the server emails you about new devices).
   useEffect(() => { if (status === 'in' && session) logSignIn(session.access_token); }, [status]);
 
+  // Came from the Markmix dashboard (/md) and had to sign in first? Go back there.
+  useEffect(() => {
+    if (status !== 'in') return;
+    let back: string | null = null;
+    try { back = sessionStorage.getItem('after-sign-in'); sessionStorage.removeItem('after-sign-in'); } catch { /* ignore */ }
+    if (back && back.startsWith(`${dashboardBase()}/md`)) location.replace(back);
+  }, [status]);
+
   const total = counts.pending + counts.unread + counts.comments;
-  useEffect(() => { document.title = `${total ? `(${total}) ` : ''}${SECTIONS.find((s) => s.id === section)?.label ?? 'Dashboard'} — Markmix CMS`; }, [total, section]);
+  useEffect(() => { document.title = `${total ? `(${total}) ` : ''}${SECTIONS.find((s) => s.id === section)?.label ?? 'Dashboard'} — lordbismark.me`; }, [total, section]);
 
   const nav: Nav = {
     go: (s, opts) => {
@@ -219,6 +231,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   const actions: PaletteAction[] = [
     { label: 'Write a new post', run: () => nav.go('posts', { editId: 'new' }) },
     { label: 'Publish now (refresh the live site)', run: () => publish() },
+    { label: 'Switch to the Markmix Digital dashboard', hint: '/md', run: () => { location.href = `${dashboardBase()}/md`; } },
     { label: 'View the live site', hint: 'opens a new tab', run: () => window.open(siteUrl('/'), '_blank', 'noopener') },
     { label: 'Switch light / dark mode', run: toggleTheme },
     { label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
@@ -230,7 +243,11 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
       <IdleGuard minutes={Number(session?.user.user_metadata?.idle_minutes ?? 60)} />
       {menuOpen && <div class="adm-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside class="adm-side" aria-label="Dashboard">
-        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true">⬡</span> Markmix <em>CMS</em></a>
+        <div class="adm-switch" role="group" aria-label="Which website">
+          <span aria-current="page">lordbismark.me</span>
+          <a href={`${dashboardBase()}/md`}>Markmix Digital{mmLeads > 0 && <span class="adm-badge" aria-label={`${mmLeads} new quote requests`}>{mmLeads}</span>}</a>
+        </div>
+        <a class="adm-brand" href={siteUrl("/")}><span class="brand-mark" aria-hidden="true">L</span> Lord <em>Bismark</em></a>
         <nav>
           <ul>
             {SECTIONS.map((s, i) => (

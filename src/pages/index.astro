@@ -19,6 +19,6 @@ const jsonLd = {
 };
 ---
 
-<Layout title={home.metaTitle} description={home.metaDescription} ogType="profile" jsonLd={jsonLd} ogImageAlt={`${home.portraitName} — ${home.headline} ${home.headlineAccent}`.trim()} content={content}>
+<Layout title={home.metaTitle} description={home.metaDescription} noindex={home.seo?.noindex} ogImageUrl={home.seo?.ogImage || undefined} ogType="profile" jsonLd={jsonLd} ogImageAlt={`${home.portraitName} — ${home.headline} ${home.headlineAccent}`.trim()} content={content}>
   <Home content={content} />
 </Layout>

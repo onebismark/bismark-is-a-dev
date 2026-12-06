@@ -136,6 +136,16 @@ After that:
 
 To undo it, delete the `DASHBOARD_HOST` variable and redeploy.
 
+## Markmix Digital: one switch away
+
+The company has its own website (Markmix-Digital/website). Its dashboard also opens inside this one:
+
+- Click **Markmix Digital** in the switch at the top of the dashboard menu, or go to **ctrl.lordbismark.me/md** (sections at `/md/leads`, `/md/work` …). You're already signed in; there you're the super admin.
+- The number on the switch counts new Markmix quote requests.
+- The Markmix pages and tools moved off this site and redirect there: `/tools` (except MXPass), `/services`, `/company`, `/contact-company`. **MXPass stays here** at `/tools/mxpass`, with the short address **lordbismark.me/mxpass**.
+- Set `PUBLIC_MARKMIX_URL` in Vercel if the Markmix site gets its own domain (default `https://markmix-digital.vercel.app`), then redeploy.
+- Optional: `supabase/brand-cleanup.sql` removes "• Markmix Digital" from old page titles here (preview first; it only changes titles).
+
 ## "Verify you are human" on the dashboard sign-in (Cloudflare Turnstile)
 
 Blocks bots on sign-in, email sign-in links and password resets. Supabase checks every token itself, so bots that skip the page and call the login API directly are blocked too. Do the steps **in this order**; doing step 3 first would block your own sign-in:

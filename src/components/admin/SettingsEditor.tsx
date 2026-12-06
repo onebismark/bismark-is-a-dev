@@ -38,7 +38,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
     setSaved(JSON.stringify(value)); setCustomised(true);
-    setMsg({ kind: 'ok', text: await publish(({ home: ['/'], blog: ['/blog'], tools: ['/tools'], projects_page: ['/projects'], photography: ['/photography'] } as Record<string, string[]>)[settingsKey] ?? []) });
+    setMsg({ kind: 'ok', text: await publish(({ home: ['/'], blog: ['/blog'], tools: ['/'], projects_page: ['/projects'], photography: ['/photography'] } as Record<string, string[]>)[settingsKey] ?? []) });
   }
 
   async function reset() {

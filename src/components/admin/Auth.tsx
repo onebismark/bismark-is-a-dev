@@ -35,7 +35,7 @@ export function AuthShell({ children, step }: { children: preact.ComponentChildr
     <div class="auth">
       <aside class="auth-side" aria-hidden="true">
         <div class="auth-side-in">
-          <span class="auth-logo"><span class="brand-mark">⬡</span> Markmix <em>CMS</em></span>
+          <span class="auth-logo"><span class="brand-mark">L</span> Lord <em>Bismark</em></span>
           <div class="auth-hello">
             <img src="/profile-pic.webp" alt="" width="88" height="88" class="auth-avatar" />
             <p class="auth-kicker">{greeting()}</p>
@@ -44,6 +44,7 @@ export function AuthShell({ children, step }: { children: preact.ComponentChildr
           <ul class="auth-points">
             <li>Pages, posts and photos</li>
             <li>Messages and comments</li>
+            <li>Markmix Digital, one switch away</li>
             <li>Protected with two-factor login</li>
           </ul>
         </div>
@@ -54,7 +55,7 @@ export function AuthShell({ children, step }: { children: preact.ComponentChildr
           <button type="button" class="icon-btn" aria-label="Switch light or dark mode" onClick={toggleTheme}>◐</button>
         </header>
         <div class="auth-box">
-          <span class="auth-logo auth-logo-sm" aria-hidden="true"><span class="brand-mark">⬡</span> Markmix <em>CMS</em></span>
+          <span class="auth-logo auth-logo-sm" aria-hidden="true"><span class="brand-mark">L</span> Lord <em>Bismark</em></span>
           {step && <p class="auth-step">{step}</p>}
           {!online && <p class="adm-msg warn" role="status">You're offline. Check your connection, then try again.</p>}
           {children}

@@ -2,16 +2,17 @@
 import Layout from '../layouts/Layout.astro';
 import { getProjects, type Project } from '../lib/supabase';
 import { getContent } from '../lib/content';
+import { markmix } from '../lib/markmix';
 
 // Rendered on Vercel and cached (ISR): edits in the dashboard show up within a minute.
 export const prerender = false;
 
 const fallback: Omit<Project, 'id' | 'published'>[] = [
-  { title: 'Client-Side Web Utilities Suite', category: 'Web & Browser Utilities', sort_order: 1, url: '/tools', link_label: 'Open the tools',
+  { title: 'Client-Side Web Utilities Suite', category: 'Web & Browser Utilities', sort_order: 1, url: markmix('/tools'), link_label: 'Open the tools',
     tech: ['HTML5', 'CSS3', 'JavaScript'], description: 'Browser-based utilities including ZIP Creator & Extractor, QR Code Generator, Age Calculator, and File Converter built for quick local use.' },
   { title: 'Responsive Web & Profile Pages', category: 'Web & Browser Utilities', sort_order: 2, url: 'https://lordbismark.me/', link_label: 'lordbismark.me',
     tech: ['Astro', 'CSS', 'Vercel'], description: 'Clean, responsive web pages with theme toggling, accessible navigation, and low-overhead static delivery.' },
-  { title: 'Monochrome, Portrait & Flyer Work', category: 'Visual & Photography', sort_order: 3, url: '/contact-company', link_label: 'Inquire about work',
+  { title: 'Monochrome, Portrait & Flyer Work', category: 'Visual & Photography', sort_order: 3, url: '/contact', link_label: 'Ask about photography',
     tech: ['Photoshop', 'Portraits', 'Print & Flyers'], description: 'Portrait edits, monochrome film-grain silhouettes, flyers, and print-ready layouts crafted for clear visual hierarchy.' },
 ];
 
@@ -21,7 +22,7 @@ const groups = new Map<string, typeof list>();
 for (const p of list) groups.set(p.category || 'Projects', [...(groups.get(p.category || 'Projects') ?? []), p]);
 ---
 
-<Layout title={`${pp.title} ${pp.titleAccent} — Markmix Digital`} description={pp.metaDescription}>
+<Layout title={pp.seo?.metaTitle || `${pp.title} ${pp.titleAccent} — Lord Bismark`.replace(/\s+/g, ' ')} description={pp.metaDescription} noindex={pp.seo?.noindex} ogImageUrl={pp.seo?.ogImage || undefined}>
   <div class="container">
 <header class="page-header">
 <div class="page-tag">{pp.tag}</div>

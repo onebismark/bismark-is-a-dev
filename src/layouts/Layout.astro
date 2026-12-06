@@ -1,4 +1,5 @@
 ---
+import { MARKMIX_URL } from '../lib/markmix';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
@@ -82,10 +83,11 @@ const person = {
   url: `${base}/`,
   image: avatar,
   jobTitle: site.jobTitle || undefined,
-  worksFor: site.organization ? { '@type': 'Organization', name: site.organization, url: `${base}/company` } : undefined,
+  // Founder of Markmix Digital: Google links this page to the company's own website.
+  worksFor: site.organization ? { '@type': 'Organization', name: site.organization, url: `${MARKMIX_URL}/` } : undefined,
   address: site.locality || site.country ? { '@type': 'PostalAddress', addressLocality: site.locality || undefined, addressCountry: site.country || undefined } : undefined,
   knowsAbout: site.knowsAbout?.length ? site.knowsAbout : undefined,
-  sameAs: socialLinks,
+  sameAs: [...socialLinks, ...(site.organization ? [`${MARKMIX_URL}/about`] : [])],
 };
 const website = {
   '@type': 'WebSite',

@@ -15,6 +15,7 @@ export default function dashboardHost() {
     hooks: {
       'astro:build:done': async ({ logger }) => {
         await addShortLinks(logger);
+        await addMarkmixDashboard(logger);
         const dash = (process.env.DASHBOARD_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
         if (!dash) return;
         const site = (process.env.SITE_HOST || 'lordbismark.me').trim().toLowerCase();
@@ -36,6 +37,8 @@ export default function dashboardHost() {
           { src: '^/(.*)$', has: onDash, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }, continue: true },
           { src: '^/dashboard(?:/(.*?))?/?$', has: onDash, status: 308, headers: { Location: '/$1' } },
           { src: '^/$', has: onDash, dest: `/${pageFile('')}` },
+          // the Markmix Digital dashboard inside this one: ctrl.lordbismark.me/md, /md/leads …
+          { src: '^/md(?:/[a-z_]*)?/?$', has: onDash, dest: `/${MD_PAGE}` },
           { src: `^/(${sections})/?$`, has: onDash, dest: `/${pageFile('overview').replace('overview', '$1')}` },
           // public pages asked for on the dashboard host go to the main site (files, APIs and previews stay)
           { src: '^/(?!api/|preview/|_astro/|_vercel/|_image|_server-islands/)([^.]*)$', has: onDash, status: 308, headers: { Location: `https://${site}/$1` } },
@@ -48,12 +51,44 @@ export default function dashboardHost() {
   };
 }
 
+// ── The Markmix Digital dashboard at /dashboard/md/<section> ────
+// (Static files are written after this hook runs, so the page's path is fixed here: src/pages/dashboard/md.astro.)
+const MD_PAGE = 'dashboard/md/index.html';
+// One page (dashboard/md) answers every Markmix section address; the app inside picks the section.
+async function addMarkmixDashboard(logger) {
+  const file = new URL('../.vercel/output/config.json', import.meta.url);
+  let config;
+  try { config = JSON.parse(await readFile(file, 'utf8')); } catch { return; }
+  config.routes = [{ src: '^/dashboard/md/[a-z_]+/?$', dest: `/${MD_PAGE}` }, ...(config.routes ?? [])];
+  await writeFile(file, JSON.stringify(config, null, '\t'));
+  logger.info('Markmix Digital dashboard at /dashboard/md (and /md on the dashboard host)');
+}
+
 // ── Short links ─────────────────────────────────────────────────
 // Answered by Vercel's edge before any page loads (no HTML, no JavaScript):
 // the browser goes straight to the destination. 307 = temporary, so browsers
 // don't remember it forever if a link changes later.
 export const SHORT_LINKS = {
   '/chat': 'https://blacksky.community/profile/did:plc:n2romueix7j5qqlc6n4263qv',
+  // MXPass stays on this site; /mxpass is its short address.
+  '/mxpass': '/tools/mxpass',
+};
+
+// ── Moved to the Markmix Digital website ────────────────────────
+// The company's pages and the free tools live on the Markmix site now (MXPass stays here).
+// 308 = permanent, so old links and search rankings carry over.
+const MARKMIX = (process.env.PUBLIC_MARKMIX_URL || 'https://markmix-digital.vercel.app').replace(/\/$/, '');
+export const MOVED = {
+  '/tools': '/tools',
+  '/tools/qr-code-generator': '/tools/qr-code-generator',
+  '/tools/file-converter': '/tools/file-converter',
+  '/tools/zip-creator': '/tools/zip-creator',
+  '/tools/zip-extractor': '/tools/zip-extractor',
+  '/tools/age-calculator': '/tools/age-calculator',
+  '/services': '/services',
+  '/company': '/about',
+  '/about-company': '/about',
+  '/contact-company': '/contact',
 };
 
 async function addShortLinks(logger) {
@@ -61,10 +96,15 @@ async function addShortLinks(logger) {
   let config;
   try { config = JSON.parse(await readFile(file, 'utf8')); } catch { return; }
   const esc = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const rules = Object.entries(SHORT_LINKS).map(([from, to]) => ({
-    src: `^${esc(from)}/?$`, status: 307, headers: { Location: to, 'Cache-Control': 'public, max-age=0, must-revalidate' },
-  }));
+  const rules = [
+    ...Object.entries(SHORT_LINKS).map(([from, to]) => ({
+      src: `^${esc(from)}/?$`, status: 307, headers: { Location: to, 'Cache-Control': 'public, max-age=0, must-revalidate' },
+    })),
+    ...Object.entries(MOVED).map(([from, to]) => ({
+      src: `^${esc(from)}/?$`, status: 308, headers: { Location: MARKMIX + to },
+    })),
+  ];
   config.routes = [...rules, ...(config.routes ?? [])];
   await writeFile(file, JSON.stringify(config, null, '\t'));
-  logger.info(`Short links: ${Object.keys(SHORT_LINKS).join(', ')}`);
+  logger.info(`Short links: ${Object.keys(SHORT_LINKS).join(', ')}; moved to ${MARKMIX}: ${Object.keys(MOVED).join(', ')}`);
 }

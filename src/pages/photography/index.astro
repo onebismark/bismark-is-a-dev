@@ -17,7 +17,7 @@ const jsonLd = {
 };
 ---
 
-<Layout title={`${pg.kicker} — ${pg.title} ${pg.titleAccent}`.replace(/\s+/g, ' ')} description={pg.metaDescription} content={content} ogKicker="Photography" jsonLd={jsonLd}>
+<Layout title={pg.seo?.metaTitle || `${pg.kicker} — ${pg.title} ${pg.titleAccent}`.replace(/\s+/g, ' ')} description={pg.metaDescription} noindex={pg.seo?.noindex} ogImageUrl={pg.seo?.ogImage || undefined} content={content} ogKicker="Photography" jsonLd={jsonLd}>
   <div class="ph wrap">
     <header class="ph-head">
       <p class="kicker">{pg.kicker}</p>

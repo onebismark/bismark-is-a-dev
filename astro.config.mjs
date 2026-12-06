@@ -39,7 +39,6 @@ export default defineConfig({
     '/index': '/',
     '/index.html': '/',
     '/index-blog': '/blog',
-    '/about-company': '/company',
     // the dashboard used to live at /cms-dashboard and /guest-admin
     '/cms-dashboard': '/dashboard',
     '/cms-dashboard.html': '/dashboard',

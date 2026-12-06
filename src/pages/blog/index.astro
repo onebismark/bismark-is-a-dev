@@ -45,7 +45,7 @@ const jsonLd = {
 };
 ---
 
-<Layout title={`${blog.kicker} — ${blog.title} ${blog.titleAccent}`.replace(/\s+/g, ' ')} description={blog.metaDescription} content={content} ogKicker="Blog" jsonLd={jsonLd}>
+<Layout title={blog.seo?.metaTitle || `${blog.kicker} — ${blog.title} ${blog.titleAccent}`.replace(/\s+/g, ' ')} description={blog.metaDescription} noindex={blog.seo?.noindex} ogImageUrl={blog.seo?.ogImage || undefined} content={content} ogKicker="Blog" jsonLd={jsonLd}>
   <div class="blog wrap">
     <header class="blog-head">
       <p class="kicker">{blog.kicker}</p>

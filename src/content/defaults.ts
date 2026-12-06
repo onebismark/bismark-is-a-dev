@@ -1,7 +1,11 @@
 // Default content for the whole site. Everything here can be changed in the
 // dashboard (/dashboard); edits are stored in the database and override these values.
+import { markmix } from '../lib/markmix';
 
 export interface Link { label: string; href: string }
+/** Each page's own Google & sharing settings. Blank = automatic. */
+export interface PageSeo { metaTitle: string; ogImage: string; noindex: boolean }
+const seo = (): PageSeo => ({ metaTitle: '', ogImage: '', noindex: false });
 export interface Cta { label: string; href: string }
 export interface SectionHead { kicker: string; title: string; titleAccent: string; linkLabel: string; linkHref: string }
 export interface ThemeColors { bg: string; surface: string; text: string; muted: string; accent: string }
@@ -42,6 +46,7 @@ export interface SiteSettings {
 }
 
 export interface HomeContent {
+  seo: PageSeo;
   metaTitle: string;
   metaDescription: string;
   eyebrow: string;
@@ -91,8 +96,8 @@ export interface ToolsContent {
   items: { name: string; href: string; text: string }[];
 }
 
-export interface BlogContent { kicker: string; title: string; titleAccent: string; intro: string; guestCtaLabel: string; metaDescription: string }
-export interface ProjectsPageContent { tag: string; title: string; titleAccent: string; subtitle: string; metaDescription: string }
+export interface BlogContent { seo: PageSeo; kicker: string; title: string; titleAccent: string; intro: string; guestCtaLabel: string; metaDescription: string }
+export interface ProjectsPageContent { seo: PageSeo; tag: string; title: string; titleAccent: string; subtitle: string; metaDescription: string }
 export interface ThemeContent { dark: ThemeColors; light: ThemeColors }
 
 export interface EmailsContent {
@@ -106,7 +111,7 @@ export interface EmailsContent {
   newsletterSignupTitle: string;
   newsletterSignupText: string;
 }
-export interface PhotographyContent { kicker: string; title: string; titleAccent: string; intro: string; metaDescription: string }
+export interface PhotographyContent { seo: PageSeo; kicker: string; title: string; titleAccent: string; intro: string; metaDescription: string }
 export interface NotFoundContent { kicker: string; title: string; text: string; primary: Cta; secondary: Cta }
 
 export interface SiteContent {
@@ -127,36 +132,34 @@ export const defaults: SiteContent = {
   site: {
     brandFirst: 'Lord',
     brandSecond: 'Bismark',
-    defaultTitle: 'Lord Bismark • Markmix Digital',
+    defaultTitle: 'Lord Bismark',
     description: 'Bismark Agyapong (Lord Bismark) — web developer, photographer, IT student at KNUST and founder of Markmix Digital.',
     author: 'Bismark Agyapong (Lord Bismark)',
     twitterHandle: '@onebismark_',
     avatarUrl: '',
-    footerBrandFirst: 'Markmix',
-    footerBrandSecond: 'Digital',
-    footerBlurb: 'Web tools, design and photography from Kumasi, Ghana.',
-    copyright: 'Bismark Agyapong · Markmix Digital. All rights reserved.',
+    footerBrandFirst: 'Lord',
+    footerBrandSecond: 'Bismark',
+    footerBlurb: 'Web developer and photographer in Kumasi, Ghana. Founder of Markmix Digital.',
+    copyright: 'Bismark Agyapong. All rights reserved.',
     copyrightStartYear: '2023',
     nav: [
       { label: 'About', href: '/about' },
       { label: 'Projects', href: '/projects' },
       { label: 'Photography', href: '/photography' },
-      { label: 'Services', href: '/services' },
-      { label: 'Tools', href: '/tools' },
       { label: 'Blog', href: '/blog' },
       { label: 'Now', href: '/now' },
       { label: 'Contact', href: '/contact' },
     ],
     footerColumns: [
       { title: 'Me', links: [{ label: 'About', href: '/about' }, { label: 'Now', href: '/now' }, { label: 'Uses', href: '/uses' }, { label: 'Colophon', href: '/colophon' }, { label: 'Blog', href: '/blog' }] },
-      { title: 'Studio', links: [{ label: 'Markmix Digital', href: '/company' }, { label: 'Services', href: '/services' }, { label: 'Projects', href: '/projects' }, { label: 'Tools', href: '/tools' }, { label: 'Resources', href: '/resources' }] },
-      { title: 'Connect', links: [{ label: 'Contact', href: '/contact' }, { label: 'Studio inquiries', href: '/contact-company' }, { label: 'Write a guest post', href: '/guest' }, { label: 'FAQ', href: '/faq' }, { label: 'GitHub', href: 'https://github.com/onebismark' }] },
+      { title: 'Markmix Digital', links: [{ label: 'The company', href: markmix('/') }, { label: 'Services', href: markmix('/services') }, { label: 'Free tools', href: markmix('/tools') }, { label: 'MXPass', href: '/mxpass' }, { label: 'Resources', href: '/resources' }] },
+      { title: 'Connect', links: [{ label: 'Contact', href: '/contact' }, { label: 'Hire Markmix Digital', href: markmix('/contact') }, { label: 'Write a guest post', href: '/guest' }, { label: 'FAQ', href: '/faq' }, { label: 'GitHub', href: 'https://github.com/onebismark' }] },
       { title: 'Site', links: [{ label: 'Sitemap', href: '/sitemap' }, { label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }] },
     ],
     footerNav: [
       { label: 'About', href: '/about' },
       { label: 'Projects', href: '/projects' },
-      { label: 'Free tools', href: '/tools' },
+      { label: 'MXPass', href: '/mxpass' },
       { label: 'Photography', href: '/photography' },
       { label: 'Blog', href: '/blog' },
       { label: 'Now', href: '/now' },
@@ -193,6 +196,7 @@ export const defaults: SiteContent = {
   },
 
   home: {
+    seo: seo(),
     metaTitle: 'Lord Bismark — Web Developer & Photographer, Ghana',
     metaDescription: 'Bismark Agyapong (Lord Bismark): web developer, photographer and IT student at KNUST in Kumasi, Ghana, and founder of Markmix Digital.',
     eyebrow: 'Open to collaborations · Kumasi, Ghana',
@@ -215,7 +219,7 @@ export const defaults: SiteContent = {
       { label: 'Values', value: 'Clarity · Autonomy · Deliberate craft' },
     ],
     doing: {
-      ...head('What I do', 'Practical builds,', 'made with care.', 'Services →', '/services'),
+      ...head('What I do', 'Practical builds,', 'made with care.', 'Markmix Digital services →', markmix('/services')),
       items: [
         { title: 'Web development', text: 'Responsive sites and interfaces with HTML, CSS and JavaScript, delivered fast and static-first.' },
         { title: 'Browser utilities', text: 'Client-side tools such as generators, calculators and converters that run entirely on your device.' },
@@ -235,12 +239,12 @@ export const defaults: SiteContent = {
     work: {
       ...head('Selected work', "Things I've", 'shipped.', 'All projects →', '/projects'),
       items: [
-        { title: 'Private browser tools', tag: 'Markmix Digital', text: 'Password manager, QR codes, ZIP and file conversion. Everything runs on your device.', tech: ['HTML5', 'CSS3', 'JavaScript'], href: '/tools', image: '/images/work-tools.webp', imageAlt: 'The Markmix Digital tools page in dark mode' },
+        { title: 'Private browser tools', tag: 'Markmix Digital', text: 'Password manager, QR codes, ZIP and file conversion. Everything runs on your device.', tech: ['HTML5', 'CSS3', 'JavaScript'], href: markmix('/tools'), image: '/images/work-tools.webp', imageAlt: 'The Markmix Digital tools page in dark mode' },
         { title: 'Fast, responsive websites', tag: 'Web', text: 'Clean pages that load instantly, work on every screen and are easy to edit.', tech: ['Astro', 'CSS', 'Vercel'], href: '/projects', image: '/images/work-web.webp', imageAlt: 'The About page of lordbismark.me in light mode' },
         { title: 'Portraits & monochrome', tag: 'Photography', text: 'Portrait edits, film-grain monochrome, flyers and print-ready layouts.', tech: ['Photoshop', 'Portraits', 'Print'], href: '/photography', image: '/images/work-visuals.webp', imageAlt: 'Black-and-white photo of a man reading a newspaper' },
       ],
     },
-    toolsSection: { ...head('Free tools', 'Private tools that run', 'in your browser.', 'All tools →', '/tools'), featured: ['/tools/mxpass', '/tools/qr-code-generator', '/tools/file-converter'] },
+    toolsSection: { ...head('Free tools', 'Private tools that run', 'in your browser.', 'All tools at Markmix Digital →', markmix('/tools')), featured: ['/mxpass', markmix('/tools/qr-code-generator'), markmix('/tools/file-converter')] },
     uses: {
       ...head('Setup', 'What I', 'use.', 'Full setup →', '/uses'),
       items: [
@@ -257,7 +261,7 @@ export const defaults: SiteContent = {
       title: 'Need a site, a tool, or a',
       titleAccent: 'visual?',
       text: "Tell me what you need and your timeline. I'll reply with a straightforward plan and estimate.",
-      primary: { label: 'Start a project', href: '/contact-company' },
+      primary: { label: 'Start a project', href: markmix('/contact') },
       secondary: { label: 'Just say hello', href: '/contact' },
     },
     showSections: { facts: true, doing: true, now: true, work: true, tools: true, uses: true, cta: true },
@@ -285,19 +289,21 @@ export const defaults: SiteContent = {
   tools: {
     title: 'Web',
     titleAccent: 'tools',
-    intro: 'Practical utilities from Markmix Digital. Everything runs in your browser, so your files never leave your device.',
-    metaDescription: 'Free, private browser utilities from Markmix Digital: MXPass password manager, QR code generator, ZIP creator and extractor, file converter and age calculator. Nothing is uploaded.',
+    intro: 'MXPass lives here; the other free tools are on the Markmix Digital website. Everything runs in your browser, so your files never leave your device.',
+    metaDescription: 'MXPass, a private offline password manager, plus free browser tools from Markmix Digital. Nothing is uploaded.',
+    // Used by the homepage's "Free tools" section. The tools themselves (except MXPass) are on the Markmix site.
     items: [
-      { name: 'MXPass', href: '/tools/mxpass', text: 'Private, offline password manager. Works with KeePass files.' },
-      { name: 'QR Code Generator', href: '/tools/qr-code-generator', text: 'Clean QR codes for links, text, Wi-Fi and contacts.' },
-      { name: 'ZIP Creator', href: '/tools/zip-creator', text: 'Bundle files into a ZIP right in your browser.' },
-      { name: 'ZIP Extractor', href: '/tools/zip-extractor', text: "Open ZIP archives and download what's inside." },
-      { name: 'File Converter', href: '/tools/file-converter', text: 'Convert images to PNG, JPG, WebP or AVIF and shrink them.' },
-      { name: 'Age Calculator', href: '/tools/age-calculator', text: "Your exact age, and the time you've spent on earth." },
+      { name: 'MXPass', href: '/mxpass', text: 'Private, offline password manager. Works with KeePass files.' },
+      { name: 'QR Code Generator', href: markmix('/tools/qr-code-generator'), text: 'Clean QR codes for links, text, Wi-Fi and contacts.' },
+      { name: 'ZIP Creator', href: markmix('/tools/zip-creator'), text: 'Bundle files into a ZIP right in your browser.' },
+      { name: 'ZIP Extractor', href: markmix('/tools/zip-extractor'), text: "Open ZIP archives and download what's inside." },
+      { name: 'File Converter', href: markmix('/tools/file-converter'), text: 'Convert images to PNG, JPG, WebP or AVIF and shrink them.' },
+      { name: 'Age Calculator', href: markmix('/tools/age-calculator'), text: "Your exact age, and the time you've spent on earth." },
     ],
   },
 
   blog: {
+    seo: seo(),
     kicker: 'Blog',
     title: 'Notes on the',
     titleAccent: 'craft.',
@@ -307,7 +313,8 @@ export const defaults: SiteContent = {
   },
 
   projects_page: {
-    tag: '💼 Markmix Digital (2023 - present)',
+    seo: seo(),
+    tag: 'Projects & work',
     title: 'Selected',
     titleAccent: 'Projects',
     subtitle: 'Browser utilities, web builds, and visual/photography work.',
@@ -321,12 +328,13 @@ export const defaults: SiteContent = {
     guestAutoReply: true,
     guestSubject: 'We received your guest post: {title}',
     guestBody: 'Hi {name},\n\nThanks for submitting "{title}". I review every submission personally and will get back to you within 5–7 business days.',
-    signature: '— Bismark Agyapong\nMarkmix Digital · https://lordbismark.me',
+    signature: '— Bismark Agyapong\nhttps://lordbismark.me',
     newsletterSignupTitle: 'Get new posts by email',
     newsletterSignupText: 'An occasional email when I publish something new. No spam, unsubscribe anytime.',
   },
 
   photography: {
+    seo: seo(),
     kicker: 'Photography',
     title: 'Portraits, monochrome',
     titleAccent: '& moments.',

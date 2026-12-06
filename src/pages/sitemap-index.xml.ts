@@ -19,10 +19,9 @@ export const GET: APIRoute = async ({ site }) => {
     { loc: `${base}/`, images: [avatar] },
     { loc: `${base}/projects` },
     { loc: `${base}/blog`, lastmod: posts[0] ? (posts[0].updated_at || posts[0].published_at || '').slice(0, 10) || undefined : undefined },
-    { loc: `${base}/tools` },
     { loc: `${base}/photography` },
     ...albums.map((a) => ({ loc: `${base}/photography/${a.slug}`, images: a.photos.map((p) => p.url) })),
-    ...content.tools.items.filter((t) => t.href.startsWith('/')).map((t) => ({ loc: base + t.href })),
+    { loc: `${base}/tools/mxpass` },
     ...pages.filter((p) => !p.noindex).map((p) => ({ loc: `${base}/${p.slug}`, lastmod: (p as { updated_at?: string }).updated_at?.slice(0, 10) })),
     ...posts.map((p) => ({
       loc: `${base}/blog/${p.slug}`,

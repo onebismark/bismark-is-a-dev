@@ -5,7 +5,7 @@ export const prerender = false;
 /** Install the dashboard as an app on your phone or computer. */
 export const GET: APIRoute = async () => {
   const manifest = {
-    name: 'Markmix CMS',
+    name: 'lordbismark.me dashboard',
     short_name: 'Dashboard',
     id: '/dashboard',
     start_url: '/dashboard',
@@ -22,6 +22,7 @@ export const GET: APIRoute = async () => {
       { name: 'Blog posts', url: '/dashboard/posts' },
       { name: 'Messages', url: '/dashboard/messages' },
       { name: 'Comments', url: '/dashboard/comments' },
+      { name: 'Markmix Digital', url: '/dashboard/md' },
     ],
   };
   return new Response(JSON.stringify(manifest, null, 2), {

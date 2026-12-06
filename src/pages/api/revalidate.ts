@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { serviceClient } from '../../lib/supabase';
-import { listPages, getContent } from '../../lib/content';
+import { listPages } from '../../lib/content';
 import { json } from '../../lib/api';
 import { isAdminToken, bearer } from '../../lib/admin-auth';
 import { pingIndexNow } from '../../lib/indexnow';
@@ -27,12 +27,11 @@ export const POST: APIRoute = async ({ request, site }) => {
   const db = serviceClient();
   if (!db) return json({ error: 'Not configured' }, 503);
 
-  const [pages, { tools }] = await Promise.all([listPages(), getContent()]);
+  const pages = await listPages();
   const { data: posts } = await db.from('posts').select('slug').eq('status', 'published');
   const { data: albums } = await db.from('albums').select('slug');
   const paths = [
-    '/', '/blog', '/projects', '/tools', '/search', '/sitemap-index.xml', '/rss.xml', '/search.json',
-    ...tools.items.map((t) => t.href).filter((h) => h.startsWith('/')),
+    '/', '/blog', '/projects', '/tools/mxpass', '/search', '/sitemap-index.xml', '/rss.xml', '/search.json',
     ...pages.map((p) => `/${p.slug}`),
     ...(posts ?? []).map((p: { slug: string }) => `/blog/${p.slug}`),
     '/photography',

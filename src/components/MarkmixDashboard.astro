@@ -1,0 +1,58 @@
+---
+// The Markmix Digital dashboard, inside your lordbismark.me dashboard: ctrl.lordbismark.me/md
+// (sections at /md/leads, /md/work …). It's loaded from the Markmix website itself, so there's
+// one copy of its code, and it uses this dashboard's sign-in: no second login, full super-admin access.
+import Layout from '../layouts/Layout.astro';
+import { MARKMIX_URL } from '../lib/markmix';
+---
+<Layout title="Markmix Digital — lordbismark.me dashboard" description="Private dashboard." noindex bare manifest="/dashboard.webmanifest">
+  <div id="md-root" data-markmix={MARKMIX_URL}>
+    <div class="md-wait" role="status"><span class="md-spin" aria-hidden="true"></span>Opening the Markmix Digital dashboard…</div>
+  </div>
+</Layout>
+
+<script>
+  import { db } from './admin/db';
+  import { dashboardBase } from './admin/hosts';
+
+  const root = document.getElementById('md-root')!;
+  const markmix = root.dataset.markmix!;
+  const home = `${dashboardBase()}/overview`;
+
+  function fail(text: string) {
+    root.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'md-wait';
+    box.innerHTML = `<p></p><p><a href="${home}">← Back to lordbismark.me</a> · <a href="${markmix}/dashboard">Open it on the Markmix site</a></p>`;
+    box.querySelector('p')!.textContent = text;
+    root.appendChild(box);
+  }
+
+  (async () => {
+    const client = db();
+    if (!client) return fail('The database isn’t connected.');
+    const { data } = await client.auth.getSession();
+    const { data: ok } = data.session ? await client.rpc('is_admin') : { data: false };
+    if (ok !== true) {
+      // Not signed in (or the 2FA code is still needed): sign in on the main dashboard, then come back here.
+      try { sessionStorage.setItem('after-sign-in', location.pathname); } catch { /* ignore */ }
+      location.replace(home);
+      return;
+    }
+    try {
+      const mod = await import(/* @vite-ignore */ `${markmix}/embed/md.js`);
+      root.innerHTML = '';
+      mod.mount(root, { client, basePath: `${dashboardBase()}/md`, switchHref: home, switchLabel: 'lordbismark.me' });
+    } catch (e) {
+      console.error('[md]', e);
+      fail('The Markmix Digital dashboard couldn’t load. Check your connection, or that the Markmix website is deployed.');
+    }
+  })();
+</script>
+
+<style is:global>
+  .md-wait { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: .9rem; padding: 2rem; text-align: center; color: var(--muted); font-size: .95rem; }
+  .md-wait a { color: inherit; }
+  .md-spin { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: md-spin .8s linear infinite; }
+  @keyframes md-spin { to { transform: rotate(1turn); } }
+</style>
