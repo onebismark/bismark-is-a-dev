@@ -63,7 +63,7 @@ export async function verifyTurnstile(request: Request, body: Record<string, unk
 /** Replace {placeholders} in an email template. */
 export const fill = (tpl: string, vars: Record<string, string>) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 
-export const fromAddress = () => (import.meta.env.CONTACT_FROM_EMAIL as string) || 'Markmix Digital <hello@lordbismark.me>';
+export const fromAddress = () => (import.meta.env.CONTACT_FROM_EMAIL as string) || 'Lord Bismark <hello@lordbismark.me>';
 export const ownerAddress = () => (import.meta.env.CONTACT_TO_EMAIL as string) || 'iamlordbismark@gmail.com';
 
 /** Send an email to anyone (auto-replies, newsletter confirmations, dashboard replies). */

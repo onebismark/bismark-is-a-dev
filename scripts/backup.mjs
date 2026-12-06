@@ -6,7 +6,9 @@ const url = process.env.SUPABASE_URL?.replace(/\/$/, '');
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) { console.error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.'); process.exit(1); }
 
-const tables = ['settings', 'pages', 'posts', 'projects', 'redirects', 'guest_submissions', 'messages', 'subscribers', 'admins'];
+// lordbismark.me's tables, then Markmix Digital's (same database, mm_ prefix).
+const tables = ['settings', 'pages', 'posts', 'projects', 'redirects', 'guest_submissions', 'messages', 'subscribers', 'admins',
+  'mm_settings', 'mm_projects', 'mm_pages', 'mm_leads', 'mm_staff', 'mm_audit'];
 const out = { exported_at: new Date().toISOString() };
 
 for (const t of tables) {

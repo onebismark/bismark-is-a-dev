@@ -448,3 +448,10 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 .adm-sections li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .adm-sections li.off { opacity: .6; }
 .adm-sections li .adm-check { margin: 0; }
+
+/* Switch between the two websites (lordbismark.me ⇄ Markmix Digital at /md) */
+.adm-switch { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; margin-bottom: 1rem; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); font-size: .8rem; font-weight: 600; }
+.adm-switch > * { position: relative; display: grid; place-items: center; min-height: 2.25rem; padding: .3rem .5rem; border-radius: 9px; text-align: center; text-decoration: none; color: var(--muted); line-height: 1.2; }
+.adm-switch a:hover { color: var(--text); background: var(--gold-soft, rgba(255,255,255,.06)); }
+.adm-switch [aria-current] { background: var(--gold); color: var(--on-gold, #111); }
+.adm-switch .adm-badge { position: absolute; top: -.35rem; right: -.25rem; }
