@@ -11,12 +11,67 @@
     "standalone"
   ],
   "orientation": "any",
-  "background_color": "#0b0e17",
-  "theme_color": "#0b0e17",
+  "background_color": "#09090e",
+  "theme_color": "#09090e",
   "categories": [
     "security",
     "productivity",
     "utilities"
+  ],
+  "file_handlers": [
+    {
+      "action": "/tools/mxpass",
+      "accept": {
+        "application/x-keepass2": [
+          ".kdbx"
+        ],
+        "application/octet-stream": [
+          ".kdbx",
+          ".kdb"
+        ]
+      }
+    }
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
+  "shortcuts": [
+    {
+      "name": "New vault",
+      "short_name": "New",
+      "url": "/tools/mxpass?action=new",
+      "icons": [
+        {
+          "src": "/tools/mxpass/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Open file",
+      "short_name": "Open",
+      "url": "/tools/mxpass?action=open",
+      "icons": [
+        {
+          "src": "/tools/mxpass/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Password generator",
+      "short_name": "Generator",
+      "url": "/tools/mxpass?action=generator",
+      "icons": [
+        {
+          "src": "/tools/mxpass/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ],
   "icons": [
     {
