@@ -1,5 +1,6 @@
 // Copies a MXPass "site" build (npm run build:site in onebismark/onebismark-mxpass) into this site:
 //   index.html   → src/vendor/mxpass/index.html   (served by src/pages/tools/mxpass.ts with security headers)
+//   cloud.html   → src/vendor/mxpass/cloud.html   (optional cloud connector, src/pages/tools/mxpass/cloud.ts)
 //   mxpass-sw.js → public/tools/mxpass-sw.js       (offline cache, scoped to /tools/mxpass)
 //   everything else → public/tools/mxpass/          (static, hashed assets)
 // Usage: node scripts/sync-mxpass.mjs path/to/mxpass/dist-site [commit-sha]
@@ -19,7 +20,7 @@ await mkdir(pub, { recursive: true });
 await mkdir(vendor, { recursive: true });
 
 for (const name of await readdir(src)) {
-  if (name === 'index.html') await cp(join(src, name), join(vendor, 'index.html'));
+  if (name === 'index.html' || name === 'cloud.html') await cp(join(src, name), join(vendor, name));
   else if (name === 'mxpass-sw.js') await cp(join(src, name), join(root, 'public/tools/mxpass-sw.js'));
   else await cp(join(src, name), join(pub, name), { recursive: true });
 }

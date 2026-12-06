@@ -33,6 +33,11 @@ jobs:
         working-directory: .mxpass-src
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+          # Optional cloud storage app keys (Settings → Secrets and variables → Actions → Variables).
+          # Leave them unset and users can still add their own keys, or use WebDAV.
+          VITE_DROPBOX_APP_KEY: ${{ vars.MXPASS_DROPBOX_APP_KEY }}
+          VITE_GDRIVE_CLIENT_ID: ${{ vars.MXPASS_GDRIVE_CLIENT_ID }}
+          VITE_ONEDRIVE_CLIENT_ID: ${{ vars.MXPASS_ONEDRIVE_CLIENT_ID }}
         run: |
           npm ci
           npm test
