@@ -38,6 +38,29 @@
       "auto"
     ]
   },
+  "share_target": {
+    "action": "/tools/mxpass?share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            "*/*",
+            ".kdbx",
+            ".kdb",
+            ".xml",
+            ".csv",
+            "application/octet-stream",
+            "application/x-keepass2",
+            "text/xml",
+            "text/csv"
+          ]
+        }
+      ]
+    }
+  },
   "shortcuts": [
     {
       "name": "New vault",
