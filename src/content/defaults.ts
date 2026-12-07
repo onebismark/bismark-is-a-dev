@@ -152,14 +152,14 @@ export const defaults: SiteContent = {
     ],
     footerColumns: [
       { title: 'Me', links: [{ label: 'About', href: '/about' }, { label: 'Now', href: '/now' }, { label: 'Uses', href: '/uses' }, { label: 'Colophon', href: '/colophon' }, { label: 'Blog', href: '/blog' }] },
-      { title: 'Markmix Digital', links: [{ label: 'The company', href: markmix('/') }, { label: 'Services', href: markmix('/services') }, { label: 'Free tools', href: markmix('/tools') }, { label: 'MXPass', href: '/mxpass' }, { label: 'Resources', href: '/resources' }] },
+      { title: 'Markmix Digital', links: [{ label: 'The company', href: markmix('/') }, { label: 'Services', href: markmix('/services') }, { label: 'Free tools', href: markmix('/tools') }, { label: 'MXPass', href: markmix('/tools/mxpass') }, { label: 'Resources', href: '/resources' }] },
       { title: 'Connect', links: [{ label: 'Contact', href: '/contact' }, { label: 'Hire Markmix Digital', href: markmix('/contact') }, { label: 'Write a guest post', href: '/guest' }, { label: 'FAQ', href: '/faq' }, { label: 'GitHub', href: 'https://github.com/onebismark' }] },
       { title: 'Site', links: [{ label: 'Sitemap', href: '/sitemap' }, { label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }] },
     ],
     footerNav: [
       { label: 'About', href: '/about' },
       { label: 'Projects', href: '/projects' },
-      { label: 'MXPass', href: '/mxpass' },
+      { label: 'MXPass', href: markmix('/tools/mxpass') },
       { label: 'Photography', href: '/photography' },
       { label: 'Blog', href: '/blog' },
       { label: 'Now', href: '/now' },
@@ -244,7 +244,7 @@ export const defaults: SiteContent = {
         { title: 'Portraits & monochrome', tag: 'Photography', text: 'Portrait edits, film-grain monochrome, flyers and print-ready layouts.', tech: ['Photoshop', 'Portraits', 'Print'], href: '/photography', image: '/images/work-visuals.webp', imageAlt: 'Black-and-white photo of a man reading a newspaper' },
       ],
     },
-    toolsSection: { ...head('Free tools', 'Private tools that run', 'in your browser.', 'All tools at Markmix Digital →', markmix('/tools')), featured: ['/mxpass', markmix('/tools/qr-code-generator'), markmix('/tools/file-converter')] },
+    toolsSection: { ...head('Free tools', 'Private tools that run', 'in your browser.', 'All tools at Markmix Digital →', markmix('/tools')), featured: [markmix('/tools/mxpass'), markmix('/tools/qr-code-generator'), markmix('/tools/file-converter')] },
     uses: {
       ...head('Setup', 'What I', 'use.', 'Full setup →', '/uses'),
       items: [
@@ -289,11 +289,11 @@ export const defaults: SiteContent = {
   tools: {
     title: 'Web',
     titleAccent: 'tools',
-    intro: 'MXPass lives here; the other free tools are on the Markmix Digital website. Everything runs in your browser, so your files never leave your device.',
-    metaDescription: 'MXPass, a private offline password manager, plus free browser tools from Markmix Digital. Nothing is uploaded.',
-    // Used by the homepage's "Free tools" section. The tools themselves (except MXPass) are on the Markmix site.
+    intro: 'Free tools from Markmix Digital, including MXPass. Everything runs in your browser, so your files never leave your device.',
+    metaDescription: 'Free browser tools from Markmix Digital, including the MXPass password manager. Nothing is uploaded.',
+    // Used by the homepage's "Free tools" section. The tools themselves are on the Markmix site.
     items: [
-      { name: 'MXPass', href: '/mxpass', text: 'Private, offline password manager. Works with KeePass files.' },
+      { name: 'MXPass', href: markmix('/tools/mxpass'), text: 'Private, offline password manager. Works with KeePass files.' },
       { name: 'QR Code Generator', href: markmix('/tools/qr-code-generator'), text: 'Clean QR codes for links, text, Wi-Fi and contacts.' },
       { name: 'ZIP Creator', href: markmix('/tools/zip-creator'), text: 'Bundle files into a ZIP right in your browser.' },
       { name: 'ZIP Extractor', href: markmix('/tools/zip-extractor'), text: "Open ZIP archives and download what's inside." },

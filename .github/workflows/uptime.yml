@@ -24,7 +24,7 @@ jobs:
         id: check
         run: |
           failed=""
-          for path in / /blog /projects /photography /tools /contact /api/health; do
+          for path in / /blog /projects /photography /contact /api/health; do
             ok=""
             for attempt in 1 2 3; do
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -L "$SITE$path" || echo 000)

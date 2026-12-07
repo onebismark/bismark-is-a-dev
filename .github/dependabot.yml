@@ -1,0 +1,24 @@
+# Weekly pull requests for library updates (security fixes first). Merge when the checks are green.
+# Small updates are grouped into one PR; big (major) updates come on their own so they can be checked.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: '06:30'
+      timezone: Africa/Accra
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    labels: [dependencies]
