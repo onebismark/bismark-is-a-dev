@@ -8,7 +8,7 @@ import { SECTION_IDS } from '../../components/admin/sections';
 // Plus the Markmix Digital dashboard and its sections at /md/<section> (it's loaded from the Markmix site;
 // on Vercel any /md/<section> is answered, so new Markmix sections work without changes here).
 export function getStaticPaths() {
-  const MD_SECTIONS = ['overview', 'leads', 'home', 'services', 'work', 'pricing', 'process', 'about', 'faq', 'contact', 'tools', 'pages', 'notfound', 'site', 'theme', 'mail', 'media', 'admins', 'log'];
+  const MD_SECTIONS = ['overview', 'leads', 'payments', 'home', 'services', 'work', 'testimonials', 'pricing', 'process', 'about', 'faq', 'contact', 'tools', 'pages', 'notfound', 'site', 'theme', 'mail', 'media', 'admins', 'log'];
   return [
     { params: { section: undefined } },
     ...SECTION_IDS.map((section) => ({ params: { section } })),

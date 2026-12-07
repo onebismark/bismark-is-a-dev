@@ -37,6 +37,33 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/backup.mjs
 
+      # Restore drill: a backup only counts if it restores. Loads this backup into a throwaway database
+      # (in memory, never the real one) and checks every row comes back. Opens an issue if not.
+      - name: Get the Markmix tables' setup (for the restore drill)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: Markmix-Digital/website
+          path: .markmix
+          sparse-checkout: supabase/markmix.sql
+          sparse-checkout-cone-mode: false
+
+      - name: Restore drill
+        id: drill
+        continue-on-error: true   # the backup is still saved below; a problem opens an issue instead
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/restore-check.mjs backup/*.json .markmix/supabase/markmix.sql | tee drill.txt
+
+      - name: Tell me if the backup doesn't restore
+        if: steps.drill.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh label create backup-problem --color B60205 --description "Automatic backup alert" 2>/dev/null || true
+          gh issue create --label backup-problem --title "⚠ This week's backup didn't fully restore" --body "$(printf 'The weekly restore drill found problems:\n\n```\n%s\n```\n\nThe backup file is attached to the workflow run (Actions → Weekly backup).' "$(cat drill.txt)")"
+
       - name: Keep a copy on this run (90 days)
         uses: actions/upload-artifact@v4
         with:
