@@ -7,6 +7,7 @@
 //   • ctrl.lordbismark.me/<a page>    → redirects to the same page on the main site
 //   • everything on ctrl.* gets "noindex" so search engines never list it
 import { readFile, writeFile } from 'node:fs/promises';
+import { MOVED_PATHS } from '../src/lib/moved.mjs';
 import { existsSync } from 'node:fs';
 
 export default function dashboardHost() {
@@ -70,26 +71,19 @@ async function addMarkmixDashboard(logger) {
 // don't remember it forever if a link changes later.
 export const SHORT_LINKS = {
   '/chat': 'https://blacksky.community/profile/did:plc:n2romueix7j5qqlc6n4263qv',
-  // MXPass stays on this site; /mxpass is its short address.
-  '/mxpass': '/tools/mxpass',
 };
 
 // ── Moved to the Markmix Digital website ────────────────────────
-// The company's pages and the free tools live on the Markmix site now (MXPass stays here).
+// The company's pages and the free tools, MXPass included, live on the Markmix site now.
+// (lordbismark.me/tools/mxpass itself is a small "moved" page: it lets people download vaults saved
+// in this browser, then sends them on. See src/pages/tools/mxpass.astro.)
 // 308 = permanent, so old links and search rankings carry over.
 const MARKMIX = (process.env.PUBLIC_MARKMIX_URL || 'https://markmix-digital.vercel.app').replace(/\/$/, '');
-export const MOVED = {
-  '/tools': '/tools',
-  '/tools/qr-code-generator': '/tools/qr-code-generator',
-  '/tools/file-converter': '/tools/file-converter',
-  '/tools/zip-creator': '/tools/zip-creator',
-  '/tools/zip-extractor': '/tools/zip-extractor',
-  '/tools/age-calculator': '/tools/age-calculator',
-  '/services': '/services',
-  '/company': '/about',
-  '/about-company': '/about',
-  '/contact-company': '/contact',
-};
+// (The list itself is in src/lib/moved.mjs, shared with the site's menus.) /tools/mxpass isn't redirected
+// here: it's a small page that helps people take vaults saved in their browser along first.
+export const MOVED = Object.fromEntries(Object.entries(MOVED_PATHS).filter(([from]) => from !== '/tools/mxpass'));
+// The MXPass cloud connector's old address goes to MXPass itself.
+MOVED['/tools/mxpass/cloud'] = '/tools/mxpass';
 
 async function addShortLinks(logger) {
   const file = new URL('../.vercel/output/config.json', import.meta.url);

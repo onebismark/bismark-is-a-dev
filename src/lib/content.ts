@@ -1,4 +1,6 @@
 import { defaults, SETTINGS_KEYS, type SiteContent } from '../content/defaults';
+import { MOVED_PATHS } from './moved.mjs';
+import { markmix } from './markmix';
 import seedPages from '../content/seed-pages.json';
 import { publicClient, serviceClient } from './supabase';
 
@@ -37,6 +39,35 @@ async function loadDrafts(prefix: string): Promise<Record<string, unknown>> {
  * All site settings, merged over the defaults. Cached for a few seconds per server instance.
  * In preview mode, unpublished drafts from the dashboard are applied on top.
  */
+/**
+ * Saved menus and links may still point at pages that moved to the Markmix Digital website
+ * (/services, /tools, /company…). The top menu drops them (this site is personal now); every other
+ * link goes straight to the page on the Markmix site instead of through a redirect.
+ */
+function fixMovedLinks(content: SiteContent): SiteContent {
+  const to = (href: string) => {
+    const path = href.replace(/\/$/, '') || '/';
+    return MOVED_PATHS[path] ? markmix(MOVED_PATHS[path]) : href;
+  };
+  const walk = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === 'object') {
+      const o = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+      if (typeof (o as { href?: unknown }).href === 'string') (o as { href: string }).href = to((o as { href: string }).href);
+      return o;
+    }
+    return v;
+  };
+  const site = content.site as SiteContent['site'] & { nav?: { href: string }[] };
+  const nav = Array.isArray(site.nav) ? site.nav.filter((l) => !MOVED_PATHS[(l?.href || '').replace(/\/$/, '')]) : site.nav;
+  const out = walk(content) as SiteContent;
+  if (nav) (out.site as typeof site).nav = walk(nav) as typeof site.nav;
+  // Featured tools on the homepage are a list of links.
+  const ts = (out.home as unknown as { toolsSection?: { featured?: string[] } }).toolsSection;
+  if (ts?.featured) ts.featured = ts.featured.map(to);
+  return out;
+}
+
 export async function getContent(opts: { preview?: boolean } = {}): Promise<SiteContent> {
   if (!opts.preview && cache && Date.now() - cache.at < 5_000) return cache.value;
   let saved: Record<string, unknown> = {};
@@ -51,7 +82,7 @@ export async function getContent(opts: { preview?: boolean } = {}): Promise<Site
   } catch (e) {
     console.error('[content] settings', e);
   }
-  const value = Object.fromEntries(SETTINGS_KEYS.map((k) => [k, merge(defaults[k], saved[k])])) as unknown as SiteContent;
+  const value = fixMovedLinks(Object.fromEntries(SETTINGS_KEYS.map((k) => [k, merge(defaults[k], saved[k])])) as unknown as SiteContent);
   if (!opts.preview) cache = { at: Date.now(), value };
   return value;
 }

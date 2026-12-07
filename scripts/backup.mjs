@@ -8,7 +8,7 @@ if (!url || !key) { console.error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KE
 
 // lordbismark.me's tables, then Markmix Digital's (same database, mm_ prefix).
 const tables = ['settings', 'pages', 'posts', 'projects', 'redirects', 'guest_submissions', 'messages', 'subscribers', 'admins',
-  'mm_settings', 'mm_projects', 'mm_pages', 'mm_leads', 'mm_staff', 'mm_audit'];
+  'mm_settings', 'mm_projects', 'mm_pages', 'mm_leads', 'mm_staff', 'mm_audit', 'mm_payments'];
 const out = { exported_at: new Date().toISOString() };
 
 for (const t of tables) {
