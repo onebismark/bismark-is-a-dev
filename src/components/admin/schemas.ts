@@ -23,6 +23,9 @@ const sectionHead: Field[] = [
 export const siteSchema: Field[] = [
   { k: 'brandFirst', label: 'Logo text (first word)', type: 'text' },
   { k: 'brandSecond', label: 'Logo text (gold word)', type: 'text' },
+  { k: 'brandMarkShow', label: 'Show the round logo badge', type: 'bool', help: 'The gold circle before your name, in the top menu and the footer.' },
+  { k: 'brandMarkText', label: 'Logo badge symbol or letters', type: 'text', placeholder: '⬡', help: '1–2 characters, e.g. ⬡, ★, L or LB. Uses your gold colour.' },
+  { k: 'brandMarkImage', label: 'Logo badge image (optional)', type: 'image', help: 'Use your own logo in the circle instead of the symbol. A square PNG or SVG works best. Blank = symbol.' },
   { k: 'avatarUrl', label: 'Profile picture', type: 'image', help: 'Used on the homepage and for social previews. Upload in Media, or paste an image URL.' },
   { k: 'defaultTitle', label: 'Site name (browser tab / social shares)', type: 'text' },
   { k: 'description', label: 'Default description (search results)', type: 'textarea', rows: 2 },

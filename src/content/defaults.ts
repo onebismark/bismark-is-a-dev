@@ -13,6 +13,10 @@ export interface ThemeColors { bg: string; surface: string; text: string; muted:
 export interface SiteSettings {
   brandFirst: string;
   brandSecond: string;
+  /** The round badge before the logo text: a symbol/letters, or an uploaded image. */
+  brandMarkShow: boolean;
+  brandMarkText: string;
+  brandMarkImage: string;
   defaultTitle: string;
   description: string;
   author: string;
@@ -132,6 +136,9 @@ export const defaults: SiteContent = {
   site: {
     brandFirst: 'Lord',
     brandSecond: 'Bismark',
+    brandMarkShow: true,
+    brandMarkText: '⬡',
+    brandMarkImage: '',
     defaultTitle: 'Lord Bismark',
     description: 'Bismark Agyapong (Lord Bismark) — web developer, photographer, IT student at KNUST and founder of Markmix Digital.',
     author: 'Bismark Agyapong (Lord Bismark)',

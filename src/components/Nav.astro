@@ -1,5 +1,6 @@
 ---
 import type { SiteSettings } from '../content/defaults';
+import BrandMark from './BrandMark.astro';
 interface Props { site: SiteSettings }
 const { site } = Astro.props;
 const links = site.nav.filter((l) => l.label && l.href);
@@ -11,7 +12,7 @@ const external = (href: string) => /^https?:\/\//.test(href);
 <header class="site-nav" data-open="false">
   <nav class="wrap" aria-label="Main">
     <a class="brand" href="/" aria-label={`${site.brandFirst} ${site.brandSecond} — home`}>
-      <span class="brand-mark" aria-hidden="true">⬡</span>
+      <BrandMark site={site} />
       <span>{site.brandFirst} <em>{site.brandSecond}</em></span>
     </a>
     <ul class="nav-links" id="nav-links">
