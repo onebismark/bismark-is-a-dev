@@ -25,9 +25,9 @@ jobs:
       BACKUP_REPO: ${{ vars.BACKUP_REPO || 'onebismark/site-backups' }}
       HAS_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -40,7 +40,7 @@ jobs:
       # Restore drill: a backup only counts if it restores. Loads this backup into a throwaway database
       # (in memory, never the real one) and checks every row comes back. Opens an issue if not.
       - name: Get the Markmix tables' setup (for the restore drill)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         continue-on-error: true
         with:
           repository: Markmix-Digital/website
@@ -65,7 +65,7 @@ jobs:
           gh issue create --label backup-problem --title "⚠ This week's backup didn't fully restore" --body "$(printf 'The weekly restore drill found problems:\n\n```\n%s\n```\n\nThe backup file is attached to the workflow run (Actions → Weekly backup).' "$(cat drill.txt)")"
 
       - name: Keep a copy on this run (90 days)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: content-backup
           path: backup/
@@ -73,7 +73,7 @@ jobs:
 
       - name: Open the backup repo
         if: env.HAS_REPO_TOKEN == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.BACKUP_REPO }}
           token: ${{ secrets.BACKUP_REPO_TOKEN }}
