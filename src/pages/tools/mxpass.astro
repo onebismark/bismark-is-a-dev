@@ -1,0 +1,89 @@
+---
+// MXPass moved to the Markmix Digital website (its only home): markmix…/tools/mxpass.
+// This page replaces it here. If this browser has no vaults saved by the old MXPass, it goes straight
+// to the new address. If it does, it lets the visitor download them first: vaults saved "on this device"
+// live in this browser for lordbismark.me only, so MXPass on the Markmix site can't see them by itself.
+// The files are the normal, still-encrypted .kdbx vaults; nothing is uploaded anywhere.
+import Layout from '../../layouts/Layout.astro';
+import { markmix } from '../../lib/markmix';
+export const prerender = true;
+const target = markmix('/tools/mxpass');
+---
+<Layout title="MXPass has moved — Lord Bismark" description="MXPass, the private password manager, now lives on the Markmix Digital website." noindex>
+  <section class="moved wrap" data-target={target}>
+    <p class="moved-kicker">MXPass</p>
+    <h1>MXPass has moved</h1>
+    <p class="lead">The private, offline password manager now lives on the Markmix Digital website.</p>
+    <a class="btn btn-primary" href={target}>Open MXPass →</a>
+
+    <div class="vaults" hidden>
+      <h2>Vaults saved in this browser</h2>
+      <p>You saved these in MXPass while it was here. Download them, then open them in MXPass on the new address (<strong>Open file</strong>). They’re still encrypted with your master password; nothing is uploaded.</p>
+      <ul class="list"></ul>
+      <p class="note">After opening them there, choose <strong>Save on this device</strong> in MXPass to keep them in the new place. If you used fingerprint unlock or a cloud account, set them up again there (they’re tied to the website address).</p>
+    </div>
+    <p class="checking" role="status">Checking this browser for saved vaults…</p>
+  </section>
+</Layout>
+
+<script>
+  const box = document.querySelector<HTMLElement>('.moved')!;
+  const target = box.dataset.target!;
+  const go = () => location.replace(target + location.search + location.hash);
+
+  // Read MXPass's "on this device" storage without creating it if it was never used.
+  async function savedVaults(): Promise<{ name: string; data: ArrayBuffer }[]> {
+    if (!('indexedDB' in window)) return [];
+    if (indexedDB.databases) {
+      const dbs = await indexedDB.databases().catch(() => []);
+      if (!dbs.some((d) => d.name === 'mxpass-device')) return [];
+    }
+    const db = await new Promise<IDBDatabase | null>((resolve) => {
+      const req = indexedDB.open('mxpass-device');
+      req.onupgradeneeded = () => { req.transaction?.abort(); resolve(null); }; // didn't exist: don't create it
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+    if (!db || !db.objectStoreNames.contains('files')) { db?.close(); return []; }
+    const rows = await new Promise<any[]>((resolve) => {
+      const r = db.transaction('files', 'readonly').objectStore('files').getAll();
+      r.onsuccess = () => resolve(r.result || []);
+      r.onerror = () => resolve([]);
+    });
+    db.close();
+    return rows
+      .filter((r) => r?.data && String(r.id || '').startsWith('dev:'))
+      .map((r) => ({ name: String(r.name || 'vault').replace(/\.kdbx$/i, '') + '.kdbx', data: r.data }));
+  }
+
+  savedVaults().then((vaults) => {
+    if (!vaults.length) return go();
+    box.querySelector('.checking')?.remove();
+    const wrap = box.querySelector<HTMLElement>('.vaults')!;
+    const list = wrap.querySelector('ul')!;
+    for (const v of vaults) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([v.data], { type: 'application/octet-stream' }));
+      a.download = v.name;
+      a.className = 'btn btn-ghost';
+      a.textContent = `Download ${v.name}`;
+      li.appendChild(a);
+      list.appendChild(li);
+    }
+    wrap.hidden = false;
+  }).catch(go);
+</script>
+
+<style>
+  .moved { min-height: 70vh; display: grid; align-content: center; justify-items: start; gap: 1rem; padding-block: 4rem; max-width: 46rem; }
+  .moved h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+  .moved-kicker { font-family: var(--font-mono, monospace); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  .lead { color: var(--muted); font-size: 1.1rem; }
+  .vaults { margin-top: 1.5rem; padding: 1.5rem; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); display: grid; gap: .8rem; }
+  .vaults h2 { font-size: 1.25rem; }
+  .vaults p { color: var(--muted); }
+  .list { list-style: none; display: flex; flex-wrap: wrap; gap: .6rem; }
+  .note { font-size: .9rem; }
+  .checking { color: var(--muted); font-size: .9rem; }
+</style>

@@ -97,7 +97,7 @@ const work = home.work.items.slice(0, 3).map((p, i) => (p.image === undefined
             <ul class="tools">
               {featured.map((t) => (
                 <li>
-                  <a href={t.href} rel={ext(t.href)} data-astro-prefetch={t.href === '/tools/mxpass' ? 'false' : undefined}>
+                  <a href={t.href} rel={ext(t.href)} data-astro-prefetch={/mxpass/.test(t.href) ? 'false' : undefined}>
                     <strong>{t.name}</strong>
                     <small>{t.text}</small>
                     <span class="go" aria-hidden="true">Open →</span>

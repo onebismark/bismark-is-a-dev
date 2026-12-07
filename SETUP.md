@@ -82,7 +82,8 @@ After merging, **re-run `supabase/schema.sql`** once more (it adds history, prev
 | --- | --- |
 | **Spam protection** (contact, guest and newsletter forms) | Create a free widget at Cloudflare → Turnstile (add `lordbismark.me`). In Vercel add `PUBLIC_TURNSTILE_SITE_KEY` (site key) and `TURNSTILE_SECRET_KEY` (secret key), then redeploy. Without these, the forms work as before. |
 | **Emails to visitors** (auto-replies, newsletter, replies from the dashboard) | Resend can only email *other people* once your domain is verified: Resend → Domains → add `lordbismark.me` and add the DNS records it shows. Your `RESEND_API_KEY` is already set. |
-| **Weekly backups** | See *Weekly backups* below. |
+| **Weekly backups** | See *Weekly backups* below (includes a restore drill each week). |
+| **Library updates** | Automatic: Dependabot opens a pull request on Tuesdays with grouped updates (and right away for security fixes). Merge when the checks are green. |
 | **Two-factor login** | Dashboard → Account → Set up two-factor login, then scan the QR code with an authenticator app. |
 | **Instant "Publish now"** | Optional: `ISR_BYPASS_TOKEN` (see 4b above). |
 
@@ -142,7 +143,7 @@ The company has its own website (Markmix-Digital/website). Its dashboard also op
 
 - Click **Markmix Digital** in the switch at the top of the dashboard menu, or go to **ctrl.lordbismark.me/md** (sections at `/md/leads`, `/md/work` …). You're already signed in; there you're the super admin.
 - The number on the switch counts new Markmix quote requests.
-- The Markmix pages and tools moved off this site and redirect there: `/tools` (except MXPass), `/services`, `/company`, `/contact-company`. **MXPass stays here** at `/tools/mxpass`, with the short address **lordbismark.me/mxpass**.
+- The Markmix pages and tools moved off this site and redirect there: `/tools`, `/services`, `/company`, `/contact-company`, `/mxpass`. **MXPass** moved too: `/tools/mxpass` here is a "moved" page that helps people take vaults saved in their browser with them.
 - Set `PUBLIC_MARKMIX_URL` in Vercel if the Markmix site gets its own domain (default `https://markmix-digital.vercel.app`), then redeploy.
 - Optional: `supabase/brand-cleanup.sql` removes "• Markmix Digital" from old page titles here (preview first; it only changes titles).
 
@@ -195,6 +196,8 @@ Every Monday a GitHub Action exports all your content and saves it in a separate
    - `BACKUP_REPO_TOKEN`: the token from step 2
 4. **Test it:** Actions → **Weekly backup** → **Run workflow**. After the green ✓, `site-backups` contains `latest.json` and a `2026/` folder.
 
+**Restore drill (automatic):** after saving each backup, the same run loads it into a throwaway copy of the database (both sites' tables, built from `supabase/schema.sql` and the Markmix `markmix.sql`) and checks every row goes back in. If that ever fails, an issue labelled **backup-problem** tells you; the backup itself is still saved. Run it yourself on any backup file with `node scripts/restore-check.mjs path/to/backup.json`.
+
 ## Troubleshooting
 
 Open **`/api/health`** on your site. It shows (yes/no only, never the keys themselves):
@@ -226,12 +229,9 @@ npm run dev            # http://localhost:4321
 - **Security**: row-level security means visitors can only read *published* posts and projects. Messages and submissions are only readable by accounts in the `admins` table.
 
 
-## MXPass (/tools/mxpass)
+## MXPass
 
-MXPass, the password manager, is built in its own repo ([onebismark/onebismark-mxpass](https://github.com/onebismark/onebismark-mxpass)) and served here at `/tools/mxpass`:
-
-- It runs **on its own**, with its own design and theme. `src/pages/tools/mxpass.ts` returns the MXPass page unchanged (no site layout, scripts or analytics), with strict security headers. Its CSP blocks the page from making any network request.
-- **Offline:** `public/tools/mxpass-sw.js` caches MXPass's own files (and nothing else) so it opens and works with no internet after the first visit. Visitors can also install it as an app. It only covers `/tools/mxpass`.
-- `public/tools/mxpass/` holds its scripts, styles and icons.
-- **Updating:** the **Update MXPass** workflow runs daily (or Actions → Update MXPass → Run workflow). It builds the latest MXPass and opens a pull request when something changed. For it to open PRs, turn on *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*.
-- Manual update: in the MXPass repo run `npm run build:site`, then here run `node scripts/sync-mxpass.mjs ../onebismark-mxpass/dist-site`.
+MXPass now lives only on the Markmix Digital website, at `/tools/mxpass` (built and updated there).
+On this site, `lordbismark.me/tools/mxpass` is a small "moved" page: if the browser has vaults saved by the
+old MXPass here, it offers them as downloads (still encrypted), otherwise it goes straight to the new address.
+`/mxpass` redirects there too. `public/tools/mxpass-sw.js` retires the old offline copy in visitors' browsers.

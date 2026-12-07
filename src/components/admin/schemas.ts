@@ -91,7 +91,7 @@ export const homeSchema: Field[] = [
     { k: 'href', label: 'Link', type: 'url' },
   ] }] },
   { k: 'toolsSection', label: 'Section: Free tools', type: 'group', help: 'Tool names and descriptions come from the Tools section of the dashboard.', fields: [...sectionHead,
-    { k: 'featured', label: 'Tools to feature (their links, e.g. /tools/mxpass)', type: 'strings', help: 'Up to 3 look best. Blank = the first 3 tools.' }] },
+    { k: 'featured', label: 'Tools to feature (their links, from the list below)', type: 'strings', help: 'Up to 3 look best. Blank = the first 3 tools.' }] },
   { k: 'uses', label: 'Section: Setup', type: 'group', fields: [...sectionHead, { k: 'items', label: 'Rows', type: 'list', itemLabel: 'row', fields: [
     { k: 'label', label: 'Label', type: 'text' }, { k: 'value', label: 'Value', type: 'text' },
   ] }] },
@@ -111,7 +111,7 @@ export const toolsSchema: Field[] = [
   { k: 'title', label: 'Page heading', type: 'text' },
   { k: 'titleAccent', label: 'Heading (gold italic part)', type: 'text' },
   { k: 'intro', label: 'Intro', type: 'textarea' },
-  { k: 'items', label: 'Tools shown on the homepage (MXPass is here; the rest link to the Markmix Digital site)', type: 'list', itemLabel: 'tool', titleKey: 'name', fields: [
+  { k: 'items', label: 'Tools shown on the homepage (they all live on the Markmix Digital site)', type: 'list', itemLabel: 'tool', titleKey: 'name', fields: [
     { k: 'name', label: 'Name', type: 'text' }, { k: 'href', label: 'Link', type: 'url' }, { k: 'text', label: 'Short description', type: 'textarea', rows: 2 },
   ] },
   { k: 'metaDescription', label: 'Search result description', type: 'textarea', rows: 2 },

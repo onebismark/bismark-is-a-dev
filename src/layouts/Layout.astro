@@ -40,7 +40,7 @@ interface Props {
 const content = Astro.props.content ?? (await getContent());
 const { site } = content;
 const {
-  title = site.defaultTitle,
+  title: rawTitle = site.defaultTitle,
   description = site.description,
   noindex = false,
   ogType = 'website',
@@ -54,6 +54,10 @@ const {
   breadcrumbs,
   manifest = '/site.webmanifest',
 } = Astro.props;
+// This site is personal: old page titles saved as "… • Markmix Digital" (or "— Markmix Digital") show your name instead.
+const title = String(rawTitle)
+  .replace(/\s*•\s*Markmix (Digital|Studios)( Limited)?\s*$/i, '')
+  .replace(/\s+—\s+Markmix (Digital|Studios)( Limited)?\s*$/i, ' — Lord Bismark');
 const metaDescription = clip(description, 160);
 const indexable = !(noindex || preview);
 const base = (Astro.site?.href ?? 'https://lordbismark.me/').replace(/\/$/, '');
