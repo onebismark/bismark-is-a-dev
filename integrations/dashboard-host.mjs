@@ -17,6 +17,7 @@ export default function dashboardHost() {
       'astro:build:done': async ({ logger }) => {
         await addShortLinks(logger);
         await addMarkmixDashboard(logger);
+        await addBirthdaySite(logger);
         const dash = (process.env.DASHBOARD_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
         if (!dash) return;
         const site = (process.env.SITE_HOST || 'lordbismark.me').trim().toLowerCase();
@@ -63,6 +64,27 @@ async function addMarkmixDashboard(logger) {
   config.routes = [{ src: '^/dashboard/md/[a-z_]+/?$', dest: `/${MD_PAGE}` }, ...(config.routes ?? [])];
   await writeFile(file, JSON.stringify(config, null, '\t'));
   logger.info('Markmix Digital dashboard at /dashboard/md (and /md on the dashboard host)');
+}
+
+// ── The birthday website at lordbismark.me/birthday ─────────────
+// Its code lives in its own repo (onebismark/birthday) and deployment; this site shows it under its own
+// address by passing /birthday/… through to that deployment. Its content is edited at ctrl.lordbismark.me/birthday.
+// Not on the dashboard host, where /birthday is the dashboard section that controls it.
+const BIRTHDAY_ORIGIN = (process.env.BIRTHDAY_ORIGIN || 'https://birthday-ivory-pi-32.vercel.app').replace(/\/$/, '');
+async function addBirthdaySite(logger) {
+  const file = new URL('../.vercel/output/config.json', import.meta.url);
+  let config;
+  try { config = JSON.parse(await readFile(file, 'utf8')); } catch { return; }
+  const dash = (process.env.DASHBOARD_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const notDash = dash ? { missing: [{ type: 'host', value: dash }] } : {};
+  const rules = [
+    // the page links its files relative to itself, so it needs the trailing slash
+    { src: '^/birthday$', ...notDash, status: 308, headers: { Location: '/birthday/' } },
+    { src: '^/birthday/(.*)$', ...notDash, dest: `${BIRTHDAY_ORIGIN}/$1`, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex' } },
+  ];
+  config.routes = [...rules, ...(config.routes ?? [])];
+  await writeFile(file, JSON.stringify(config, null, '\t'));
+  logger.info(`Birthday website at /birthday (from ${BIRTHDAY_ORIGIN})`);
 }
 
 // ── Short links ─────────────────────────────────────────────────
