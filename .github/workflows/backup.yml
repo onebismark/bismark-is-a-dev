@@ -1,8 +1,10 @@
 name: Weekly backup
 
-# Every Monday: exports all site content from Supabase and saves it
-#   1. into the private repo onebismark/site-backups (kept forever, one file per week), and
-#   2. as a downloadable artifact on this run (kept 90 days, a fallback).
+# Every Monday: exports all site content from Supabase and saves it into the private repo
+# onebismark/site-backups (kept forever, one file per week).
+# No copy is attached to the workflow run: this repo can be public, and run attachments of a
+# public repo can be downloaded by anyone signed in to GitHub. The backup holds contact
+# messages and subscriber emails, so it only ever goes to the private repo.
 #
 # Repository secrets needed:
 #   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY  - read the database
@@ -62,14 +64,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh label create backup-problem --color B60205 --description "Automatic backup alert" 2>/dev/null || true
-          gh issue create --label backup-problem --title "⚠ This week's backup didn't fully restore" --body "$(printf 'The weekly restore drill found problems:\n\n```\n%s\n```\n\nThe backup file is attached to the workflow run (Actions → Weekly backup).' "$(cat drill.txt)")"
-
-      - name: Keep a copy on this run (90 days)
-        uses: actions/upload-artifact@v7
-        with:
-          name: content-backup
-          path: backup/
-          retention-days: 90
+          gh issue create --label backup-problem --title "⚠ This week's backup didn't fully restore" --body "$(printf 'The weekly restore drill found problems:\n\n```\n%s\n```\n\nThe backup file is in the private repo onebismark/site-backups.' "$(cat drill.txt)")"
 
       - name: Open the backup repo
         if: env.HAS_REPO_TOKEN == 'true'
@@ -123,6 +118,8 @@ jobs:
             fi
           fi
 
-      - name: Reminder if the backup repo isn't set up
+      - name: Fail if the backup repo isn't set up
         if: env.HAS_REPO_TOKEN != 'true'
-        run: echo "::warning::BACKUP_REPO_TOKEN is not set, so the backup was only saved as a 90-day artifact. See SETUP.md → Weekly backups."
+        run: |
+          echo "::error::BACKUP_REPO_TOKEN is not set, so this week's backup was not saved anywhere. See SETUP.md → Weekly backups."
+          exit 1
