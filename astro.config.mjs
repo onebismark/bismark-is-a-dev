@@ -4,6 +4,11 @@ import vercel from '@astrojs/vercel';
 import preact from '@astrojs/preact';
 import dashboardHost from './integrations/dashboard-host.mjs';
 
+// Photos uploaded in the dashboard live in Supabase Storage. Vercel resizes them on request
+// (lordbismark.me/_vercel/image?url=…&w=…) and caches the result, so pages like /birthday get
+// small, fast WebP/AVIF images instead of the full-size upload.
+const supabaseHost = (() => { try { return new URL(process.env.PUBLIC_SUPABASE_URL || '').hostname; } catch { return ''; } })();
+
 // Pages that used to be served as /page.html — keep old links working.
 const legacy = ['about', 'colophon', 'colophon-uses', 'company', 'contact', 'contact-company', 'faq', 'guest',
   'now', 'privacy', 'projects', 'resources', 'sample-post', 'services', 'sitemap', 'terms', 'uses',
@@ -21,6 +26,13 @@ export default defineConfig({
   // go live within a minute while visitors still get instant cached pages.
   output: 'static',
   adapter: vercel({
+    imagesConfig: {
+      sizes: [320, 480, 640, 828, 1080, 1600, 2048],
+      formats: ['image/avif', 'image/webp'],
+      minimumCacheTTL: 31536000,
+      domains: [],
+      remotePatterns: [{ protocol: 'https', hostname: supabaseHost || '**.supabase.co' }],
+    },
     isr: {
       expiration: 60,
       exclude: [/^\/api\/.+/, /^\/preview(\/.*)?$/],
