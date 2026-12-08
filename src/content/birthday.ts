@@ -5,8 +5,9 @@
 // from /api/birthday, which checks the secret word first and never sends it out.
 // They are deliberately NOT part of SiteContent, so nothing on lordbismark.me can show them by accident.
 
-/** Where the birthday website lives (the "View" links in the dashboard). Change PUBLIC_BIRTHDAY_URL in Vercel. */
-export const BIRTHDAY_URL = ((import.meta.env.PUBLIC_BIRTHDAY_URL as string | undefined) || 'https://birthday-ivory-pi-32.vercel.app').replace(/\/$/, '');
+/** Where the birthday website lives (the "View" links in the dashboard): lordbismark.me/birthday, passed through
+ *  from its own deployment (see integrations/dashboard-host.mjs). Change PUBLIC_BIRTHDAY_URL in Vercel to move it. */
+export const BIRTHDAY_URL = ((import.meta.env.PUBLIC_BIRTHDAY_URL as string | undefined) || 'https://lordbismark.me/birthday').replace(/\/$/, '');
 
 export interface BirthdayContent {
   month: string;
