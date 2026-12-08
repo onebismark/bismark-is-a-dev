@@ -147,6 +147,17 @@ The company has its own website (Markmix-Digital/website). Its dashboard also op
 - Set `PUBLIC_MARKMIX_URL` in Vercel if the Markmix site gets its own domain (default `https://markmix-digital.vercel.app`), then redeploy.
 - Optional: `supabase/brand-cleanup.sql` removes "• Markmix Digital" from old page titles here (preview first; it only changes titles).
 
+## Birthday website
+
+The birthday site (repo onebismark/birthday) is run from **ctrl.lordbismark.me/birthday** (under **Other sites** in the dashboard menu):
+
+- **Wishes:** approve, hide or delete the wishes people leave. Approved wishes appear on the site from the birthday on, for as many days as you choose. The number in the menu counts wishes waiting for you. You get an email for each new wish (can be turned off).
+- **Page, photos & song:** the date, main photo, all the text, the gallery, the birthday song and the secret word. Saving makes it live straight away.
+- The birthday site loads all of this from `lordbismark.me/api/birthday`. Its settings row is private (only admins and the site's server can read it), because it holds the secret word. When the secret word is on, the API sends nothing until the right word is given.
+- Songs are uploaded in the **Media library** (MP3/M4A, up to 10 MB).
+- Set `PUBLIC_BIRTHDAY_URL` in Vercel if the birthday site gets its own domain (default `https://birthday-ivory-pi-32.vercel.app`), then redeploy. It's only used for the "View site" links.
+- **One-time:** run the newest `supabase/schema.sql` in Supabase → SQL Editor (adds the wishes table, keeps the birthday settings private and allows song uploads).
+
 ## "Verify you are human" on the dashboard sign-in (Cloudflare Turnstile)
 
 Blocks bots on sign-in, email sign-in links and password resets. Supabase checks every token itself, so bots that skip the page and call the login API directly are blocked too. Do the steps **in this order**; doing step 3 first would block your own sign-in:

@@ -88,10 +88,10 @@ export function Media({ onPick }: { onPick?: (url: string) => void }) {
   return (
     <div>
       <div class="adm-toolbar">
-        <p class="adm-muted adm-small">Images up to 10 MB (PNG, JPG, WebP, GIF, SVG, AVIF) and PDFs. Big photos are resized to 2000px WebP automatically. Files are public once uploaded.</p>
+        <p class="adm-muted adm-small">Images up to 10 MB (PNG, JPG, WebP, GIF, SVG, AVIF), PDFs and songs (MP3, M4A). Big photos are resized to 2000px WebP automatically. Files are public once uploaded.</p>
         <label class="adm-btn primary">
           {busy ? 'Uploading…' : 'Upload files'}
-          <input ref={input} class="sr-only" type="file" multiple accept="image/*,application/pdf" onChange={(e) => onFiles(e.currentTarget.files)} disabled={busy} />
+          <input ref={input} class="sr-only" type="file" multiple accept="image/*,application/pdf,audio/*" onChange={(e) => onFiles(e.currentTarget.files)} disabled={busy} />
         </label>
       </div>
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
@@ -99,7 +99,7 @@ export function Media({ onPick }: { onPick?: (url: string) => void }) {
         <ul class="adm-media">
           {files.map((f) => (
             <li class="adm-card">
-              {/\.(png|jpe?g|webp|gif|svg|avif)$/i.test(f.name) ? <img src={f.url} alt="" loading="lazy" /> : <div class="adm-image-ph">PDF</div>}
+              {/\.(png|jpe?g|webp|gif|svg|avif)$/i.test(f.name) ? <img src={f.url} alt="" loading="lazy" /> : <div class="adm-image-ph">{/\.(mp3|m4a|aac|ogg|wav|webm)$/i.test(f.name) ? 'Audio' : 'PDF'}</div>}
               <span class="adm-small adm-clip1" title={f.name}>{f.name}</span>
               <span class="adm-muted adm-small">{fmtSize(f.size)}</span>
               <div class="adm-row-actions">
@@ -122,9 +122,9 @@ export function pickMedia(cb: (url: string) => void) {
   document.body.append(host);
   const close = () => { render(null, host); host.remove(); };
   render(
-    <div class="adm-modal" role="dialog" aria-modal="true" aria-label="Choose an image" onClick={(e) => e.target === e.currentTarget && close()}>
+    <div class="adm-modal" role="dialog" aria-modal="true" aria-label="Choose a file" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="adm-modal-box">
-        <div class="adm-toolbar"><h2>Choose an image</h2><button class="adm-btn" onClick={close}>Close</button></div>
+        <div class="adm-toolbar"><h2>Choose a file</h2><button class="adm-btn" onClick={close}>Close</button></div>
         <Media onPick={(url) => { cb(url); close(); }} />
       </div>
     </div>,

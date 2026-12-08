@@ -179,3 +179,49 @@ export const photographySchema: Field[] = [
   { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
   { k: 'metaDescription', label: 'Search result description', type: 'textarea', rows: 2 },
 ];
+
+/** The birthday website (ctrl.lordbismark.me/birthday). Saved privately: see src/content/birthday.ts. */
+export const birthdaySchema: Field[] = [
+  { k: 'when', label: 'The date', type: 'group', flat: true, open: true, fields: [
+    { k: 'month', label: 'Month (1–12)', type: 'text', placeholder: '1', help: 'No year anywhere: the countdown always runs to the next one.' },
+    { k: 'day', label: 'Day of the month', type: 'text', placeholder: '1' },
+  ] },
+  { k: 'top', label: 'Photo & heading', type: 'group', flat: true, open: true, fields: [
+    { k: 'photo', label: 'Main photo', type: 'image', help: 'A portrait (taller than wide) looks best in the arched frame. Blank = the photo saved in the birthday repo.' },
+    { k: 'eyebrow', label: 'Small label above the name', type: 'text', help: 'Changes by itself near the day ("One week to go", "Tomorrow!").' },
+    { k: 'preTitle', label: 'Line above the name', type: 'text' },
+    { k: 'nameFirst', label: 'Name (first word)', type: 'text' },
+    { k: 'nameAccent', label: 'Name (gold italic word)', type: 'text' },
+    { k: 'lede', label: 'Paragraph under the name', type: 'textarea', rows: 3 },
+  ] },
+  { k: 'party', label: 'On the day', type: 'group', flat: true, help: 'Replaces the countdown on the birthday itself, with confetti.', fields: [
+    { k: 'partyEyebrow', label: 'Small label', type: 'text' },
+    { k: 'partyPreTitle', label: 'Line above the name', type: 'text' },
+    { k: 'partyLede', label: 'Paragraph', type: 'textarea', rows: 3 },
+    { k: 'song', label: 'Birthday song (MP3)', type: 'audio', help: 'A "Play the song" button appears on the day only, and the song never plays by itself. Upload it in Choose… (up to 10 MB). Use music you have the rights to share. Blank = no button.' },
+  ] },
+  { k: 'gallery', label: 'Photo gallery', type: 'group', fields: [
+    { k: 'show', label: 'Show the gallery', type: 'bool' },
+    { k: 'kicker', label: 'Small label', type: 'text' },
+    { k: 'title', label: 'Heading', type: 'text' },
+    { k: 'titleAccent', label: 'Heading (gold italic part)', type: 'text' },
+    { k: 'photos', label: 'Photos', type: 'list', itemLabel: 'photo', titleKey: 'caption', help: 'Visitors can tap a photo to see it full size. Six look best.', fields: [
+      { k: 'image', label: 'Photo', type: 'image' },
+      { k: 'caption', label: 'Caption (optional)', type: 'text' },
+    ] },
+  ] },
+  { k: 'wishes', label: 'Wishes wall', type: 'group', fields: [
+    { k: 'enabled', label: 'Let visitors leave wishes', type: 'bool' },
+    { k: 'kicker', label: 'Small label', type: 'text' },
+    { k: 'title', label: 'Heading', type: 'text' },
+    { k: 'titleAccent', label: 'Heading (gold italic part)', type: 'text' },
+    { k: 'intro', label: 'Text under the heading', type: 'textarea', rows: 2 },
+    { k: 'revealForDays', label: 'Show approved wishes for this many days from the birthday', type: 'text', placeholder: '30', help: 'Before the day, wishes stay sealed.' },
+    { k: 'notify', label: 'Email me when someone leaves a wish', type: 'bool' },
+  ] },
+  { k: 'passcode', label: 'Secret word', type: 'group', help: 'Visitors type it once to open the site. Capital letters don’t matter. It stays private: only you can see it here.', fields: [
+    { k: 'enabled', label: 'Ask for a secret word', type: 'bool' },
+    { k: 'word', label: 'The secret word', type: 'text', placeholder: 'e.g. january' },
+  ] },
+  { k: 'footer', label: 'Footer text', type: 'text' },
+];

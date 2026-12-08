@@ -12,7 +12,8 @@ import { RestoreBanner } from './Restore';
 import { siteUrl } from './hosts';
 
 /** Edits one settings section (merged over the built-in defaults) and saves it to the database. */
-export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { settingsKey: SettingsKey; schema: Field[]; intro?: string; viewHref?: string }) {
+export function SettingsEditor({ settingsKey, schema, intro, viewHref, fallback }: { settingsKey: SettingsKey; schema: Field[]; intro?: string; viewHref?: string; /** Built-in content for settings outside SiteContent (the birthday site). */ fallback?: Record<string, any> }) {
+  const base = fallback ?? defaults[settingsKey];
   const [value, setValue] = useState<Record<string, any> | null>(null);
   const [saved, setSaved] = useState<string>('');
   const [customised, setCustomised] = useState(false);
@@ -22,7 +23,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
   useEffect(() => {
     db()!.from('settings').select('value').eq('key', settingsKey).maybeSingle().then(({ data, error }) => {
       if (error) setMsg({ kind: 'error', text: friendlyError(error.message) });
-      const v = merge(defaults[settingsKey], data?.value ?? {}) as Record<string, any>;
+      const v = merge(base, data?.value ?? {}) as Record<string, any>;
       setValue(v); setSaved(JSON.stringify(v)); setCustomised(Boolean(data));
     });
   }, [settingsKey]);
@@ -38,6 +39,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
     setSaved(JSON.stringify(value)); setCustomised(true);
+    if (fallback) { setMsg({ kind: 'ok', text: 'Saved. It’s live on the site now (visitors see it next time they open or refresh it).' }); return; }
     setMsg({ kind: 'ok', text: await publish(({ home: ['/'], blog: ['/blog'], tools: ['/'], projects_page: ['/projects'], photography: ['/photography'] } as Record<string, string[]>)[settingsKey] ?? []) });
   }
 
@@ -45,9 +47,9 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
     if (!confirm('Reset this section to the original built-in content? Your edits here will be lost.')) return;
     setBusy(true);
     await db()!.from('settings').delete().eq('key', settingsKey);
-    const v = merge(defaults[settingsKey], {}) as Record<string, any>;
+    const v = merge(base, {}) as Record<string, any>;
     setValue(v); setSaved(JSON.stringify(v)); setCustomised(false); setBusy(false);
-    setMsg({ kind: 'ok', text: 'Reset to the original content. ' + (await publish()) });
+    setMsg({ kind: 'ok', text: 'Reset to the original content. ' + (fallback ? 'It’s live now.' : await publish()) });
   }
 
   if (!value) return <p class="adm-muted">Loading…</p>;
@@ -62,14 +64,14 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref }: { setti
             <button class="adm-btn" title="See your unsaved changes on the homepage" onClick={() => openPreview(`settings:${settingsKey}`, value, '')}>Preview</button>
           )}
           <button class="adm-btn" onClick={() => showHistory('settings', settingsKey, intro?.split('.')[0] || settingsKey, (d) => {
-            setValue(merge(defaults[settingsKey], d.value ?? {}) as Record<string, any>);
+            setValue(merge(base, d.value ?? {}) as Record<string, any>);
             setMsg({ kind: 'ok', text: 'Older version loaded. Review it, then click Save & publish to make it live.' });
           })}>History</button>
           {customised && <button class="adm-btn" disabled={busy} onClick={reset}>Reset to original</button>}
           <button class="adm-btn primary" data-save disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : dirty ? 'Save & publish' : 'Saved'}</button>
         </div>
       </div>
-      <RestoreBanner storageKey={`settings:${settingsKey}`} current={JSON.parse(saved)} onRestore={(v: Record<string, any>) => setValue(merge(defaults[settingsKey], v) as Record<string, any>)} />
+      <RestoreBanner storageKey={`settings:${settingsKey}`} current={JSON.parse(saved)} onRestore={(v: Record<string, any>) => setValue(merge(base, v) as Record<string, any>)} />
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
       <div class="adm-card">
         <Fields schema={schema} value={value} onChange={setValue} pickImage={pickMedia} />

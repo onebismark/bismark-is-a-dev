@@ -215,5 +215,34 @@ await as('authenticated', ADMIN, async () => {
   { const r2 = await run(`delete from public.security_events`); ok('admin cannot erase sign-in log', !!r2.error || r2.affected === 0); }
   { const r2 = await run('select * from public.mfa_recovery_codes'); ok('admin cannot read backup code hashes', !!r2.error || r2.rows?.length === 0); }
 });
+// ── birthday website: private settings row (holds the secret word) + wishes
+await db.exec(`insert into public.settings (key, value) values ('birthday', '{"passcode":{"enabled":true,"word":"secret"}}'), ('site', '{}') on conflict (key) do nothing;
+  insert into public.birthday_wishes (name, message, status) values ('Ama', 'Happy birthday', 'approved'), ('Kofi', 'HBD', 'pending');`);
+ok('song uploads allowed in media bucket', (await db.query(`select 'audio/mpeg' = any(allowed_mime_types) a from storage.buckets where id='media'`)).rows[0]?.a === true);
+await as('anon', null, async () => {
+  ok('anon still reads public settings', (await run(`select key from public.settings where key='site'`)).rows?.length === 1);
+  { const r = await run(`select * from public.settings where key='birthday'`); ok('anon cannot read birthday settings', !!r.error || r.rows?.length === 0); }
+  { const r = await run('select * from public.birthday_wishes'); ok('anon cannot read wishes', !!r.error || r.rows?.length === 0); }
+  ok('anon cannot add wishes directly', !!(await run(`insert into public.birthday_wishes (name, message) values ('x', 'spam')`)).error);
+  { const r = await run(`update public.birthday_wishes set status='approved'`); ok('anon cannot approve wishes', !!r.error || r.affected === 0); }
+});
+await as('authenticated', USER, async () => {
+  { const r = await run(`select * from public.settings where key='birthday'`); ok('non-admin cannot read birthday settings', !!r.error || r.rows?.length === 0); }
+  { const r = await run('select * from public.birthday_wishes'); ok('non-admin cannot read wishes', !!r.error || r.rows?.length === 0); }
+  { const r = await run(`update public.birthday_wishes set status='approved'`); ok('non-admin cannot approve wishes', !!r.error || r.affected === 0); }
+});
+await as('authenticated', ADMIN, async () => {
+  ok('admin reads birthday settings', (await run(`select * from public.settings where key='birthday'`)).rows?.length === 1);
+  ok('admin edits birthday settings', (await run(`update public.settings set value='{"passcode":{"enabled":false,"word":""}}' where key='birthday'`)).affected === 1);
+  ok('admin reads all wishes', (await run('select * from public.birthday_wishes')).rows?.length === 2);
+  ok('admin approves wishes', (await run(`update public.birthday_wishes set status='approved' where status='pending'`)).affected === 1);
+  ok('wish status is checked', !!(await run(`update public.birthday_wishes set status='bogus'`)).error);
+  ok('admin deletes wishes', (await run(`delete from public.birthday_wishes where name='Kofi'`)).affected === 1);
+});
+await as('service_role', null, async () => {
+  ok('server reads birthday settings', (await run(`select * from public.settings where key='birthday'`)).rows?.length === 1);
+  ok('server saves wishes', !(await run(`insert into public.birthday_wishes (name, message) values ('Esi', 'Enjoy!')`)).error);
+  ok('wish length is checked', !!(await run(`insert into public.birthday_wishes (name, message) values ('Esi', repeat('x', 281))`)).error);
+});
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
