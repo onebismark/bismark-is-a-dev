@@ -20,8 +20,13 @@ const CORS = {
   'Access-Control-Max-Age': '86400',
 };
 
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...CORS } });
+const reply = (body: unknown, status = 200, cache = 'no-store') =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': cache, 'X-Robots-Tag': 'noindex', ...CORS } });
+
+// Without a secret word the answer is the same for everyone, so Vercel's edge keeps a copy: visitors get it
+// in milliseconds, and it refreshes in the background (dashboard edits show within about 15 seconds).
+// With a secret word on, nothing is cached.
+const PUBLIC_CACHE = 'public, max-age=0, s-maxage=15, stale-while-revalidate=3600';
 
 const norm = (s: string) => s.trim().toLowerCase().normalize('NFKC');
 
@@ -66,7 +71,8 @@ export const GET: APIRoute = async ({ request }) => {
   // Never send the secret word (or anything only the dashboard needs).
   const { passcode: _p, ...content } = c;
   const { notify: _n, ...wishes } = c.wishes;
-  return reply({ content: { ...content, wishes, locked: Boolean(c.passcode.enabled && c.passcode.word) }, wishes: { open, list } });
+  const locked = Boolean(c.passcode.enabled && norm(c.passcode.word));
+  return reply({ content: { ...content, wishes, locked }, wishes: { open, list } }, 200, locked ? 'private, no-store' : PUBLIC_CACHE);
 };
 
 export const POST: APIRoute = async ({ request }) => {
