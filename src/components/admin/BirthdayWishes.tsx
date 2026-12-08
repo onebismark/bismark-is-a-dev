@@ -49,7 +49,7 @@ export function BirthdayWishes({ nav }: { nav: Nav }) {
           {(['pending', 'approved', 'hidden', 'all'] as const).map((f) => <button aria-pressed={filter === f} onClick={() => setFilter(f)}>{f[0].toUpperCase() + f.slice(1)}</button>)}
         </div>
         <div class="adm-actions">
-          <a class="adm-btn" href={`${BIRTHDAY_URL}/?preview=birthday`} target="_blank" rel="noopener" title="See the site as it will look on the day">Preview the day ↗</a>
+          <a class="adm-btn" href={`${BIRTHDAY_URL}?preview=birthday`} target="_blank" rel="noopener" title="See the site as it will look on the day">Preview the day ↗</a>
           <a class="adm-btn" href={BIRTHDAY_URL} target="_blank" rel="noopener">View site ↗</a>
         </div>
       </div>
