@@ -20,7 +20,8 @@ export default defineConfig({
   // Keep source whitespace: compression was gluing words to inline links ("as<strong>").
   // Vercel serves everything gzip/brotli-compressed anyway.
   compressHTML: false,
-  build: { format: 'file' },
+  // Styles go inside each page instead of a separate file: one less round trip before the first paint.
+  build: { format: 'file', inlineStylesheets: 'always' },
 
   // Content pages render on demand and are cached at Vercel's edge (ISR), so dashboard edits
   // go live within a minute while visitors still get instant cached pages.
@@ -42,9 +43,10 @@ export default defineConfig({
     },
   }),
 
-  // Instant navigation: prefetch every link as it scrolls into view, and in
-  // Chromium browsers fully prerender it (Speculation Rules) so the click is immediate.
-  prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
+  // Fast navigation without wasting mobile data: a page is fetched (and in Chromium browsers fully
+  // prerendered) the moment someone points at or focuses its link, so the click is still near-instant.
+  // (Fetching every visible link up front cost ~200 KB per visit on pages with a big footer.)
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   experimental: { clientPrerender: true },
 
   redirects: {
