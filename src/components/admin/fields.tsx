@@ -3,6 +3,8 @@ import { useState } from 'preact/hooks';
 export type Field =
   | { k: string; label: string; type: 'text' | 'url' | 'textarea' | 'color' | 'bool' | 'image'; help?: string; rows?: number; placeholder?: string }
   | { k: string; label: string; type: 'strings'; help?: string }
+  /** A sound file (MP3 …): link + "Choose…" from the media library + a player to check it. */
+  | { k: string; label: string; type: 'audio'; help?: string }
   | { k: string; label: string; type: 'group'; fields: Field[]; help?: string; open?: boolean; /** Child fields live on the parent object (just visually grouped). */ flat?: boolean }
   | { k: string; label: string; type: 'list'; fields: Field[]; itemLabel: string; titleKey?: string; help?: string }
   /** Show/hide + reorder a fixed set of sections: value is [{ id, show }] */
@@ -42,6 +44,18 @@ export function Fields({ schema, value, onChange, pickImage }: { schema: Field[]
                   {pickImage && <button type="button" class="adm-btn sm" onClick={() => pickImage((url) => set(f.k, url))}>Choose…</button>}
                   {v && <button type="button" class="adm-btn sm" onClick={() => set(f.k, '')}>Reset</button>}
                 </div>
+                {f.help && <small class="adm-muted">{f.help}</small>}
+              </div>
+            );
+          case 'audio':
+            return (
+              <div class="adm-field" key={f.k}><span>{f.label}</span>
+                <div class="adm-image-field">
+                  <input class="adm-input" type="text" value={v ?? ''} placeholder="https://… .mp3 (blank = none)" onInput={(e) => set(f.k, e.currentTarget.value)} />
+                  {pickImage && <button type="button" class="adm-btn sm" onClick={() => pickImage((url) => set(f.k, url))}>Choose…</button>}
+                  {v && <button type="button" class="adm-btn sm" onClick={() => set(f.k, '')}>Remove</button>}
+                </div>
+                {v && <audio controls preload="none" src={v} style="width:100%;margin-top:.5rem" />}
                 {f.help && <small class="adm-muted">{f.help}</small>}
               </div>
             );

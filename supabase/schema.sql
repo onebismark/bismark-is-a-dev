@@ -187,7 +187,7 @@ alter table public.guest_submissions add column if not exists replied_at timesta
 
 alter table public.settings drop constraint if exists settings_key_check;
 alter table public.settings add constraint settings_key_check
-  check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page', 'emails', 'notfound', 'photography'));
+  check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page', 'emails', 'notfound', 'photography', 'birthday'));
 
 -- Edit history: every save of a setting, page or post is kept (last 50 each).
 create table if not exists public.revisions (
@@ -375,9 +375,11 @@ create policy "guest admin all" on public.guest_submissions for all to authentic
 drop policy if exists "messages admin all" on public.messages;
 create policy "messages admin all" on public.messages for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- settings: public read (it's what the site displays); admins edit
+-- settings: public read (it's what the site displays); admins edit.
+-- Except "birthday": the birthday website's settings hold its secret word, so only admins (and the
+-- site's server, for /api/birthday) can read that row.
 drop policy if exists "settings public read" on public.settings;
-create policy "settings public read" on public.settings for select to anon, authenticated using (true);
+create policy "settings public read" on public.settings for select to anon, authenticated using (key <> 'birthday');
 drop policy if exists "settings admin all" on public.settings;
 create policy "settings admin all" on public.settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
@@ -424,8 +426,11 @@ create policy "comments admin all" on public.comments for all to authenticated u
 do $$
 begin
   insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('media', 'media', true, 10485760, array['image/png','image/jpeg','image/webp','image/gif','image/svg+xml','image/avif','application/pdf'])
-  on conflict (id) do update set public = true;
+  values ('media', 'media', true, 10485760, array['image/png','image/jpeg','image/webp','image/gif','image/svg+xml','image/avif','application/pdf',
+    'audio/mpeg','audio/mp4','audio/x-m4a','audio/aac','audio/ogg','audio/wav','audio/webm'])
+  on conflict (id) do update set public = true,
+    -- songs for the birthday site (added later, so existing buckets get them too)
+    allowed_mime_types = (select array(select distinct unnest(coalesce(storage.buckets.allowed_mime_types, '{}') || excluded.allowed_mime_types)));
 
   execute 'drop policy if exists "media public read" on storage.objects';
   execute 'create policy "media public read" on storage.objects for select to anon, authenticated using (bucket_id = ''media'')';
@@ -490,6 +495,25 @@ drop policy if exists "security events read own" on public.security_events;
 create policy "security events read own" on public.security_events for select to authenticated
   using (user_id = auth.uid() and public.is_admin());
 -- mfa_recovery_codes: no policies on purpose; only the server can touch it.
+
+-- ═══ Birthday website: wishes ═══════════════════════════════════
+-- Wishes left on the birthday site (onebismark/birthday), moderated at ctrl.lordbismark.me/birthday.
+-- Visitors never touch this table: /api/birthday saves new wishes and shows approved ones (no other details).
+create table if not exists public.birthday_wishes (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (char_length(name) between 1 and 40),
+  message     text not null check (char_length(message) between 1 and 280),
+  status      text not null default 'pending' check (status in ('pending', 'approved', 'hidden')),
+  created_at  timestamptz not null default now()
+);
+create index if not exists birthday_wishes_status_idx on public.birthday_wishes (status, created_at desc);
+alter table public.birthday_wishes enable row level security;
+revoke all on public.birthday_wishes from anon;
+grant select, insert, update, delete on public.birthday_wishes to authenticated;
+grant all on public.birthday_wishes to service_role;
+drop policy if exists "birthday wishes admin all" on public.birthday_wishes;
+create policy "birthday wishes admin all" on public.birthday_wishes for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
 
 -- ═══ Make yourself an admin ═════════════════════════════════════
 -- 1. Supabase → Authentication → Users → "Add user" (your email + a strong password).

@@ -12,6 +12,7 @@ import { confirmLeave } from './unsaved';
 import { useIdleSignOut } from './idle';
 import { logSignIn } from './security';
 import type { PaletteAction } from './CommandPalette';
+import { birthdayDefaults, BIRTHDAY_URL } from '../../content/birthday';
 import './admin.css';
 
 /** Load a dashboard section's code only when it's first opened (keeps the dashboard fast). */
@@ -41,10 +42,11 @@ const Subscribers = lazy(() => import('./Insights').then((m) => m.Subscribers));
 const Redirects = lazy(() => import('./Insights').then((m) => m.Redirects));
 const Comments = lazy<{ nav: Nav }>(() => import('./Comments').then((m) => m.Comments));
 const Photography = lazy(() => import('./Photography').then((m) => m.Photography));
-type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string };
+const BirthdayWishes = lazy<{ nav: Nav }>(() => import('./BirthdayWishes').then((m) => m.BirthdayWishes));
+type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string; fallback?: Record<string, any> };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
 
-export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'tools' | 'comments' | 'site' | 'theme' | 'seo' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'account';
+export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'tools' | 'comments' | 'site' | 'theme' | 'seo' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'birthday' | 'account';
 /** editId opens one item: a post id, a page slug, or a message id. */
 export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
 
@@ -67,6 +69,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'comments', label: 'Comments', group: 'Inbox' },
   { id: 'subscribers', label: 'Subscribers', group: 'Inbox' },
   { id: 'emails', label: 'Auto-replies', group: 'Inbox' },
+  { id: 'birthday', label: 'Birthday site', group: 'Other sites' },
   { id: 'account', label: 'Account', group: 'You' },
 ];
 
@@ -77,6 +80,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
   const [section, setSection] = useState<Section>(() => (sectionFromUrl() as Section | null) ?? initial);
   const [editPostId, setEditPostId] = useState<string | undefined>();
   const [counts, setCounts] = useState({ pending: 0, unread: 0, comments: 0 });
+  const [wishes, setWishes] = useState(0);
   const [mmLeads, setMmLeads] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [palette, setPalette] = useState<preact.ComponentType<any> | null>(null);
@@ -110,6 +114,9 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
     // New quote requests on the Markmix Digital website (shown on the switch). Fine if Markmix isn't set up.
     const mm = await supabase.from('mm_leads').select('id', { count: 'exact', head: true }).eq('status', 'new');
     setMmLeads(mm.error ? 0 : mm.count ?? 0);
+    // Birthday wishes waiting for approval. Fine if the table isn't set up yet.
+    const bw = await supabase.from('birthday_wishes').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+    setWishes(bw.error ? 0 : bw.count ?? 0);
   }
 
   useEffect(() => {
@@ -226,12 +233,13 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
     );
   }
 
-  const badge = (id: Section) => (id === 'guest' ? counts.pending : id === 'messages' ? counts.unread : id === 'comments' ? counts.comments : 0);
+  const badge = (id: Section) => (id === 'guest' ? counts.pending : id === 'messages' ? counts.unread : id === 'comments' ? counts.comments : id === 'birthday' ? wishes : 0);
   const Palette = palette;
   const actions: PaletteAction[] = [
     { label: 'Write a new post', run: () => nav.go('posts', { editId: 'new' }) },
     { label: 'Publish now (refresh the live site)', run: () => publish() },
     { label: 'Switch to the Markmix Digital dashboard', hint: '/md', run: () => { location.href = `${dashboardBase()}/md`; } },
+    { label: 'Open the birthday website', hint: 'opens a new tab', run: () => window.open(BIRTHDAY_URL, '_blank', 'noopener') },
     { label: 'View the live site', hint: 'opens a new tab', run: () => window.open(siteUrl('/'), '_blank', 'noopener') },
     { label: 'Switch light / dark mode', run: toggleTheme },
     { label: 'Keyboard shortcuts', hint: '?', run: () => setHelpOpen(true) },
@@ -298,6 +306,10 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'media' && <Media />}
           {section === 'guest' && <Guest nav={nav} />}
           {section === 'messages' && <Messages nav={nav} focusId={editPostId} />}
+          {section === 'birthday' && <SubTabs tabs={[
+            ['Wishes', <BirthdayWishes nav={nav} />],
+            ['Page, photos & song', <Settings key="birthday" settingsKey="birthday" schemaName="birthdaySchema" fallback={birthdayDefaults} viewHref={BIRTHDAY_URL} intro="Everything on your birthday website. Changes are live as soon as you save." />],
+          ]} />}
           {section === 'account' && <Account email={session?.user.email ?? ''} />}
         </div>
       </div>
