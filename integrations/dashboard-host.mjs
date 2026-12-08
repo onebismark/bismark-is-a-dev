@@ -18,6 +18,7 @@ export default function dashboardHost() {
         await addShortLinks(logger);
         await addMarkmixDashboard(logger);
         await addBirthdaySite(logger);
+        await addMxDrive(logger);
         const dash = (process.env.DASHBOARD_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
         if (!dash) return;
         const site = (process.env.SITE_HOST || 'lordbismark.me').trim().toLowerCase();
@@ -87,6 +88,26 @@ async function addBirthdaySite(logger) {
   config.routes = [...rules, ...(config.routes ?? [])];
   await writeFile(file, JSON.stringify(config, null, '\t'));
   logger.info(`Birthday website at /birthday (from ${BIRTHDAY_ORIGIN})`);
+}
+
+// ── MX Drive at lordbismark.me/mxdrive ──────────────────────────
+// A private, end-to-end encrypted drive. Its code lives in its own repo (onebismark/mxdrive) and deployment,
+// with its own Supabase project; this site only passes /mxdrive/… through to that deployment.
+const MXDRIVE_ORIGIN = (process.env.MXDRIVE_ORIGIN || 'https://mxdrive.vercel.app').replace(/\/$/, '');
+async function addMxDrive(logger) {
+  const file = new URL('../.vercel/output/config.json', import.meta.url);
+  let config;
+  try { config = JSON.parse(await readFile(file, 'utf8')); } catch { return; }
+  const dash = (process.env.DASHBOARD_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const notDash = dash ? { missing: [{ type: 'host', value: dash }] } : {};
+  const rules = [
+    { src: '^/mxdrive/$', ...notDash, status: 308, headers: { Location: '/mxdrive' } },
+    { src: '^/mxdrive$', ...notDash, dest: `${MXDRIVE_ORIGIN}/`, headers: ROBOTS },
+    { src: '^/mxdrive/(.+)$', ...notDash, dest: `${MXDRIVE_ORIGIN}/$1`, headers: ROBOTS },
+  ];
+  config.routes = [...rules, ...(config.routes ?? [])];
+  await writeFile(file, JSON.stringify(config, null, '\t'));
+  logger.info(`MX Drive at /mxdrive (from ${MXDRIVE_ORIGIN})`);
 }
 
 // ── Short links ─────────────────────────────────────────────────
