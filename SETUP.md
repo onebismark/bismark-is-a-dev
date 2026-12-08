@@ -155,7 +155,7 @@ The birthday site (repo onebismark/birthday) is run from **ctrl.lordbismark.me/b
 - **Page, photos & song:** the date, main photo, all the text, the gallery, the birthday song and the secret word. Saving makes it live straight away.
 - The birthday site loads all of this from `lordbismark.me/api/birthday`. Its settings row is private (only admins and the site's server can read it), because it holds the secret word. When the secret word is on, the API sends nothing until the right word is given.
 - Songs are uploaded in the **Media library** (MP3/M4A, up to 10 MB).
-- It opens at **lordbismark.me/birthday**: this site passes `/birthday/…` through to the birthday repo's own Vercel deployment (`BIRTHDAY_ORIGIN`, default `https://birthday-ivory-pi-32.vercel.app`). On ctrl.lordbismark.me, `/birthday` is the dashboard section instead.
+- It opens at **lordbismark.me/birthday**: this site passes `/birthday/…` through to the birthday repo's own Vercel deployment (`BIRTHDAY_ORIGIN`, default `https://lb-birthday.vercel.app`). On ctrl.lordbismark.me, `/birthday` is the dashboard section instead.
 - `PUBLIC_BIRTHDAY_URL` (default `https://lordbismark.me/birthday`) is only used for the dashboard's "View site" links.
 - **One-time:** run the newest `supabase/schema.sql` in Supabase → SQL Editor (adds the wishes table, keeps the birthday settings private and allows song uploads).
 

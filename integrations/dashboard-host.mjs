@@ -70,7 +70,7 @@ async function addMarkmixDashboard(logger) {
 // Its code lives in its own repo (onebismark/birthday) and deployment; this site shows it under its own
 // address by passing /birthday/… through to that deployment. Its content is edited at ctrl.lordbismark.me/birthday.
 // Not on the dashboard host, where /birthday is the dashboard section that controls it.
-const BIRTHDAY_ORIGIN = (process.env.BIRTHDAY_ORIGIN || 'https://birthday-ivory-pi-32.vercel.app').replace(/\/$/, '');
+const BIRTHDAY_ORIGIN = (process.env.BIRTHDAY_ORIGIN || 'https://lb-birthday.vercel.app').replace(/\/$/, '');
 async function addBirthdaySite(logger) {
   const file = new URL('../.vercel/output/config.json', import.meta.url);
   let config;
