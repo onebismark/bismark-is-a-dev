@@ -95,6 +95,7 @@ async function addBirthdaySite(logger) {
 // don't remember it forever if a link changes later.
 export const SHORT_LINKS = {
   '/chat': 'https://blacksky.community/profile/did:plc:n2romueix7j5qqlc6n4263qv',
+  '/md': 'https://markmix-digital.vercel.app',
 };
 
 // ── Moved to the Markmix Digital website ────────────────────────
