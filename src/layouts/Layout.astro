@@ -8,6 +8,7 @@ import { clip, verificationCode } from '../lib/text';
 import type { SiteContent } from '../content/defaults';
 import syne800 from '@fontsource/syne/files/syne-latin-800-normal.woff2?url';
 import syne600 from '@fontsource/syne/files/syne-latin-600-normal.woff2?url';
+import serifItalic from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url';
 
 interface Props {
   title?: string;
@@ -170,6 +171,8 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <!-- Preload the heading/body font so text doesn't shift when it loads -->
     <link rel="preload" href={syne800} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={syne600} as="font" type="font/woff2" crossorigin />
+    <!-- The italic serif is in most page titles: load it early so titles don't jump when it arrives. -->
+    <link rel="preload" href={serifItalic} as="font" type="font/woff2" crossorigin />
 
     <meta name="theme-color" content={darkBg} id="meta-theme-color" data-dark={darkBg} data-light={lightBg} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />

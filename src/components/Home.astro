@@ -71,7 +71,7 @@ const work = home.work.items.slice(0, 3).map((p, i) => (p.image === undefined
                 <a class="work-card" href={p.href || '/projects'} rel={ext(p.href)}>
                   <div class="work-img">
                     {p.image
-                      ? <img src={p.image} alt={p.imageAlt || ''} width="960" height="600" loading="lazy" decoding="async" />
+                      ? <img src={p.image} srcset={/^\/images\/work-[a-z]+\.webp$/.test(p.image) ? `${p.image.replace('.webp', '-480.webp')} 480w, ${p.image} 960w` : undefined} sizes="(max-width: 700px) 92vw, 380px" alt={p.imageAlt || ''} width="960" height="600" loading="lazy" decoding="async" />
                       : <span class="work-ph" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>}
                   </div>
                   <div class="work-body">
