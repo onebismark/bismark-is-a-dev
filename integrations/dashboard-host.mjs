@@ -71,6 +71,7 @@ async function addMarkmixDashboard(logger) {
 // address by passing /birthday/… through to that deployment. Its content is edited at ctrl.lordbismark.me/birthday.
 // Not on the dashboard host, where /birthday is the dashboard section that controls it.
 const BIRTHDAY_ORIGIN = (process.env.BIRTHDAY_ORIGIN || 'https://lb-birthday.vercel.app').replace(/\/$/, '');
+const ROBOTS = { 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex' };
 async function addBirthdaySite(logger) {
   const file = new URL('../.vercel/output/config.json', import.meta.url);
   let config;
@@ -78,9 +79,10 @@ async function addBirthdaySite(logger) {
   const dash = (process.env.DASHBOARD_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const notDash = dash ? { missing: [{ type: 'host', value: dash }] } : {};
   const rules = [
-    // the page links its files relative to itself, so it needs the trailing slash
-    { src: '^/birthday$', ...notDash, status: 308, headers: { Location: '/birthday/' } },
-    { src: '^/birthday/(.*)$', ...notDash, dest: `${BIRTHDAY_ORIGIN}/$1`, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex' } },
+    // no trailing slash, like every other page here (the page loads its files from /birthday/…)
+    { src: '^/birthday/$', ...notDash, status: 308, headers: { Location: '/birthday' } },
+    { src: '^/birthday$', ...notDash, dest: `${BIRTHDAY_ORIGIN}/`, headers: ROBOTS },
+    { src: '^/birthday/(.+)$', ...notDash, dest: `${BIRTHDAY_ORIGIN}/$1`, headers: ROBOTS },
   ];
   config.routes = [...rules, ...(config.routes ?? [])];
   await writeFile(file, JSON.stringify(config, null, '\t'));
