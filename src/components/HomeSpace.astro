@@ -1,0 +1,234 @@
+---
+// "My space": a personal homepage. A profile at the top (photo, name, roles, short intro, links),
+// then a grid of small cards about you: what you're doing now, your studies, latest writing,
+// projects, your setup, photos and Markmix. Everything comes from the dashboard (Homepage).
+import { Image } from 'astro:assets';
+import avatar from '../assets/profile-pic.webp';
+import { defaults, type SiteContent } from '../content/defaults';
+import type { Post, Project } from '../lib/supabase';
+
+interface Props { content: SiteContent; posts: Post[]; projects: Project[] | null; photos: { url: string; alt: string }[] }
+const { content, posts, projects, photos } = Astro.props;
+const { home, site } = content;
+const sp = { ...defaults.home.space, ...(home.space ?? {}) };
+const show = { ...defaults.home.space.show, ...(home.space?.show ?? {}) };
+const study = { ...defaults.home.space.studying, ...(home.space?.studying ?? {}) };
+const mm = { ...defaults.home.space.markmix, ...(home.space?.markmix ?? {}) };
+const so = { ...defaults.home.space.signoff, ...(home.space?.signoff ?? {}) };
+const ext = (href: string) => (/^https?:\/\//.test(href) ? 'noopener' : undefined);
+const customAvatar = site.avatarUrl && /^https?:\/\//.test(site.avatarUrl) ? site.avatarUrl : '';
+
+const roles = (home.roles ?? []).filter(Boolean);
+const socials = (site.socials ?? []).filter((s) => s?.href && s?.label).slice(0, 5);
+const nowItems = (home.now?.items ?? []).filter((n) => n.title || n.text).slice(0, 3);
+const latest = posts.slice(0, 2);
+// Projects from the Projects page if there are any, otherwise the homepage "Selected work" list.
+const projectList = (projects && projects.length
+  ? projects.slice(0, 4).map((p) => ({ title: p.title, tag: p.category, href: p.url || '/projects' }))
+  : (home.work?.items ?? []).slice(0, 4).map((w) => ({ title: w.title, tag: w.tag, href: w.href || '/projects' })));
+const setup = (home.uses?.items ?? []).slice(0, 5);
+const pics = photos.slice(0, 4);
+// Labels saved for the classic layout start with a number ("02 — Now"): not needed here.
+const clean = (s: string | undefined, fallback: string) => (s || fallback).replace(/^\s*\d+\s*[—–-]\s*/, '');
+// Other quick facts (Based in, Values…) fill the Studying card; the study and studio ones are shown elsewhere.
+const moreFacts = (home.facts ?? []).filter((f) => f.value && !/stud(y|ying|io)/i.test(f.label)).slice(0, 3);
+// Grid balance: without photos, Setup is wide (two columns) next to Markmix; with photos, Markmix becomes a full-width strip.
+const hasPhotos = show.photos && pics.length > 0;
+const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+---
+<section class="me wrap" aria-labelledby="me-title">
+  <div class="me-photo">
+    {customAvatar
+      ? <img src={customAvatar} alt={home.portraitAlt} width="168" height="168" loading="eager" fetchpriority="high" decoding="async" />
+      : <Image src={avatar} alt={home.portraitAlt} widths={[168, 336]} sizes="168px" loading="eager" fetchpriority="high" />}
+    {sp.showClock && (
+      <p class="clock" aria-label={`Local time in ${sp.place}`}>
+        <span class="status-dot" aria-hidden="true"></span>
+        <span data-clock>--:--</span> in {sp.place}
+      </p>
+    )}
+  </div>
+  <div class="me-copy">
+    {home.eyebrow && <p class="eyebrow">{home.eyebrow}</p>}
+    <h1 id="me-title">{home.greeting} <span class="accent">{home.name}</span>.</h1>
+    {roles.length > 0 && <ul class="roles" aria-label="What I do">{roles.map((r) => <li>{r}</li>)}</ul>}
+    {home.intro && <p class="lead">{home.intro}</p>}
+    <div class="links">
+      {home.ctaPrimary?.label && <a class="btn btn-primary" href={home.ctaPrimary.href} rel={ext(home.ctaPrimary.href)}>{home.ctaPrimary.label}</a>}
+      {socials.map((s) => <a class="pill" href={s.href} rel="me noopener" target="_blank">{s.label}<span class="sr-only"> (opens in a new tab)</span></a>)}
+    </div>
+  </div>
+</section>
+
+<section class="space wrap" aria-labelledby="space-title">
+  <header class="space-head">
+    <p class="kicker">{sp.kicker}</p>
+    <h2 id="space-title">{sp.title} <em>{sp.titleAccent}</em></h2>
+  </header>
+
+  <div class="grid">
+    {show.now && nowItems.length > 0 && (
+      <article class="card now span2">
+        <p class="label"><span class="status-dot" aria-hidden="true"></span>{clean(home.now.kicker, 'Now')}</p>
+        <ul>{nowItems.map((n) => <li><strong>{n.title}</strong>{n.text && <span>{n.text}</span>}</li>)}</ul>
+        {home.now.linkLabel && <a class="more" href={home.now.linkHref}>{home.now.linkLabel}</a>}
+      </article>
+    )}
+
+    {show.study && study.value && (
+      <article class="card study">
+        <p class="label">{study.label}</p>
+        <p class="big">{study.value}</p>
+        {study.detail && <p class="muted">{study.detail}</p>}
+        {moreFacts.length > 0 && <dl class="facts">{moreFacts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
+        <span class="glyph" aria-hidden="true">✎</span>
+      </article>
+    )}
+
+    {show.writing && latest.length > 0 && (
+      <article class="card writing">
+        <p class="label">Latest writing</p>
+        <ul>{latest.map((p) => <li><a href={`/blog/${p.slug}`}>{p.title}</a><small>{day(p.published_at ?? p.created_at)}</small></li>)}</ul>
+        <a class="more" href="/blog">All posts →</a>
+      </article>
+    )}
+
+    {show.projects && projectList.length > 0 && (
+      <article class="card projects span2">
+        <p class="label">Things I've made</p>
+        <ul>{projectList.map((p) => (
+          <li><a href={p.href} rel={ext(p.href)}><span>{p.title}</span>{p.tag && <small>{p.tag}</small>}<span class="arrow" aria-hidden="true">→</span></a></li>
+        ))}</ul>
+        <a class="more" href="/projects">All projects →</a>
+      </article>
+    )}
+
+    {show.setup && setup.length > 0 && (
+      <article class:list={['card setup', { span2: !hasPhotos, wide: !hasPhotos }]}>
+        <p class="label">{clean(home.uses.kicker, 'Setup')}</p>
+        <dl>{setup.map((u) => <div><dt>{u.label}</dt><dd>{u.value}</dd></div>)}</dl>
+        {home.uses.linkLabel && <a class="more" href={home.uses.linkHref}>{home.uses.linkLabel}</a>}
+      </article>
+    )}
+
+    {show.photos && pics.length > 0 && (
+      <a class="card photos span2" href="/photography" aria-label="Photography">
+        <p class="label">Photography</p>
+        <div class="strip">{pics.map((p) => <img src={p.url} alt={p.alt || ''} width="240" height="240" loading="lazy" decoding="async" />)}</div>
+      </a>
+    )}
+
+    {show.markmix && mm.title && (
+      <a class:list={['card markmix', { span3: hasPhotos }]} href={mm.href} rel={ext(mm.href)}>
+        <p class="label">Also me</p>
+        <p class="big">{mm.title} <span aria-hidden="true">↗</span></p>
+        {mm.text && <p class="muted">{mm.text}</p>}
+      </a>
+    )}
+  </div>
+</section>
+
+{(so.title || so.text) && (
+  <section class="signoff wrap" aria-labelledby="hello-title">
+    <h2 id="hello-title">{so.title} <em>{so.titleAccent}</em></h2>
+    {so.text && <p>{so.text}</p>}
+    <div class="links">
+      {so.primary?.label && <a class="btn btn-primary" href={so.primary.href} rel={ext(so.primary.href)}>{so.primary.label}</a>}
+      {so.secondary?.label && <a class="btn btn-ghost" href={so.secondary.href} rel={ext(so.secondary.href)}>{so.secondary.label}</a>}
+    </div>
+  </section>
+)}
+
+<script>
+  // Local time for Kumasi (GMT, no daylight saving): updates every 30 seconds.
+  const el = document.querySelector<HTMLElement>('[data-clock]');
+  if (el) {
+    const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' });
+    const tick = () => { el.textContent = fmt.format(new Date()); };
+    tick(); setInterval(tick, 30000);
+  }
+</script>
+
+<style>
+  /* ── Profile ── */
+  .me { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: center; padding-top: clamp(2.5rem, 7vw, 5rem); }
+  .me-photo { display: grid; justify-items: center; gap: .8rem; }
+  .me-photo :is(img) { width: 168px; height: 168px; border-radius: 50%; object-fit: cover; border: 4px solid var(--bg); box-shadow: 0 0 0 2px var(--gold), 0 24px 60px -28px var(--gold-glow); background: var(--surface2); }
+  .clock { display: inline-flex; align-items: center; gap: .45rem; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .04em; color: var(--muted2); }
+  .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
+  .eyebrow { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted2); margin-bottom: .6rem; }
+  h1 { font-size: clamp(2.1rem, 5.2vw, 3.4rem); line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; color: var(--text-strong); }
+  .accent { color: var(--gold); }
+  em { font-family: var(--font-serif); font-style: italic; font-weight: 400; color: var(--gold); }
+  .roles { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; margin: .9rem 0 0; }
+  .roles li { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .04em; padding: .3rem .7rem; border-radius: 999px; border: 1px solid var(--border-h); color: var(--gold); background: var(--gold-soft); }
+  .lead { margin-top: 1rem; font-size: 1.04rem; line-height: 1.65; color: var(--muted2); max-width: 58ch; }
+  .links { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: 1.4rem; }
+  .pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; font-size: .9rem; transition: border-color .2s, color .2s; }
+  .pill:hover { border-color: var(--border-h); color: var(--gold); }
+
+  /* ── My space ── */
+  .space { padding-top: clamp(3rem, 7vw, 5rem); }
+  .space-head { margin-bottom: 1.4rem; }
+  .kicker { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  .facts { display: grid; gap: .5rem; margin: .4rem 0 0; padding-top: .8rem; border-top: 1px solid var(--border); }
+  .facts dt { font-family: var(--font-mono); font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .facts dd { margin: 0; font-size: .9rem; color: var(--text); }
+  .space-head h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -0.03em; margin-top: .35rem; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .span2 { grid-column: span 2; }
+  .span3 { grid-column: 1 / -1; }
+  .setup.wide dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.2rem; }
+  .card { position: relative; display: flex; flex-direction: column; gap: .7rem; padding: 1.3rem 1.35rem; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; min-width: 0; transition: border-color .2s, transform .2s; }
+  a.card:hover { border-color: var(--border-h); transform: translateY(-2px); }
+  .label { display: inline-flex; align-items: center; gap: .45rem; font-family: var(--font-mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  .big { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.02em; color: var(--text-strong); }
+  .muted { color: var(--muted2); font-size: .92rem; line-height: 1.55; }
+  .more { margin-top: auto; font-size: .85rem; color: var(--gold); text-decoration: none; }
+  .more:hover { text-decoration: underline; }
+  .card ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+  .now li { display: grid; gap: .15rem; }
+  .now li strong { color: var(--text-strong); font-weight: 600; }
+  .now li span { color: var(--muted2); font-size: .92rem; line-height: 1.55; }
+  .study { background: linear-gradient(160deg, var(--gold-soft), transparent 60%), var(--surface); }
+  .glyph { position: absolute; right: 1.1rem; bottom: .7rem; font-size: 2.6rem; color: var(--gold); opacity: .25; }
+  .writing li { display: grid; gap: .1rem; }
+  .writing a { color: var(--text-strong); font-weight: 600; text-decoration: none; line-height: 1.35; }
+  .writing a:hover { color: var(--gold); }
+  .writing small { color: var(--muted); font-family: var(--font-mono); font-size: .7rem; }
+  .projects ul { gap: 0; }
+  .projects li a { display: flex; align-items: baseline; gap: .7rem; padding: .7rem 0; border-bottom: 1px solid var(--border); color: var(--text-strong); text-decoration: none; font-weight: 600; }
+  .projects li:last-child a { border-bottom: 0; }
+  .projects li a small { color: var(--muted); font-family: var(--font-mono); font-size: .7rem; font-weight: 400; letter-spacing: .04em; }
+  .projects .arrow { margin-left: auto; color: var(--muted); transition: transform .2s, color .2s; }
+  .projects li a:hover { color: var(--gold); }
+  .projects li a:hover .arrow { transform: translateX(3px); color: var(--gold); }
+  .setup dl { display: grid; gap: .55rem; margin: 0; }
+  .setup dl div { display: grid; gap: .05rem; }
+  .setup dt { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .setup dd { margin: 0; font-size: .92rem; color: var(--text); }
+  .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+  .strip img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; filter: grayscale(.2); }
+  .markmix { background: linear-gradient(160deg, rgba(59,130,246,.10), transparent 60%), var(--surface); }
+
+  /* ── Sign-off ── */
+  .signoff { text-align: center; padding-top: clamp(3.5rem, 8vw, 6rem); padding-bottom: clamp(1rem, 4vw, 2.5rem); }
+  .signoff h2 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -0.03em; }
+  .signoff p { margin: .8rem auto 0; max-width: 46ch; color: var(--muted2); }
+  .signoff .links { justify-content: center; }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .span2 { grid-column: 1 / -1; }
+  }
+  @media (max-width: 640px) {
+    .me { grid-template-columns: 1fr; text-align: left; }
+    .me-photo { justify-items: start; grid-auto-flow: column; align-items: center; gap: 1rem; justify-content: start; }
+    .me-photo :is(img) { width: 96px; height: 96px; }
+    .grid { grid-template-columns: 1fr; }
+    .span2, .span3 { grid-column: auto; }
+    .setup.wide dl { grid-template-columns: 1fr; }
+    .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .card, .projects .arrow { transition: none; } a.card:hover { transform: none; } }
+</style>
