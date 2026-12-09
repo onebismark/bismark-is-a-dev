@@ -88,7 +88,7 @@ export interface HomeContent {
   space: {
     kicker: string; title: string; titleAccent: string;
     studying: { label: string; value: string; detail: string };
-    showClock: boolean; place: string;
+    showClock: boolean; showPlace: boolean; place: string;
     show: { now: boolean; study: boolean; writing: boolean; projects: boolean; setup: boolean; photos: boolean; markmix: boolean; learning: boolean; github: boolean };
     /** Things you're learning now; progress is 0–100 (blank hides the bar). */
     learning: { title: string; items: { name: string; note: string; progress: string }[] };
@@ -313,7 +313,7 @@ export const defaults: SiteContent = {
     space: {
       kicker: 'My space', title: 'A little about', titleAccent: 'me.',
       studying: { label: 'Studying', value: 'BSc Information Technology', detail: 'KNUST · Kumasi' },
-      showClock: true, place: 'Kumasi, Ghana',
+      showClock: true, showPlace: true, place: 'Kumasi, Ghana',
       show: { now: true, study: true, writing: true, projects: true, setup: true, photos: true, markmix: true, learning: true, github: true },
       learning: {
         title: 'Currently learning',

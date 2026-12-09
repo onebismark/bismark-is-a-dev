@@ -109,8 +109,9 @@ export const homeSchema: Field[] = [
       { k: 'label', label: 'Small label', type: 'text' }, { k: 'value', label: 'Programme', type: 'text', placeholder: 'BSc Information Technology' },
       { k: 'detail', label: 'Detail', type: 'text', placeholder: 'KNUST · Level 100' },
     ] },
-    { k: 'showClock', label: 'Show your local time next to your photo', type: 'bool' },
-    { k: 'place', label: 'Place (next to the time)', type: 'text', placeholder: 'Kumasi, Ghana' },
+    { k: 'showClock', label: 'Show your local time under your photo', type: 'bool' },
+    { k: 'showPlace', label: 'Show your location under your photo', type: 'bool' },
+    { k: 'place', label: 'Location', type: 'text', placeholder: 'Kumasi, Ghana', help: 'Both on: “06:22 in Kumasi, Ghana”. Only location: “Kumasi, Ghana”. Only time: “06:22 local time”.' },
     { k: 'markmix', label: 'Markmix card', type: 'group', fields: [
       { k: 'title', label: 'Title', type: 'text' }, { k: 'text', label: 'Text', type: 'textarea', rows: 2 }, { k: 'href', label: 'Link', type: 'url' },
     ] },

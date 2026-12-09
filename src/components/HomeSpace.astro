@@ -47,10 +47,10 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
     {customAvatar
       ? <img src={customAvatar} alt={home.portraitAlt} width="168" height="168" loading="eager" fetchpriority="high" decoding="async" />
       : <Image src={avatar} alt={home.portraitAlt} widths={[168, 336]} sizes="168px" loading="eager" fetchpriority="high" />}
-    {sp.showClock && (
-      <p class="clock" aria-label={`Local time in ${sp.place}`}>
+    {(sp.showClock || (sp.showPlace && sp.place)) && (
+      <p class="clock">
         <span class="status-dot" aria-hidden="true"></span>
-        <span data-clock>--:--</span> in {sp.place}
+        <span>{sp.showClock && <span data-clock>--:--</span>}{sp.showClock && (sp.showPlace && sp.place ? ' in ' : ' local time')}{sp.showPlace && sp.place}</span>
       </p>
     )}
   </div>
