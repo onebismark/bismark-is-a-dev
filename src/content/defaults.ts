@@ -486,7 +486,7 @@ export const defaults: SiteContent = {
         ent('Browser utilities', 'Open source on GitHub', '', '', ['A ZIP extractor, ZIP creator, live QR-code generator and age calculator that run entirely in the browser.']),
       ]),
       sec('Work experience', [
-        ent('Founder', 'Markmix Digital', 'Kumasi, Ghana', '2024 – Present', ['Run a small online studio for websites, browser tools and photography.', 'Plan, build, deploy and look after client and personal websites.']),
+        ent('Founder', 'Markmix Digital', 'Kumasi, Ghana', '2023 – Present', ['Run a small online studio for websites, browser tools and photography.', 'Plan, build, deploy and look after client and personal websites.']),
         ent('Photographer & Printing Press Assistant', 'Body 2 Multimedia', 'Asuofua, Kumasi, Ghana', 'Sep 2025 – Present', ['Operate printing presses and photograph clients and local events.', 'Prepare images and layouts for print, with accurate margins and clean final assembly.', 'Worked part-time while studying for my 2026 examinations.']),
       ]),
       sec('Skills', [
@@ -537,7 +537,7 @@ export const defaults: SiteContent = {
         ], true),
         sec('Work experience', [
           ent('Photographer & Printing Press Assistant', 'Body 2 Multimedia', 'Asuofua, Kumasi, Ghana', 'Sep 2025 – Present', ['Worked part-time alongside my studies and 2026 examinations.']),
-          ent('Founder', 'Markmix Digital', 'Kumasi, Ghana', '2024 – Present', ['Small online studio for websites, browser tools and photography.']),
+          ent('Founder', 'Markmix Digital', 'Kumasi, Ghana', '2023 – Present', ['Small online studio for websites, browser tools and photography.']),
         ]),
         sec('Languages', [txt('English', 'Fluent'), txt('Twi', 'Native')], true),
         sec('References', [txt('', 'Available on request.')]),
@@ -554,7 +554,7 @@ export const defaults: SiteContent = {
       pdfUrl: '',
       sections: [
         sec('Experience', [
-          ent('Founder', 'Markmix Digital', 'Kumasi, Ghana', '2024 – Present', ['Run a small online studio offering websites, browser tools and photography.', 'Plan, build, deploy and look after websites, including the studio’s own site and a website for the Oscar Wizzy Foundation.', 'Deploy with Vercel and Netlify, and set up databases, sign-in and email with Supabase and Resend.']),
+          ent('Founder', 'Markmix Digital', 'Kumasi, Ghana', '2023 – Present', ['Run a small online studio offering websites, browser tools and photography.', 'Plan, build, deploy and look after websites, including the studio’s own site and a website for the Oscar Wizzy Foundation.', 'Deploy with Vercel and Netlify, and set up databases, sign-in and email with Supabase and Resend.']),
           ent('Photographer & Printing Press Assistant', 'Body 2 Multimedia', 'Asuofua, Kumasi, Ghana', 'Sep 2025 – Present', ['Operate printing presses and photograph clients and local events.', 'Prepare images and layouts for print, with accurate margins and clean final assembly.']),
         ]),
         sec('Projects', [
