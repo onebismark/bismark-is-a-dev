@@ -7,6 +7,7 @@ import avatar from '../assets/profile-pic.webp';
 import { defaults, type SiteContent } from '../content/defaults';
 import { projectSlug, hasStory, type Post, type Project } from '../lib/supabase';
 import { tilNotes } from '../lib/til';
+import { cvSettings, cvPages, firstShown } from '../lib/cv';
 import type { Repo } from '../lib/github';
 
 interface Props { content: SiteContent; posts: Post[]; projects: Project[] | null; photos: { url: string; alt: string }[]; repos: Repo[] }
@@ -19,7 +20,8 @@ const mm = { ...defaults.home.space.markmix, ...(home.space?.markmix ?? {}) };
 const so = { ...defaults.home.space.signoff, ...(home.space?.signoff ?? {}) };
 const learn = { ...defaults.home.space.learning, ...(home.space?.learning ?? {}) };
 const learnItems = (learn.items ?? []).filter((i) => i?.name).slice(0, 5);
-const cv = { ...defaults.cv, ...(content.cv ?? {}) };
+const cv = cvSettings(content);
+const cvHome = firstShown(cvPages(cv));
 const til = { ...defaults.til, ...(content.til ?? {}) };
 const lastNote = til.show && til.showOnHome ? tilNotes(til.entries)[0] : undefined;
 const gh = { ...defaults.home.space.github, ...(home.space?.github ?? {}) };
@@ -65,7 +67,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
     {home.intro && <p class="lead">{home.intro}</p>}
     <div class="links">
       {home.ctaPrimary?.label && <a class="btn btn-primary" href={home.ctaPrimary.href} rel={ext(home.ctaPrimary.href)}>{home.ctaPrimary.label}</a>}
-      {cv.show && cv.linkOnHome && <a class="pill cv" href="/cv">CV</a>}
+      {cvHome && cv.linkOnHome && <a class="pill cv" href={cvHome.href}>CV</a>}
       {socials.map((s) => <a class="pill" href={s.href} rel="me noopener" target="_blank">{s.label}<span class="sr-only"> (opens in a new tab)</span></a>)}
     </div>
   </div>

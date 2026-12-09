@@ -283,35 +283,45 @@ const cvEntry: Field[] = [
   { k: 'bullets', label: 'Bullet points', type: 'strings', help: 'One achievement or duty per line.' },
 ];
 
+const cvVersion = (path: string): Field[] => [
+  { k: 'label', label: 'Name (on the tab and download button)', type: 'text' },
+  { k: 'headline', label: 'Headline under your name', type: 'text' },
+  { k: 'about', label: 'About me', type: 'textarea', rows: 6, help: 'Leave an empty line between paragraphs.' },
+  { k: 'sections', label: 'Sections', type: 'list', itemLabel: 'section', titleKey: 'title', help: 'Education, experience, skills… Add, remove or reorder whole sections, and the entries inside each.', fields: [
+    { k: 'title', label: 'Section heading', type: 'text', placeholder: 'Education' },
+    { k: 'columns', label: 'Show entries in two columns (good for skills)', type: 'bool' },
+    { k: 'entries', label: 'Entries', type: 'list', itemLabel: 'entry', titleKey: 'title', fields: cvEntry },
+  ] },
+  { k: 'pdfUrl', label: 'Your own PDF instead (optional)', type: 'url', help: `Blank = the PDF at ${path}.pdf is made automatically from this text, always up to date. Or upload a PDF in Media and paste its link.` },
+];
+
 export const cvSchema: Field[] = [
-  { k: 'show', label: 'Show the CV page at /cv', type: 'bool', help: 'Off hides the page completely.' },
-  { k: 'linkOnHome', label: 'Show a “CV” button at the top of the homepage', type: 'bool' },
-  { k: 'top', label: 'Name & contact', type: 'group', flat: true, open: true, fields: [
+  { k: 'which', label: 'Which CVs to show', type: 'group', flat: true, open: true, help: 'You have three CVs. Turn on one, two or all three. With more than one on, visitors switch between them with tabs at the top. Download buttons can be on even for a CV whose page is off.', fields: [
+    { k: 'grid', label: 'Show', type: 'toggleGrid', cols: [{ k: 'show', label: 'Page' }, { k: 'download', label: 'Download button' }], rows: [
+      { label: 'General CV', key: '', hint: '/cv' },
+      { label: 'Academic CV', key: 'academic', hint: '/cv/academic' },
+      { label: 'Work CV', key: 'work', hint: '/cv/work' },
+    ] },
+    { k: 'enabled', label: 'CV pages are on', type: 'bool', help: 'Off hides every CV page and PDF.' },
+    { k: 'linkOnHome', label: 'Show a “CV” button at the top of the homepage', type: 'bool' },
+  ] },
+  { k: 'details', label: 'Your details (shared by all three)', type: 'group', flat: true, fields: [
     { k: 'name', label: 'Name', type: 'text' },
-    { k: 'headline', label: 'Headline under your name', type: 'text', placeholder: 'IT student at KNUST · Web developer · Photographer' },
     { k: 'location', label: 'Location', type: 'text' },
     { k: 'email', label: 'Email', type: 'text' },
-    { k: 'showEmail', label: 'Show the email on the page and PDF', type: 'bool' },
+    { k: 'showEmail', label: 'Show the email on the pages and PDFs', type: 'bool' },
     { k: 'phone', label: 'Phone (optional)', type: 'text', help: 'Blank = not shown.' },
     { k: 'links', label: 'Links', type: 'list', itemLabel: 'link', titleKey: 'label', fields: [
       { k: 'label', label: 'Text shown', type: 'text', placeholder: 'github.com/onebismark' },
       { k: 'href', label: 'URL', type: 'url' },
     ] },
-  ] },
-  { k: 'about', label: 'About me', type: 'textarea', rows: 6 },
-  { k: 'sections', label: 'CV sections', type: 'list', itemLabel: 'section', titleKey: 'title', help: 'Education, experience, skills… Add, remove or reorder whole sections, and the entries inside each.', fields: [
-    { k: 'title', label: 'Section heading', type: 'text', placeholder: 'Education' },
-    { k: 'columns', label: 'Show entries in two columns (good for skills)', type: 'bool' },
-    { k: 'entries', label: 'Entries', type: 'list', itemLabel: 'entry', titleKey: 'title', fields: cvEntry },
-  ] },
-  { k: 'pdf', label: 'PDF download', type: 'group', flat: true, fields: [
-    { k: 'pdfButton', label: 'Show a download button', type: 'bool' },
-    { k: 'pdfLabel', label: 'Button text', type: 'text', placeholder: 'Download PDF' },
-    { k: 'pdfUrl', label: 'Your own PDF (optional)', type: 'url', help: 'Blank = a PDF is made automatically from this page, always up to date. Or upload a PDF in Media and paste its link here.' },
     { k: 'updated', label: '“Last updated” text', type: 'text', placeholder: 'December 2026', help: 'Blank hides it.' },
   ] },
+  { k: 'general', label: 'General CV (/cv)', type: 'group', flat: true, fields: cvVersion('/cv') },
+  { k: 'academic', label: 'Academic CV (/cv/academic): for university, scholarships, research', type: 'group', fields: cvVersion('/cv/academic') },
+  { k: 'work', label: 'Work CV (/cv/work): for jobs and internships', type: 'group', fields: cvVersion('/cv/work') },
   { k: 'metaDescription', label: 'Description for Google', type: 'textarea', rows: 2 },
-  seoGroup('the CV page'),
+  seoGroup('the CV pages'),
 ];
 
 export const tilSchema: Field[] = [

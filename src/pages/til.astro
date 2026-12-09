@@ -1,6 +1,7 @@
 ---
 // Learning log ("Today I learned") at /til: short notes from Dashboard → Learning log.
 import Layout from '../layouts/Layout.astro';
+import PageView from '../components/PageView.astro';
 import { getContent } from '../lib/content';
 import { defaults } from '../content/defaults';
 import { renderMarkdown } from '../lib/markdown';
@@ -10,7 +11,7 @@ export const prerender = false;
 
 const content = await getContent();
 const til = { ...defaults.til, ...(content.til ?? {}) };
-if (!til.show) return Astro.rewrite('/404');
+if (!til.show) Astro.response.status = 404;
 
 const notes = tilNotes(til.entries);
 const tags = [...new Set(notes.flatMap((n) => n.tags))].sort((a, b) => a.localeCompare(b));
@@ -28,6 +29,7 @@ const jsonLd = {
 };
 ---
 
+{!til.show ? <PageView page={null} content={content} /> : (
 <Layout title={til.seo?.metaTitle || `${til.kicker} — ${til.title} ${til.titleAccent}`.replace(/\s+/g, ' ')} description={til.metaDescription} noindex={til.seo?.noindex} ogImageUrl={til.seo?.ogImage || undefined} content={content} ogKicker={til.kicker} jsonLd={jsonLd}>
   <div class="tl wrap">
     <header class="tl-head">
@@ -67,6 +69,7 @@ const jsonLd = {
     )}
   </div>
 </Layout>
+)}
 
 <script>
   const chips = [...document.querySelectorAll<HTMLButtonElement>('.filters .chip')];
