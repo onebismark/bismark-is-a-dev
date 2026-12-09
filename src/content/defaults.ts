@@ -93,7 +93,7 @@ export interface HomeContent {
     /** Things you're learning now; progress is 0–100 (blank hides the bar). */
     learning: { title: string; items: { name: string; note: string; progress: string }[] };
     /** Your latest public GitHub repositories, fetched automatically. */
-    github: { title: string; username: string; count: string };
+    github: { title: string; username: string; count: string; /** Repositories whose name or description contains any of these words are not shown. */ hide: string[] };
     markmix: { title: string; text: string; href: string };
     signoff: { title: string; titleAccent: string; text: string; primary: Cta; secondary: Cta };
   };
@@ -364,7 +364,7 @@ export const defaults: SiteContent = {
           { name: 'Cybersecurity basics', note: 'Networks, passwords, threats', progress: '25' },
         ],
       },
-      github: { title: 'On GitHub', username: 'onebismark', count: '4' },
+      github: { title: 'On GitHub', username: 'onebismark', count: '4', hide: ['radio'] },
       markmix: { title: 'Markmix Digital', text: 'I also run a small digital studio that builds websites, web apps and free browser tools.', href: markmix('/') },
       signoff: {
         title: 'Say', titleAccent: 'hello.',
@@ -461,8 +461,7 @@ export const defaults: SiteContent = {
         { title: 'Basic Education Certificate Examination (BECE)', org: "Asuofua D/A Junior High School 'D'", place: 'Asuofua, Ashanti, Ghana', dates: '2020 – 2022', text: '', bullets: [] },
       ] },
       { title: 'Projects & work experience', columns: false, entries: [
-        { title: 'Founder & Tech Lead', org: 'Markmix Digital & Markmix Radio', place: 'Kumasi, Ghana', dates: '2024 – Present', text: '', bullets: [
-          'Designed and built Markmix Radio, a custom online radio and streaming platform. Configured the streaming infrastructure and designed the frontend user interface.',
+        { title: 'Founder & Tech Lead', org: 'Markmix Digital', place: 'Kumasi, Ghana', dates: '2024 – Present', text: '', bullets: [
           'Created and published several open-source utility tools on GitHub, including a custom ZIP file extractor, a ZIP file creator, a live QR-code generator, and an age calculator.',
           'Designed and tested multiple responsive website templates to learn best practices in layout structure, speed optimization, and cross-browser performance.',
         ] },

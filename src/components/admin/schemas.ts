@@ -104,6 +104,7 @@ export const homeSchema: Field[] = [
       { k: 'title', label: 'Title', type: 'text', placeholder: 'On GitHub' },
       { k: 'username', label: 'GitHub username', type: 'text', placeholder: 'onebismark' },
       { k: 'count', label: 'How many repositories', type: 'text', placeholder: '4' },
+      { k: 'hide', label: 'Never show repositories mentioning', type: 'strings', help: 'One word per line, e.g. radio. Any repository with that word in its name or description is left out.' },
     ] },
     { k: 'studying', label: 'Studying card', type: 'group', fields: [
       { k: 'label', label: 'Small label', type: 'text' }, { k: 'value', label: 'Programme', type: 'text', placeholder: 'BSc Information Technology' },

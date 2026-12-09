@@ -18,7 +18,7 @@ const space = !home.classicLayout;
 const [posts, projects, albums] = space ? await Promise.all([getPublishedPosts(), getProjects(), getAlbumsWithPhotos()]) : [[], null, []];
 const gh = { ...defaults.home.space.github, ...(home.space?.github ?? {}) };
 const showGh = space && (home.space?.show?.github ?? true);
-const repos = showGh ? await latestRepos(gh.username, Math.min(8, Math.max(1, parseInt(gh.count, 10) || 4))) : [];
+const repos = showGh ? await latestRepos(gh.username, Math.min(8, Math.max(1, parseInt(gh.count, 10) || 4)), Array.isArray(gh.hide) ? gh.hide : ['radio']) : [];
 const photos = albums.flatMap((a) => a.photos.map((p) => ({ url: p.url, alt: p.alt || p.caption || a.title })));
 // Who you are is described on every page (see Layout); this marks the homepage as your profile.
 const jsonLd = {
