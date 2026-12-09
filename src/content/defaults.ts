@@ -453,7 +453,7 @@ export const defaults: SiteContent = {
     enabled: true,
     linkOnHome: true,
     name: 'Bismark Agyapong',
-    email: 'bismarkagyapong2007@gmail.com',
+    email: 'agyapongb01@gmail.com',
     showEmail: true,
     phone: '',
     location: 'Kumasi, Ghana',
