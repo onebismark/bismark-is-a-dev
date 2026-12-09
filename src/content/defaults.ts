@@ -290,7 +290,7 @@ export const defaults: SiteContent = {
         { title: 'Web development', text: 'Responsive sites and interfaces with HTML, CSS and JavaScript, delivered fast and static-first.' },
         { title: 'Browser utilities', text: 'Client-side tools such as generators, calculators and converters that run entirely on your device.' },
         { title: 'Photography & design', text: 'Portraits, monochrome work, flyers and photo edits with clear visual hierarchy.' },
-        { title: 'Systems & security', text: 'Linux workflows, open-source software, backend systems and a growing focus on cybersecurity.' },
+        { title: 'Systems & security', text: 'Linux on my own machines, open-source software and a growing focus on cybersecurity.' },
       ],
     },
     now: {
@@ -436,7 +436,7 @@ export const defaults: SiteContent = {
     show: true,
     linkOnHome: true,
     name: 'Bismark Agyapong',
-    headline: 'IT student at KNUST · Web developer · Photographer',
+    headline: 'IT student at KNUST · Web developer · Getting into cybersecurity',
     email: 'bismarkagyapong2007@gmail.com',
     showEmail: true,
     phone: '',
@@ -444,45 +444,63 @@ export const defaults: SiteContent = {
     links: [
       { label: 'lordbismark.me', href: 'https://lordbismark.me' },
       { label: 'github.com/onebismark', href: 'https://github.com/onebismark' },
-      { label: 'linkedin.com/in/lordbismark', href: 'https://www.linkedin.com/in/lordbismark' },
+      { label: 'linkedin.com/in/bismark-agyapong', href: 'https://www.linkedin.com/in/bismark-agyapong' },
     ],
-    about: 'I am a Level 100 Information Technology student at KNUST and a self-taught web developer with a strong focus on building clean, practical web solutions. Over the past few years, I have learned to write responsive code, configure server systems, and build small open-source utilities while completing my secondary school studies. I am deeply interested in practical systems development, web design, and digital media workflows, and I am building on these hands-on foundations with a formal academic grounding in software systems.',
+    about: 'I am a Level 100 Information Technology student at KNUST and a self-taught web developer. I build small, practical web tools with HTML, CSS and JavaScript, and I work part-time as a photographer.\n\nI use AI tools well: I break a problem into clear steps, use AI to research, debug and build faster, and test the results before I rely on them. I am now moving into cybersecurity, starting with networking, Linux and security fundamentals, and I am looking for opportunities to learn and grow in the field.',
     sections: [
       { title: 'Education', columns: false, entries: [
-        { title: 'BSc Information Technology', org: 'Kwame Nkrumah University of Science and Technology (KNUST)', place: 'Kumasi, Ghana', dates: '2026 – Present', text: '', bullets: ['Level 100.'] },
+        { title: 'BSc Information Technology', org: 'Kwame Nkrumah University of Science and Technology (KNUST)', place: 'Kumasi, Ghana', dates: '2026 – Present', text: '', bullets: ['Level 100. Courses include programming, discrete mathematics and calculus.'] },
         { title: 'West African Senior School Certificate Examination (WASSCE)', org: 'Bechem Business College', place: 'Bechem, Ahafo, Ghana', dates: 'Jan 2026 – Jun 2026', text: '', bullets: [
           'Followed the General Science track, studying Physics, Chemistry, Biology, and Elective Mathematics.',
-          'Independently dedicated an extra semester to study and sit for remedial exams to improve my overall grades and meet high-level university entry requirements.',
+          'Took an extra semester on my own initiative to resit papers and improve my grades for university entry.',
         ] },
         { title: 'Senior High School Studies', org: 'Oduko Boatemaa SHS & Kumasi Senior High Technical School', place: '', dates: 'Jan 2023 – Sep 2025', text: '', bullets: [
-          'Studied core sciences and standard high school mathematics, developing strong analytical and logical reasoning skills.',
-          'Balanced academic requirements across school transitions, keeping a clear focus on science electives.',
+          'Studied core sciences and mathematics, which built my analytical and logical reasoning.',
         ] },
         { title: 'Basic Education Certificate Examination (BECE)', org: "Asuofua D/A Junior High School 'D'", place: 'Asuofua, Ashanti, Ghana', dates: '2020 – 2022', text: '', bullets: [] },
       ] },
-      { title: 'Projects & work experience', columns: false, entries: [
-        { title: 'Founder & Tech Lead', org: 'Markmix Digital', place: 'Kumasi, Ghana', dates: '2024 – Present', text: '', bullets: [
-          'Created and published several open-source utility tools on GitHub, including a custom ZIP file extractor, a ZIP file creator, a live QR-code generator, and an age calculator.',
-          'Designed and tested multiple responsive website templates to learn best practices in layout structure, speed optimization, and cross-browser performance.',
+      { title: 'Projects', columns: false, entries: [
+        { title: 'MXPass: password manager', org: 'lordbismark.me/tools/mxpass', place: '', dates: '', text: '', bullets: [
+          'A password manager that opens and saves KeePass (.kdbx) vaults right in the browser.',
+          'Built with AI coding assistants: I set what it should do, then tested and refined it.',
+        ] },
+        { title: 'MX Drive: private cloud drive', org: 'Personal project', place: '', dates: '', text: '', bullets: [
+          'A private, sign-in protected drive for my own files, built with AI coding assistants.',
+        ] },
+        { title: 'Browser utilities', org: 'Open source on GitHub', place: '', dates: '', text: '', bullets: [
+          'A ZIP file extractor, a ZIP file creator, a live QR-code generator and an age calculator that run entirely in the browser.',
+        ] },
+      ] },
+      { title: 'Work experience', columns: false, entries: [
+        { title: 'Founder', org: 'Markmix Digital', place: 'Kumasi, Ghana', dates: '2024 – Present', text: '', bullets: [
+          'Run a small online studio for websites, browser tools and photography.',
+          'Built and run lordbismark.me and the Markmix Digital website with AI coding assistants, from planning to testing.',
+          'Built responsive website templates to practise layout, page speed and making sites work in different browsers.',
         ] },
         { title: 'Photographer & Printing Press Assistant', org: 'Body 2 Multimedia', place: 'Asuofua, Kumasi, Ghana', dates: 'Sep 2025 – Present', text: '', bullets: [
-          'Started working immediately after completing my first WASSCE in late 2025. Continued working part-time while studying for and writing my subsequent 2026 examinations.',
-          'Operate commercial printing presses and handle professional digital photography workflows for clients and local events.',
-          'Manage image formatting and layouts, ensuring accurate margins and clean final print assembly.',
+          'Started working immediately after completing my first WASSCE in late 2025. Continued working part-time while studying for and writing my 2026 examinations.',
+          'Operate printing presses and handle photography for clients and local events.',
+          'Prepare images and layouts for print, with accurate margins and clean final assembly.',
         ] },
       ] },
       { title: 'Skills & tools', columns: true, entries: [
-        { title: 'Web Development', org: '', place: '', dates: '', text: 'HTML5, CSS3, JavaScript (ES6), responsive layout design, frontend styling.', bullets: [] },
-        { title: 'Media & Production', org: '', place: '', dates: '', text: 'Digital camera operation, photo editing, graphic layouts, physical printing press workflows.', bullets: [] },
-        { title: 'Tools & Systems', org: '', place: '', dates: '', text: 'Git & GitHub, prompt engineering for development workflows, Markdown formatting.', bullets: [] },
+        { title: 'Web development', org: '', place: '', dates: '', text: 'HTML5, CSS3, JavaScript, responsive layouts.', bullets: [] },
+        { title: 'AI-assisted problem solving', org: '', place: '', dates: '', text: 'Breaking problems into clear steps, writing precise prompts, and checking and testing AI output before using it.', bullets: [] },
+        { title: 'Security basics', org: '', place: '', dates: '', text: 'Password managers (KeePass), strong passwords, encrypted backups.', bullets: [] },
+        { title: 'Tools & systems', org: '', place: '', dates: '', text: 'Git & GitHub, Linux (endeavourOS) for daily use, Markdown.', bullets: [] },
+        { title: 'Media & production', org: '', place: '', dates: '', text: 'Camera operation, photo editing, graphic layouts, print press workflows.', bullets: [] },
         { title: 'Languages', org: '', place: '', dates: '', text: 'English (fluent), Twi (native).', bullets: [] },
+      ] },
+      { title: 'Currently learning', columns: true, entries: [
+        { title: 'Cybersecurity fundamentals', org: '', place: '', dates: '', text: 'How networks work, common threats, and how to protect accounts and systems.', bullets: [] },
+        { title: 'Linux command line & Python', org: '', place: '', dates: '', text: 'Everyday Linux use and small Python scripts.', bullets: [] },
       ] },
     ],
     pdfButton: true,
     pdfLabel: 'Download PDF',
     pdfUrl: '',
     updated: 'December 2026',
-    metaDescription: 'CV of Bismark Agyapong (Lord Bismark): IT student at KNUST, self-taught web developer and photographer in Kumasi, Ghana.',
+    metaDescription: 'CV of Bismark Agyapong (Lord Bismark): IT student at KNUST, self-taught web developer getting into cybersecurity, in Kumasi, Ghana.',
   },
 
   til: {

@@ -51,7 +51,8 @@ class Writer {
     else this.page.node.set(PDFName.of('Annots'), this.pdf.context.obj([ref]));
   }
   heading(s: string) {
-    this.ensure(46);
+    // Never leave a heading alone at the bottom of a page.
+    this.ensure(100);
     this.y -= 14;
     const t = clean(this.bold, s.toUpperCase());
     this.text(t, M, this.y - 9, 9, this.bold, C.gold);
