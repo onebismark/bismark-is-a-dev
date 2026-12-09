@@ -473,3 +473,8 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 .adm-bp-home img, .adm-bp-home .letters { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
 .adm-bp-home .letters { font-size: 18px; }
 .adm-bp-hint, .adm-bp-home small { font-size: .7rem; opacity: .6; font-weight: 400; margin-left: .3rem; }
+
+/* Several pictures (project screenshots) */
+.adm-images { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; margin: .4rem 0 .6rem; padding: 0; }
+.adm-images li { display: grid; gap: .35rem; }
+.adm-images img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 1px solid var(--adm-border, rgba(127,127,127,.25)); background: rgba(127,127,127,.08); }

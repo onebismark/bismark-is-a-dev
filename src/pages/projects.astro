@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { getProjects, type Project } from '../lib/supabase';
+import { getProjects, projectSlug, hasStory, type Project } from '../lib/supabase';
 import { getContent } from '../lib/content';
 import { markmix } from '../lib/markmix';
 
@@ -36,14 +36,19 @@ for (const p of list) groups.set(p.category || 'Projects', [...(groups.get(p.cat
 <div style="display:flex;flex-direction:column;gap:1rem">
 {items.map((p) => (
 <div class="project-card">
+{(p as Partial<Project>).cover && hasStory(p) && <a class="project-cover" href={`/projects/${projectSlug(p)}`} tabindex="-1" aria-hidden="true"><img src={(p as Partial<Project>).cover!} alt="" loading="lazy" decoding="async" /></a>}
 <div class="project-header">
-<h3 class="project-title">{p.title}</h3>
+<h3 class="project-title">{hasStory(p) ? <a href={`/projects/${projectSlug(p)}`}>{p.title}</a> : p.title}</h3>
+{(p as Partial<Project>).year && <span class="project-category">{(p as Partial<Project>).year}</span>}
 </div>
 <div class="project-tech">
 {(p.tech ?? []).map((t) => <span class="tech-tag">{t}</span>)}
 </div>
 <p class="project-description">{p.description}</p>
-{p.url && <a class="project-link" href={p.url} rel={p.url.startsWith('http') ? 'noopener' : undefined}>{p.link_label || 'View project'} →</a>}
+<div class="project-links">
+{hasStory(p) && <a class="project-link" href={`/projects/${projectSlug(p)}`}>Read the story →</a>}
+{p.url && <a class="project-link" href={p.url} rel={p.url.startsWith('http') ? 'noopener' : undefined}>{p.link_label || 'View project'} {p.url.startsWith('http') ? '↗' : '→'}</a>}
+</div>
 </div>
 ))}
 </div>
@@ -72,4 +77,10 @@ for (const p of list) groups.set(p.category || 'Projects', [...(groups.get(p.cat
     .tech-tag { font-family: var(--font-mono); font-size: 0.62rem; background: var(--surface2); border: 1px solid var(--border); padding: 0.2rem 0.55rem; border-radius: 12px; color: var(--muted2); }
     .project-description { font-family: var(--font-head); font-size: 0.88rem; line-height: 1.65; color: var(--muted2); margin-bottom: 0.85rem; }
     .project-link { font-family: var(--font-mono); font-size: 0.72rem; color: var(--gold); text-decoration: none; }
+    .project-link:hover { text-decoration: underline; }
+    .project-links { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; }
+    .project-title a { color: inherit; text-decoration: none; }
+    .project-title a:hover { color: var(--gold); }
+    .project-cover { display: block; margin: -1.4rem -1.4rem 1.1rem; aspect-ratio: 16 / 8; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; border-bottom: 1px solid var(--border); background: var(--surface2); }
+    .project-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 </style>

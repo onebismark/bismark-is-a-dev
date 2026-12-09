@@ -135,6 +135,45 @@ export interface EmailsContent {
 export interface PhotographyContent { seo: PageSeo; kicker: string; title: string; titleAccent: string; intro: string; metaDescription: string }
 export interface NotFoundContent { kicker: string; title: string; text: string; primary: Cta; secondary: Cta }
 
+/** One line on the CV: a job, a school, a project or a group of skills. Blank parts are skipped. */
+export interface CvEntry { title: string; org: string; place: string; dates: string; text: string; bullets: string[] }
+export interface CvSection { title: string; /** Two columns (good for skills). */ columns: boolean; entries: CvEntry[] }
+export interface CvContent {
+  seo: PageSeo;
+  /** Show the page at /cv. Off = the page is hidden (404). */
+  show: boolean;
+  /** Add a "CV" button next to your links at the top of the homepage. */
+  linkOnHome: boolean;
+  name: string;
+  headline: string;
+  email: string;
+  showEmail: boolean;
+  phone: string;
+  location: string;
+  links: Link[];
+  about: string;
+  sections: CvSection[];
+  /** Offer a PDF download (made automatically from this page, or your own file). */
+  pdfButton: boolean;
+  pdfLabel: string;
+  /** Your own PDF instead of the automatic one (blank = automatic). */
+  pdfUrl: string;
+  updated: string;
+  metaDescription: string;
+}
+
+/** A short "today I learned" note. */
+export interface TilEntry { date: string; title: string; text: string; tags: string[]; link: string }
+export interface TilContent {
+  seo: PageSeo;
+  show: boolean;
+  kicker: string; title: string; titleAccent: string; intro: string;
+  /** Show the newest note in the "Currently learning" card on the homepage. */
+  showOnHome: boolean;
+  entries: TilEntry[];
+  metaDescription: string;
+}
+
 export interface SiteContent {
   site: SiteSettings;
   theme: ThemeContent;
@@ -145,6 +184,8 @@ export interface SiteContent {
   emails: EmailsContent;
   notfound: NotFoundContent;
   photography: PhotographyContent;
+  cv: CvContent;
+  til: TilContent;
 }
 
 const head = (kicker: string, title: string, titleAccent: string, linkLabel = '', linkHref = ''): SectionHead => ({ kicker, title, titleAccent, linkLabel, linkHref });
@@ -388,6 +429,73 @@ export const defaults: SiteContent = {
     titleAccent: '& moments.',
     intro: 'A selection of portrait, monochrome and event work from Kumasi and beyond.',
     metaDescription: 'Photography by Bismark Agyapong (Lord Bismark): portraits, monochrome and event work from Kumasi, Ghana.',
+  },
+
+  cv: {
+    seo: seo(),
+    show: true,
+    linkOnHome: true,
+    name: 'Bismark Agyapong',
+    headline: 'IT student at KNUST · Web developer · Photographer',
+    email: 'bismarkagyapong2007@gmail.com',
+    showEmail: true,
+    phone: '',
+    location: 'Kumasi, Ghana',
+    links: [
+      { label: 'lordbismark.me', href: 'https://lordbismark.me' },
+      { label: 'github.com/onebismark', href: 'https://github.com/onebismark' },
+      { label: 'linkedin.com/in/lordbismark', href: 'https://www.linkedin.com/in/lordbismark' },
+    ],
+    about: 'I am a Level 100 Information Technology student at KNUST and a self-taught web developer with a strong focus on building clean, practical web solutions. Over the past few years, I have learned to write responsive code, configure server systems, and build small open-source utilities while completing my secondary school studies. I am deeply interested in practical systems development, web design, and digital media workflows, and I am building on these hands-on foundations with a formal academic grounding in software systems.',
+    sections: [
+      { title: 'Education', columns: false, entries: [
+        { title: 'BSc Information Technology', org: 'Kwame Nkrumah University of Science and Technology (KNUST)', place: 'Kumasi, Ghana', dates: '2026 – Present', text: '', bullets: ['Level 100.'] },
+        { title: 'West African Senior School Certificate Examination (WASSCE)', org: 'Bechem Business College', place: 'Bechem, Ahafo, Ghana', dates: 'Jan 2026 – Jun 2026', text: '', bullets: [
+          'Followed the General Science track, studying Physics, Chemistry, Biology, and Elective Mathematics.',
+          'Independently dedicated an extra semester to study and sit for remedial exams to improve my overall grades and meet high-level university entry requirements.',
+        ] },
+        { title: 'Senior High School Studies', org: 'Oduko Boatemaa SHS & Kumasi Senior High Technical School', place: '', dates: 'Jan 2023 – Sep 2025', text: '', bullets: [
+          'Studied core sciences and standard high school mathematics, developing strong analytical and logical reasoning skills.',
+          'Balanced academic requirements across school transitions, keeping a clear focus on science electives.',
+        ] },
+        { title: 'Basic Education Certificate Examination (BECE)', org: "Asuofua D/A Junior High School 'D'", place: 'Asuofua, Ashanti, Ghana', dates: '2020 – 2022', text: '', bullets: [] },
+      ] },
+      { title: 'Projects & work experience', columns: false, entries: [
+        { title: 'Founder & Tech Lead', org: 'Markmix Digital & Markmix Radio', place: 'Kumasi, Ghana', dates: '2024 – Present', text: '', bullets: [
+          'Designed and built Markmix Radio, a custom online radio and streaming platform. Configured the streaming infrastructure and designed the frontend user interface.',
+          'Created and published several open-source utility tools on GitHub, including a custom ZIP file extractor, a ZIP file creator, a live QR-code generator, and an age calculator.',
+          'Designed and tested multiple responsive website templates to learn best practices in layout structure, speed optimization, and cross-browser performance.',
+        ] },
+        { title: 'Photographer & Printing Press Assistant', org: 'Body 2 Multimedia', place: 'Asuofua, Kumasi, Ghana', dates: 'Sep 2025 – Present', text: '', bullets: [
+          'Started working immediately after completing my first WASSCE in late 2025. Continued working part-time while studying for and writing my subsequent 2026 examinations.',
+          'Operate commercial printing presses and handle professional digital photography workflows for clients and local events.',
+          'Manage image formatting and layouts, ensuring accurate margins and clean final print assembly.',
+        ] },
+      ] },
+      { title: 'Skills & tools', columns: true, entries: [
+        { title: 'Web Development', org: '', place: '', dates: '', text: 'HTML5, CSS3, JavaScript (ES6), responsive layout design, frontend styling.', bullets: [] },
+        { title: 'Media & Production', org: '', place: '', dates: '', text: 'Digital camera operation, photo editing, graphic layouts, physical printing press workflows.', bullets: [] },
+        { title: 'Tools & Systems', org: '', place: '', dates: '', text: 'Git & GitHub, prompt engineering for development workflows, Markdown formatting.', bullets: [] },
+        { title: 'Languages', org: '', place: '', dates: '', text: 'English (fluent), Twi (native).', bullets: [] },
+      ] },
+    ],
+    pdfButton: true,
+    pdfLabel: 'Download PDF',
+    pdfUrl: '',
+    updated: 'December 2026',
+    metaDescription: 'CV of Bismark Agyapong (Lord Bismark): IT student at KNUST, self-taught web developer and photographer in Kumasi, Ghana.',
+  },
+
+  til: {
+    seo: seo(),
+    show: true,
+    kicker: 'Learning log',
+    title: 'Today I',
+    titleAccent: 'learned.',
+    intro: 'Short notes on things I pick up while studying and building: a few lines each, newest first.',
+    showOnHome: true,
+    entries: [],
+    metaDescription: 'A learning log by Bismark Agyapong: short notes on web development, IT and photography, newest first.',
   },
 
   notfound: {

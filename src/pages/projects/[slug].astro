@@ -1,0 +1,150 @@
+---
+// One project's story: the problem, how it was built, screenshots and what was learned.
+// Everything comes from Dashboard → Projects (open a project → "Project page").
+import Layout from '../../layouts/Layout.astro';
+import { getProjects, projectSlug, hasStory } from '../../lib/supabase';
+import { getContent } from '../../lib/content';
+import { renderMarkdown } from '../../lib/markdown';
+
+export const prerender = false;
+
+const slug = String(Astro.params.slug ?? '').toLowerCase();
+const [all, content] = await Promise.all([getProjects(), getContent()]);
+const list = all ?? [];
+const i = list.findIndex((p) => projectSlug(p) === slug);
+const p = list[i];
+if (!p || !hasStory(p)) return Astro.redirect('/projects', 302);
+
+const storied = list.filter(hasStory);
+const at = storied.indexOf(p);
+const prev = storied[at - 1];
+const next = storied[at + 1];
+const shots = (p.screenshots ?? []).filter(Boolean);
+const ext = (href: string) => /^https?:\/\//.test(href);
+const parts = [
+  { id: 'problem', title: 'The problem', md: p.problem },
+  { id: 'build', title: 'How I built it', md: p.build },
+  { id: 'learned', title: 'What I learned', md: p.learned },
+].filter((s) => s.md?.trim());
+const cover = p.cover?.trim() || shots[0] || '';
+const facts = [
+  p.year && { k: 'Year', v: p.year },
+  p.role && { k: 'Role', v: p.role },
+  p.category && { k: 'Type', v: p.category },
+].filter(Boolean) as { k: string; v: string }[];
+
+const jsonLd = {
+  '@type': 'CreativeWork',
+  name: p.title,
+  description: p.description,
+  url: `https://lordbismark.me/projects/${projectSlug(p)}`,
+  image: cover || undefined,
+  dateCreated: /^\d{4}$/.test(p.year ?? '') ? p.year : undefined,
+  keywords: (p.tech ?? []).join(', ') || undefined,
+  creator: { '@id': 'https://lordbismark.me/#person' },
+  ...(p.url && ext(p.url) ? { sameAs: p.url } : {}),
+};
+---
+
+<Layout title={`${p.title} — Projects`} description={p.description} content={content} ogKicker="Project" ogImageUrl={cover && ext(cover) ? cover : undefined} jsonLd={jsonLd}
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Projects', path: '/projects' }, { name: p.title, path: `/projects/${projectSlug(p)}` }]}>
+  <article class="pj wrap">
+    <a class="back" href="/projects">← All projects</a>
+    <header class="pj-head">
+      {p.category && <p class="kicker">{p.category}</p>}
+      <h1>{p.title}</h1>
+      {p.description && <p class="lede">{p.description}</p>}
+      {(p.tech ?? []).length > 0 && <ul class="tech" aria-label="Built with">{p.tech.map((t) => <li>{t}</li>)}</ul>}
+      <div class="cta">
+        {p.url && <a class="btn btn-primary" href={p.url} rel={ext(p.url) ? 'noopener' : undefined}>{p.link_label || 'View project'} {ext(p.url) ? '↗' : '→'}</a>}
+        {p.repo_url && <a class="btn btn-ghost" href={p.repo_url} rel="noopener">Source code ↗</a>}
+      </div>
+    </header>
+
+    {cover && (
+      <figure class="cover">
+        <img src={cover} alt={`${p.title}: screenshot`} loading="eager" fetchpriority="high" decoding="async" />
+      </figure>
+    )}
+
+    <div class="pj-body">
+      {facts.length > 0 && (
+        <aside class="facts" aria-label="Project facts">
+          <dl>{facts.map((f) => <div><dt>{f.k}</dt><dd>{f.v}</dd></div>)}</dl>
+        </aside>
+      )}
+      <div class="story">
+        {parts.map((s) => (
+          <section aria-labelledby={`pj-${s.id}`}>
+            <h2 id={`pj-${s.id}`}>{s.title}</h2>
+            <div class="md" set:html={renderMarkdown(s.md)} />
+          </section>
+        ))}
+      </div>
+    </div>
+
+    {shots.length > (p.cover?.trim() ? 0 : 1) && (
+      <section class="shots" aria-labelledby="pj-shots">
+        <h2 id="pj-shots">Screenshots</h2>
+        <ul>
+          {shots.slice(p.cover?.trim() ? 0 : 1).map((src, n) => (
+            <li><a href={src} target="_blank" rel="noopener"><img src={src} alt={`${p.title}: screenshot ${n + 2}`} loading="lazy" decoding="async" /></a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {(prev || next) && (
+      <nav class="pager" aria-label="More projects">
+        {prev ? <a href={`/projects/${projectSlug(prev)}`}><small>← Previous</small><span>{prev.title}</span></a> : <span></span>}
+        {next && <a class="next" href={`/projects/${projectSlug(next)}`}><small>Next →</small><span>{next.title}</span></a>}
+      </nav>
+    )}
+  </article>
+</Layout>
+
+<style>
+  .pj { padding-top: clamp(1.8rem, 5vw, 3rem); padding-bottom: 3rem; max-width: 56rem; }
+  .back { font-family: var(--font-mono); font-size: .74rem; color: var(--muted2); text-decoration: none; display: inline-block; margin-bottom: 1.6rem; }
+  .back:hover { color: var(--gold); }
+  .pj-head { display: grid; gap: .8rem; }
+  .kicker { font-family: var(--font-mono); font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-size: clamp(1.9rem, 7vw, 3.2rem); letter-spacing: -0.03em; line-height: 1.05; color: var(--text-strong); }
+  .lede { font-family: var(--font-serif); font-style: italic; font-size: clamp(1.1rem, 3.4vw, 1.35rem); color: var(--muted2); max-width: 55ch; line-height: 1.45; }
+  .tech { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; }
+  .tech li { font-family: var(--font-mono); font-size: .7rem; padding: .25rem .6rem; border-radius: 100px; border: 1px solid var(--border); background: var(--surface); color: var(--muted2); }
+  .cta { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
+  .cover { margin: 2rem 0 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); background: var(--surface2); }
+  .cover img { width: 100%; height: auto; display: block; max-height: 32rem; object-fit: cover; object-position: top; }
+  .pj-body { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 2.5rem; margin-top: 2.5rem; }
+  .pj-body:not(:has(.facts)) { grid-template-columns: minmax(0, 1fr); }
+  .facts dl { display: grid; gap: 1rem; position: sticky; top: 5.5rem; }
+  .facts dt { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted2); }
+  .facts dd { color: var(--text-strong); margin-top: .2rem; }
+  .story { display: grid; gap: 2rem; }
+  h2 { font-size: 1.3rem; color: var(--text-strong); margin-bottom: .6rem; letter-spacing: -0.01em; }
+  .md { color: var(--text); line-height: 1.75; max-width: 66ch; }
+  .md :global(p + p), .md :global(ul), .md :global(ol) { margin-top: .8rem; }
+  .md :global(ul), .md :global(ol) { padding-left: 1.2rem; }
+  .md :global(li + li) { margin-top: .3rem; }
+  .md :global(a) { color: var(--gold); }
+  .md :global(code) { font-family: var(--font-mono); font-size: .86em; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: .05rem .35rem; }
+  .md :global(img) { max-width: 100%; border-radius: 10px; margin-top: .8rem; }
+  .shots { margin-top: 3rem; }
+  .shots ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 1rem; }
+  .shots a { display: block; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); background: var(--surface2); aspect-ratio: 16 / 10; }
+  .shots img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .3s ease; }
+  .shots a:hover img { transform: scale(1.03); }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+  .pager a { display: grid; gap: .25rem; text-decoration: none; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .pager a:hover { border-color: var(--border-h); }
+  .pager small { font-family: var(--font-mono); font-size: .7rem; color: var(--muted2); }
+  .pager span { color: var(--text-strong); font-weight: 600; }
+  .pager .next { text-align: right; grid-column: 2; }
+  @media (max-width: 680px) {
+    .pj-body { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .facts dl { position: static; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+    .pager { grid-template-columns: 1fr; }
+    .pager .next { grid-column: 1; }
+  }
+</style>

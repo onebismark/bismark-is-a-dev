@@ -272,3 +272,65 @@ export const birthdaySchema: Field[] = [
   ] },
   { k: 'footer', label: 'Footer text', type: 'text' },
 ];
+
+const cvEntry: Field[] = [
+  { k: 'title', label: 'Title (job, course or skill group)', type: 'text', placeholder: 'Founder & Tech Lead' },
+  { k: 'org', label: 'Organisation / school', type: 'text' },
+  { k: 'place', label: 'Place', type: 'text', placeholder: 'Kumasi, Ghana' },
+  { k: 'dates', label: 'Dates', type: 'text', placeholder: 'Sep 2025 – Present' },
+  { k: 'text', label: 'Short text (optional)', type: 'textarea', rows: 2, help: 'A sentence or a comma-separated list, e.g. for skills.' },
+  { k: 'bullets', label: 'Bullet points', type: 'strings', help: 'One achievement or duty per line.' },
+];
+
+export const cvSchema: Field[] = [
+  { k: 'show', label: 'Show the CV page at /cv', type: 'bool', help: 'Off hides the page completely.' },
+  { k: 'linkOnHome', label: 'Show a “CV” button at the top of the homepage', type: 'bool' },
+  { k: 'top', label: 'Name & contact', type: 'group', flat: true, open: true, fields: [
+    { k: 'name', label: 'Name', type: 'text' },
+    { k: 'headline', label: 'Headline under your name', type: 'text', placeholder: 'IT student at KNUST · Web developer · Photographer' },
+    { k: 'location', label: 'Location', type: 'text' },
+    { k: 'email', label: 'Email', type: 'text' },
+    { k: 'showEmail', label: 'Show the email on the page and PDF', type: 'bool' },
+    { k: 'phone', label: 'Phone (optional)', type: 'text', help: 'Blank = not shown.' },
+    { k: 'links', label: 'Links', type: 'list', itemLabel: 'link', titleKey: 'label', fields: [
+      { k: 'label', label: 'Text shown', type: 'text', placeholder: 'github.com/onebismark' },
+      { k: 'href', label: 'URL', type: 'url' },
+    ] },
+  ] },
+  { k: 'about', label: 'About me', type: 'textarea', rows: 6 },
+  { k: 'sections', label: 'CV sections', type: 'list', itemLabel: 'section', titleKey: 'title', help: 'Education, experience, skills… Add, remove or reorder whole sections, and the entries inside each.', fields: [
+    { k: 'title', label: 'Section heading', type: 'text', placeholder: 'Education' },
+    { k: 'columns', label: 'Show entries in two columns (good for skills)', type: 'bool' },
+    { k: 'entries', label: 'Entries', type: 'list', itemLabel: 'entry', titleKey: 'title', fields: cvEntry },
+  ] },
+  { k: 'pdf', label: 'PDF download', type: 'group', flat: true, fields: [
+    { k: 'pdfButton', label: 'Show a download button', type: 'bool' },
+    { k: 'pdfLabel', label: 'Button text', type: 'text', placeholder: 'Download PDF' },
+    { k: 'pdfUrl', label: 'Your own PDF (optional)', type: 'url', help: 'Blank = a PDF is made automatically from this page, always up to date. Or upload a PDF in Media and paste its link here.' },
+    { k: 'updated', label: '“Last updated” text', type: 'text', placeholder: 'December 2026', help: 'Blank hides it.' },
+  ] },
+  { k: 'metaDescription', label: 'Description for Google', type: 'textarea', rows: 2 },
+  seoGroup('the CV page'),
+];
+
+export const tilSchema: Field[] = [
+  { k: 'entries', label: 'Notes (newest first)', type: 'list', itemLabel: 'note', titleKey: 'title', addToTop: true,
+    newItem: () => ({ date: new Date().toISOString().slice(0, 10) }),
+    help: 'Tap “+ Add note”, fill it in, then Save. New notes go to the top with today’s date.', fields: [
+    { k: 'title', label: 'What you learned (short)', type: 'text', placeholder: 'Postgres row-level security' },
+    { k: 'date', label: 'Date (YYYY-MM-DD)', type: 'text', placeholder: '2026-12-09', help: 'Filled in with today’s date for new notes.' },
+    { k: 'text', label: 'Note', type: 'textarea', rows: 4, help: 'A few lines. **bold**, `code` and [links](https://…) work.' },
+    { k: 'tags', label: 'Tags', type: 'strings', help: 'e.g. CSS, Databases, KNUST. Visitors can filter by tag.' },
+    { k: 'link', label: 'Source / read more (optional)', type: 'url' },
+  ] },
+  { k: 'show', label: 'Show the learning log at /til', type: 'bool' },
+  { k: 'showOnHome', label: 'Show the newest note on the homepage (in “Currently learning”)', type: 'bool' },
+  { k: 'head', label: 'Page heading', type: 'group', fields: [
+    { k: 'kicker', label: 'Small label above', type: 'text' },
+    { k: 'title', label: 'Heading', type: 'text' },
+    { k: 'titleAccent', label: 'Heading (gold italic part)', type: 'text' },
+    { k: 'intro', label: 'Intro', type: 'textarea', rows: 2 },
+  ], flat: true },
+  { k: 'metaDescription', label: 'Description for Google', type: 'textarea', rows: 2 },
+  seoGroup('the learning log'),
+];

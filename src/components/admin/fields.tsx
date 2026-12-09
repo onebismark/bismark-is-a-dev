@@ -3,10 +3,12 @@ import { useState } from 'preact/hooks';
 export type Field =
   | { k: string; label: string; type: 'text' | 'url' | 'textarea' | 'color' | 'bool' | 'image'; help?: string; rows?: number; placeholder?: string }
   | { k: string; label: string; type: 'strings'; help?: string }
+  /** Several pictures (an array of URLs): thumbnails, add from the media library, reorder, remove. */
+  | { k: string; label: string; type: 'images'; help?: string }
   /** A sound file (MP3 …): link + "Choose…" from the media library + a player to check it. */
   | { k: string; label: string; type: 'audio'; help?: string }
   | { k: string; label: string; type: 'group'; fields: Field[]; help?: string; open?: boolean; /** Child fields live on the parent object (just visually grouped). */ flat?: boolean }
-  | { k: string; label: string; type: 'list'; fields: Field[]; itemLabel: string; titleKey?: string; help?: string }
+  | { k: string; label: string; type: 'list'; fields: Field[]; itemLabel: string; titleKey?: string; help?: string; /** Starting values for a new item. */ newItem?: () => Record<string, unknown>; /** New items go first (e.g. newest-first notes). */ addToTop?: boolean }
   /** Show/hide + reorder a fixed set of sections: value is [{ id, show }] */
   | { k: string; label: string; type: 'sections'; options: Record<string, string>; help?: string }
   /** Live preview of the logo and favicon (reads the brand fields next to it; stores nothing). */
@@ -79,12 +81,9 @@ export function Fields({ schema, value, onChange, pickImage }: { schema: Field[]
               </label>
             );
           case 'strings':
-            return (
-              <label class="adm-field" key={f.k}><span>{f.label}</span>
-                <textarea class="adm-input" rows={Math.max(2, (v ?? []).length + 1)} value={(v ?? []).join('\n')} onInput={(e) => set(f.k, e.currentTarget.value.split('\n').map((x) => x.trim()).filter(Boolean))} />
-                <small class="adm-muted">{f.help ?? 'One per line.'}</small>
-              </label>
-            );
+            return <StringsField key={f.k} label={f.label} help={f.help} value={v ?? []} onChange={(nv) => set(f.k, nv)} />;
+          case 'images':
+            return <ImagesField key={f.k} label={f.label} help={f.help} value={v ?? []} onChange={(nv) => set(f.k, nv)} pickImage={pickImage} />;
           case 'group':
             return (
               <details class="adm-group" key={f.k} open={f.open}>
@@ -139,7 +138,7 @@ function SectionsField({ field, value, onChange }: { field: Extract<Field, { typ
 
 function ListField({ field, items, onChange, pickImage }: { field: Extract<Field, { type: 'list' }>; items: Obj[]; onChange: (v: Obj[]) => void; pickImage?: (cb: (url: string) => void) => void }) {
   const [open, setOpen] = useState<number | null>(null);
-  const blank = () => Object.fromEntries(field.fields.map((f) => [f.k, f.type === 'list' || f.type === 'strings' ? [] : f.type === 'bool' ? false : f.type === 'group' ? {} : '']));
+  const blank = () => Object.fromEntries(field.fields.map((f) => [f.k, f.type === 'list' || f.type === 'strings' || f.type === 'images' ? [] : f.type === 'bool' ? false : f.type === 'group' ? {} : '']));
   const move = (i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= items.length) return;
@@ -172,7 +171,10 @@ function ListField({ field, items, onChange, pickImage }: { field: Extract<Field
           </li>
         ))}
       </ol>
-      <button type="button" class="adm-btn sm" onClick={() => { onChange([...items, blank()]); setOpen(items.length); }}>+ Add {field.itemLabel}</button>
+      <button type="button" class="adm-btn sm" onClick={() => {
+        const item = { ...blank(), ...(field.newItem?.() ?? {}) };
+        if (field.addToTop) { onChange([item, ...items]); setOpen(0); } else { onChange([...items, item]); setOpen(items.length); }
+      }}>+ Add {field.itemLabel}</button>
     </div>
   );
 }
@@ -208,6 +210,53 @@ function BrandPreview({ v }: { v: Obj }) {
         {favImg ? <img src={favImg} alt="" /> : <span class="letters">{favText}</span>}
         <small>phone home screen</small>
       </div>
+    </div>
+  );
+}
+
+/** One item per line. Keeps what you type (blank lines included) until you leave the box, so Enter works. */
+function StringsField({ label, help, value, onChange }: { label: string; help?: string; value: string[]; onChange: (v: string[]) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const tidy = (t: string) => t.split('\n').map((x) => x.trim()).filter(Boolean);
+  const text = draft ?? value.join('\n');
+  return (
+    <label class="adm-field"><span>{label}</span>
+      <textarea class="adm-input" rows={Math.max(2, text.split('\n').length + 1)} value={text}
+        onInput={(e) => { const t = e.currentTarget.value; setDraft(t); onChange(tidy(t)); }}
+        onBlur={() => setDraft(null)} />
+      <small class="adm-muted">{help ?? 'One per line.'}</small>
+    </label>
+  );
+}
+
+function ImagesField({ label, help, value, onChange, pickImage }: { label: string; help?: string; value: string[]; onChange: (v: string[]) => void; pickImage?: (cb: (url: string) => void) => void }) {
+  const [url, setUrl] = useState('');
+  const list = value.filter(Boolean);
+  const move = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= list.length) return; const n = [...list]; [n[i], n[j]] = [n[j], n[i]]; onChange(n); };
+  const add = (u: string) => { const t = u.trim(); if (t) onChange([...list, t]); };
+  return (
+    <div class="adm-field"><span>{label}</span>
+      {list.length > 0 && (
+        <ul class="adm-images">
+          {list.map((src, i) => (
+            <li key={src + i}>
+              <img src={src} alt="" loading="lazy" />
+              <div class="adm-row-actions">
+                <button type="button" class="adm-btn sm" aria-label="Move earlier" disabled={i === 0} onClick={() => move(i, -1)}>←</button>
+                <button type="button" class="adm-btn sm" aria-label="Move later" disabled={i === list.length - 1} onClick={() => move(i, 1)}>→</button>
+                <button type="button" class="adm-btn sm danger" aria-label="Remove picture" onClick={() => onChange(list.filter((_, x) => x !== i))}>✕</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div class="adm-image-field">
+        {pickImage && <button type="button" class="adm-btn sm" onClick={() => pickImage((u) => add(u))}>Add from Media…</button>}
+        <input class="adm-input" type="url" value={url} placeholder="or paste an image link" onInput={(e) => setUrl(e.currentTarget.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(url); setUrl(''); } }} />
+        <button type="button" class="adm-btn sm" disabled={!url.trim()} onClick={() => { add(url); setUrl(''); }}>Add</button>
+      </div>
+      {help && <small class="adm-muted">{help}</small>}
     </div>
   );
 }

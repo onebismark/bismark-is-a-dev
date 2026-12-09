@@ -6,7 +6,7 @@ import { siteUrl } from './hosts';
 interface Stats { published: number; drafts: number; projects: number; pending: number; unread: number }
 
 interface Activity { at: string; icon: string; text: string; go: () => void }
-const SETTINGS_NAMES: Record<string, string> = { site: 'Site & navigation', home: 'Homepage', theme: 'Colours', tools: 'Tools page', blog: 'Blog page text', projects_page: 'Projects page text', emails: 'Auto-replies', notfound: '404 page', photography: 'Photography page text', birthday: 'Birthday site' };
+const SETTINGS_NAMES: Record<string, string> = { site: 'Site & navigation', home: 'Homepage', theme: 'Colours', tools: 'Tools page', blog: 'Blog page text', projects_page: 'Projects page text', emails: 'Auto-replies', notfound: '404 page', photography: 'Photography page text', birthday: 'Birthday site', cv: 'CV', til: 'Learning log' };
 
 /** Everything that happened recently, newest first: edits, new messages, comments, sign-ups. */
 function ActivityFeed({ nav }: { nav: Nav }) {
@@ -25,7 +25,7 @@ function ActivityFeed({ nav }: { nav: Nav }) {
         const verb = r.action === 'DELETE' ? 'Deleted' : r.action === 'INSERT' ? 'Created' : 'Edited';
         if (r.entity === 'posts') list.push({ at: r.created_at, icon: '✎', text: `${r.action === 'UPDATE' && r.status === 'published' ? 'Updated' : verb} post “${r.title ?? 'untitled'}”${r.status === 'draft' ? ' (draft)' : ''}`, go: () => nav.go('posts', r.action === 'DELETE' ? undefined : { editId: r.entity_key }) });
         else if (r.entity === 'pages') list.push({ at: r.created_at, icon: '▤', text: `${verb} page /${r.entity_key}`, go: () => nav.go('pages', r.action === 'DELETE' ? undefined : { editId: r.entity_key }) });
-        else list.push({ at: r.created_at, icon: '⚙', text: `${verb === 'Deleted' ? 'Reset' : 'Changed'} ${SETTINGS_NAMES[r.entity_key] ?? r.entity_key}`, go: () => nav.go((r.entity_key === 'projects_page' ? 'projects' : r.entity_key === 'notfound' ? 'pages' : r.entity_key === 'blog' ? 'posts' : r.entity_key === 'emails' ? 'emails' : ['site', 'home', 'theme', 'tools', 'photography', 'birthday'].includes(r.entity_key) ? r.entity_key : 'overview') as any) });
+        else list.push({ at: r.created_at, icon: '⚙', text: `${verb === 'Deleted' ? 'Reset' : 'Changed'} ${SETTINGS_NAMES[r.entity_key] ?? r.entity_key}`, go: () => nav.go((r.entity_key === 'projects_page' ? 'projects' : r.entity_key === 'notfound' ? 'pages' : r.entity_key === 'blog' ? 'posts' : r.entity_key === 'emails' ? 'emails' : ['site', 'home', 'theme', 'tools', 'photography', 'birthday', 'cv', 'til'].includes(r.entity_key) ? r.entity_key : 'overview') as any) });
       }
       for (const m of (msgs.data ?? []) as any[]) list.push({ at: m.created_at, icon: '✉', text: `New message from ${m.name}`, go: () => nav.go('messages', { editId: m.id }) });
       for (const cm of (comments.data ?? []) as any[]) if (!cm.is_author) list.push({ at: cm.created_at, icon: '💬', text: `${cm.name} commented on /blog/${cm.post_slug}`, go: () => nav.go('comments') });

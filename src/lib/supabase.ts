@@ -36,7 +36,23 @@ export interface Project {
   link_label: string | null;
   sort_order: number;
   published: boolean;
+  /** The story behind the project, shown at /projects/<slug> (all optional). */
+  slug?: string | null;
+  year?: string | null;
+  role?: string | null;
+  cover?: string | null;
+  repo_url?: string | null;
+  problem?: string | null;
+  build?: string | null;
+  learned?: string | null;
+  screenshots?: string[] | null;
 }
+
+const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+/** The address of a project's own page: its saved slug, or one made from the title. */
+export const projectSlug = (p: Pick<Project, 'title' | 'slug'>) => (p.slug?.trim() ? slugify(p.slug) : slugify(p.title));
+/** A project gets its own page once it has some story to tell. */
+export const hasStory = (p: Partial<Project>) => !!(p.problem?.trim() || p.build?.trim() || p.learned?.trim() || (p.screenshots ?? []).some(Boolean));
 
 export interface GuestSubmission {
   id: string;

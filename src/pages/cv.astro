@@ -1,0 +1,137 @@
+---
+// Your CV at /cv. Everything comes from Dashboard → CV; the PDF (/cv.pdf) is made from the same text.
+import Layout from '../layouts/Layout.astro';
+import { getContent } from '../lib/content';
+import { defaults } from '../content/defaults';
+
+export const prerender = false;
+
+const content = await getContent();
+const cv = { ...defaults.cv, ...(content.cv ?? {}) };
+if (!cv.show) return Astro.rewrite('/404');
+
+const sections = (cv.sections ?? []).filter((s) => s?.title && (s.entries ?? []).some((e) => e?.title || e?.text));
+const links = (cv.links ?? []).filter((l) => l?.href && l?.label);
+const pdfHref = cv.pdfUrl?.trim() || '/cv.pdf';
+const ext = (href: string) => /^https?:\/\//.test(href);
+const tel = cv.phone?.replace(/[^\d+]/g, '');
+
+const jsonLd = {
+  '@type': 'ProfilePage',
+  url: 'https://lordbismark.me/cv',
+  name: `${cv.name} — CV`,
+  description: cv.metaDescription,
+  mainEntity: { '@id': 'https://lordbismark.me/#person' },
+};
+---
+
+<Layout title={cv.seo?.metaTitle || `CV — ${cv.name}`} description={cv.metaDescription} noindex={cv.seo?.noindex} ogImageUrl={cv.seo?.ogImage || undefined} content={content} ogKicker="CV" ogType="profile" jsonLd={jsonLd}>
+  <div class="cvp wrap">
+    <article class="sheet" aria-labelledby="cv-name">
+      <header class="top">
+        <div>
+          <p class="kicker">Curriculum vitae</p>
+          <h1 id="cv-name">{cv.name}</h1>
+          {cv.headline && <p class="headline">{cv.headline}</p>}
+        </div>
+        {cv.pdfButton && (
+          <div class="actions">
+            <a class="btn btn-primary" href={pdfHref} download={pdfHref === '/cv.pdf' ? `${cv.name.replace(/\s+/g, '-')}-CV.pdf` : undefined} rel={ext(pdfHref) ? 'noopener' : undefined}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              {cv.pdfLabel || 'Download PDF'}
+            </a>
+          </div>
+        )}
+        <ul class="contact" aria-label="Contact details">
+          {cv.location && <li>{cv.location}</li>}
+          {cv.showEmail && cv.email && <li><a href={`mailto:${cv.email}`}>{cv.email}</a></li>}
+          {cv.phone && <li><a href={`tel:${tel}`}>{cv.phone}</a></li>}
+          {links.map((l) => <li><a href={l.href} rel={ext(l.href) ? 'me noopener' : undefined}>{l.label}</a></li>)}
+        </ul>
+      </header>
+
+      {cv.about && (
+        <section class="block" aria-labelledby="cv-about">
+          <h2 id="cv-about">About me</h2>
+          {cv.about.split(/\n{2,}/).map((p) => <p class="about">{p}</p>)}
+        </section>
+      )}
+
+      {sections.map((s, si) => (
+        <section class="block" aria-labelledby={`cv-s${si}`}>
+          <h2 id={`cv-s${si}`}>{s.title}</h2>
+          <div class:list={['entries', { cols: s.columns }]}>
+            {(s.entries ?? []).filter((e) => e?.title || e?.text).map((e) => {
+              const bullets = (e.bullets ?? []).filter(Boolean);
+              const sub = [e.org, e.place].filter(Boolean).join(' · ');
+              return (
+                <div class="entry">
+                  <div class="row">
+                    {e.title && <h3>{e.title}</h3>}
+                    {e.dates && <span class="dates">{e.dates}</span>}
+                  </div>
+                  {sub && <p class="sub">{sub}</p>}
+                  {e.text && <p class="text">{e.text}</p>}
+                  {bullets.length > 0 && <ul class="bullets">{bullets.map((b) => <li>{b}</li>)}</ul>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+
+      {cv.updated && <p class="updated">Last updated {cv.updated}</p>}
+    </article>
+  </div>
+</Layout>
+
+<style>
+  .cvp { padding-top: clamp(2rem, 6vw, 3.5rem); padding-bottom: 3rem; }
+  .sheet { max-width: 52rem; margin: 0 auto; background: var(--surface); border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); padding: clamp(1.4rem, 5vw, 3rem); }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem 1.5rem; align-items: start; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .kicker { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin-bottom: .5rem; }
+  h1 { font-size: clamp(1.9rem, 7vw, 3rem); letter-spacing: -0.03em; line-height: 1.02; color: var(--text-strong); }
+  .headline { font-family: var(--font-serif); font-style: italic; font-size: clamp(1.05rem, 3.4vw, 1.25rem); color: var(--muted2); margin-top: .45rem; }
+  .actions { display: flex; gap: .5rem; }
+  .actions .btn { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
+  .contact { grid-column: 1 / -1; list-style: none; display: flex; flex-wrap: wrap; gap: .4rem .5rem; font-family: var(--font-mono); font-size: .78rem; color: var(--muted2); }
+  .contact li { display: inline-flex; align-items: center; }
+  .contact li + li::before { content: '·'; margin-right: .5rem; color: var(--muted); }
+  .contact a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border-h); }
+  .contact a:hover { color: var(--gold); }
+  .block { padding-top: 1.6rem; }
+  h2 { font-family: var(--font-mono); font-size: .76rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+  h2::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .about { color: var(--text); line-height: 1.7; max-width: 68ch; }
+  .about + .about { margin-top: .7rem; }
+  .entries { display: grid; gap: 1.3rem; }
+  .entries.cols { grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1rem 2rem; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem 1rem; flex-wrap: wrap; }
+  h3 { font-size: 1rem; font-weight: 600; color: var(--text-strong); line-height: 1.35; }
+  .dates { font-family: var(--font-mono); font-size: .74rem; color: var(--muted2); white-space: nowrap; }
+  .sub { color: var(--gold); font-size: .9rem; margin-top: .15rem; }
+  .text { color: var(--muted2); line-height: 1.6; margin-top: .3rem; font-size: .94rem; }
+  .bullets { margin: .55rem 0 0 1.1rem; display: grid; gap: .35rem; color: var(--muted2); line-height: 1.6; font-size: .94rem; }
+  .bullets li::marker { color: var(--gold); }
+  .updated { margin-top: 2rem; font-family: var(--font-mono); font-size: .7rem; color: var(--muted); text-align: right; }
+  @media (max-width: 560px) {
+    .top { grid-template-columns: minmax(0, 1fr); }
+    .actions { order: 3; }
+    .contact { flex-direction: column; gap: .35rem; }
+    .contact li + li::before { content: none; }
+  }
+  @media print {
+    .cvp { padding: 0; }
+    .sheet { border: 0; padding: 0; max-width: none; background: none; }
+    .actions { display: none; }
+    .entry { break-inside: avoid; }
+  }
+</style>
+
+<style is:global>
+  @media print {
+    .site-nav, .site-footer, footer, nav, .skip-link { display: none !important; }
+    html[data-theme], html { --bg: #fff; --surface: #fff; --text: #1c1a16; --text-strong: #000; --muted: #555; --muted2: #444; --gold: #7a5414; --border: rgba(0,0,0,.14); --border-h: rgba(0,0,0,.2); }
+    html, body { background: #fff !important; }
+  }
+</style>

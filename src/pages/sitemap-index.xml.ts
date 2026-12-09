@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { listPages, getContent } from '../lib/content';
-import { getPublishedPosts } from '../lib/supabase';
+import { getPublishedPosts, getProjects, projectSlug, hasStory } from '../lib/supabase';
+import { tilNotes } from '../lib/til';
 import { getAlbumsWithPhotos } from '../lib/photos';
 
 export const prerender = false;
@@ -13,11 +14,15 @@ const imagesIn = (text: string) => [...(text || '').matchAll(/!\[[^\]]*\]\((http
 export const GET: APIRoute = async ({ site }) => {
   const base = (site?.href ?? 'https://lordbismark.me/').replace(/\/$/, '');
   const abs = (u: string) => (u.startsWith('/') ? base + u : u);
-  const [pages, posts, content, albums] = await Promise.all([listPages(), getPublishedPosts(), getContent(), getAlbumsWithPhotos()]);
+  const [pages, posts, content, albums, projects] = await Promise.all([listPages(), getPublishedPosts(), getContent(), getAlbumsWithPhotos(), getProjects()]);
+  const til = tilNotes(content.til?.entries);
   const avatar = /^https?:\/\//.test(content.site.avatarUrl) ? content.site.avatarUrl : `${base}/profile-pic.webp`;
   const urls: Entry[] = [
     { loc: `${base}/`, images: [avatar] },
     { loc: `${base}/projects` },
+    ...(projects ?? []).filter(hasStory).map((p) => ({ loc: `${base}/projects/${projectSlug(p)}`, images: [p.cover, ...(p.screenshots ?? [])].filter((x): x is string => !!x && /^https?:|^\//.test(x)) })),
+    ...(content.cv?.show && !content.cv.seo?.noindex ? [{ loc: `${base}/cv` }] : []),
+    ...(content.til?.show && !content.til.seo?.noindex && til.length ? [{ loc: `${base}/til`, lastmod: til[0].date || undefined }] : []),
     { loc: `${base}/blog`, lastmod: posts[0] ? (posts[0].updated_at || posts[0].published_at || '').slice(0, 10) || undefined : undefined },
     { loc: `${base}/photography` },
     ...albums.map((a) => ({ loc: `${base}/photography/${a.slug}`, images: a.photos.map((p) => p.url) })),
