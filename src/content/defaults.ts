@@ -487,6 +487,7 @@ export const defaults: SiteContent = {
         { title: 'Web development', org: '', place: '', dates: '', text: 'HTML5, CSS3, JavaScript, responsive layouts.', bullets: [] },
         { title: 'AI-assisted problem solving', org: '', place: '', dates: '', text: 'Breaking problems into clear steps, writing precise prompts, and checking and testing AI output before using it.', bullets: [] },
         { title: 'Security basics', org: '', place: '', dates: '', text: 'Password managers (KeePass), strong passwords, encrypted backups.', bullets: [] },
+        { title: 'Hosting & cloud services', org: '', place: '', dates: '', text: 'Vercel, Netlify and Render (deploying sites and apps), Supabase (database and sign-in), Resend (sending email).', bullets: [] },
         { title: 'Tools & systems', org: '', place: '', dates: '', text: 'Git & GitHub, Linux (endeavourOS) for daily use, Markdown.', bullets: [] },
         { title: 'Media & production', org: '', place: '', dates: '', text: 'Camera operation, photo editing, graphic layouts, print press workflows.', bullets: [] },
         { title: 'Languages', org: '', place: '', dates: '', text: 'English (fluent), Twi (native).', bullets: [] },
