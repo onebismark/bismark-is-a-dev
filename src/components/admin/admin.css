@@ -478,3 +478,10 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 .adm-images { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; margin: .4rem 0 .6rem; padding: 0; }
 .adm-images li { display: grid; gap: .35rem; }
 .adm-images img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 1px solid var(--adm-border, rgba(127,127,127,.25)); background: rgba(127,127,127,.08); }
+
+/* On/off grid (which CVs to show) */
+.adm-toggle-grid { border-collapse: collapse; margin: .35rem 0; width: 100%; max-width: 30rem; }
+.adm-toggle-grid th, .adm-toggle-grid td { padding: .55rem .6rem; text-align: center; border-bottom: 1px solid rgba(127,127,127,.2); font-weight: 500; }
+.adm-toggle-grid th[scope="row"] { text-align: left; }
+.adm-toggle-grid thead th { font-size: .78rem; opacity: .8; }
+.adm-toggle-grid input { width: 1.15rem; height: 1.15rem; cursor: pointer; }

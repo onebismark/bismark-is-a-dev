@@ -138,28 +138,40 @@ export interface NotFoundContent { kicker: string; title: string; text: string; 
 /** One line on the CV: a job, a school, a project or a group of skills. Blank parts are skipped. */
 export interface CvEntry { title: string; org: string; place: string; dates: string; text: string; bullets: string[] }
 export interface CvSection { title: string; /** Two columns (good for skills). */ columns: boolean; entries: CvEntry[] }
-export interface CvContent {
-  seo: PageSeo;
-  /** Show the page at /cv. Off = the page is hidden (404). */
+/** One version of the CV (general, academic or work): its own wording and sections. */
+export interface CvVersion {
+  /** Show this version as a page (/cv, /cv/academic, /cv/work). */
   show: boolean;
+  /** Offer this version as a PDF download button. */
+  download: boolean;
+  /** Name on the tab and download button, e.g. "Academic CV". */
+  label: string;
+  headline: string;
+  about: string;
+  sections: CvSection[];
+  /** Your own PDF instead of the automatic one (blank = automatic). */
+  pdfUrl: string;
+}
+export interface CvContent extends CvVersion {
+  seo: PageSeo;
+  /** Turn every CV page off (404). */
+  enabled: boolean;
   /** Add a "CV" button next to your links at the top of the homepage. */
   linkOnHome: boolean;
   name: string;
-  headline: string;
   email: string;
   showEmail: boolean;
   phone: string;
   location: string;
   links: Link[];
-  about: string;
-  sections: CvSection[];
-  /** Offer a PDF download (made automatically from this page, or your own file). */
-  pdfButton: boolean;
-  pdfLabel: string;
-  /** Your own PDF instead of the automatic one (blank = automatic). */
-  pdfUrl: string;
   updated: string;
   metaDescription: string;
+  /** Older single-CV settings (kept so saved values still work). */
+  pdfButton?: boolean;
+  pdfLabel?: string;
+  /** The other two versions; the general CV is the fields above. */
+  academic: CvVersion;
+  work: CvVersion;
 }
 
 /** A short "today I learned" note. */
@@ -189,6 +201,11 @@ export interface SiteContent {
 }
 
 const head = (kicker: string, title: string, titleAccent: string, linkLabel = '', linkHref = ''): SectionHead => ({ kicker, title, titleAccent, linkLabel, linkHref });
+
+// Short helpers for the built-in CVs.
+const ent = (title: string, org: string, place: string, dates: string, bullets: string[] = []): CvEntry => ({ title, org, place, dates, text: '', bullets });
+const txt = (title: string, text: string): CvEntry => ({ title, org: '', place: '', dates: '', text, bullets: [] });
+const sec = (title: string, entries: CvEntry[], columns = false): CvSection => ({ title, columns, entries });
 
 export const defaults: SiteContent = {
   site: {
@@ -433,10 +450,9 @@ export const defaults: SiteContent = {
 
   cv: {
     seo: seo(),
-    show: true,
+    enabled: true,
     linkOnHome: true,
     name: 'Bismark Agyapong',
-    headline: 'IT student at KNUST · Web developer · Getting into cybersecurity',
     email: 'bismarkagyapong2007@gmail.com',
     showEmail: true,
     phone: '',
@@ -446,62 +462,123 @@ export const defaults: SiteContent = {
       { label: 'github.com/onebismark', href: 'https://github.com/onebismark' },
       { label: 'linkedin.com/in/bismark-agyapong', href: 'https://www.linkedin.com/in/bismark-agyapong' },
     ],
-    about: 'I am a Level 100 Information Technology student at KNUST and a self-taught web developer. I build small, practical web tools with HTML, CSS and JavaScript, and I work part-time as a photographer.\n\nI use AI tools well: I break a problem into clear steps, use AI to research, debug and build faster, and test the results before I rely on them. I am now moving into cybersecurity, starting with networking, Linux and security fundamentals, and I am looking for opportunities to learn and grow in the field.',
-    sections: [
-      { title: 'Education', columns: false, entries: [
-        { title: 'BSc Information Technology', org: 'Kwame Nkrumah University of Science and Technology (KNUST)', place: 'Kumasi, Ghana', dates: '2026 – Present', text: '', bullets: ['Level 100. Courses include programming, discrete mathematics and calculus.'] },
-        { title: 'West African Senior School Certificate Examination (WASSCE)', org: 'Bechem Business College', place: 'Bechem, Ahafo, Ghana', dates: 'Jan 2026 – Jun 2026', text: '', bullets: [
-          'Followed the General Science track, studying Physics, Chemistry, Biology, and Elective Mathematics.',
-          'Took an extra semester on my own initiative to resit papers and improve my grades for university entry.',
-        ] },
-        { title: 'Senior High School Studies', org: 'Oduko Boatemaa SHS & Kumasi Senior High Technical School', place: '', dates: 'Jan 2023 – Sep 2025', text: '', bullets: [
-          'Studied core sciences and mathematics, which built my analytical and logical reasoning.',
-        ] },
-        { title: 'Basic Education Certificate Examination (BECE)', org: "Asuofua D/A Junior High School 'D'", place: 'Asuofua, Ashanti, Ghana', dates: '2020 – 2022', text: '', bullets: [] },
-      ] },
-      { title: 'Projects', columns: false, entries: [
-        { title: 'MXPass: password manager', org: 'lordbismark.me/tools/mxpass', place: '', dates: '', text: '', bullets: [
-          'A password manager that opens and saves KeePass (.kdbx) vaults right in the browser.',
-          'Built with AI coding assistants: I set what it should do, then tested and refined it.',
-        ] },
-        { title: 'MX Drive: private cloud drive', org: 'Personal project', place: '', dates: '', text: '', bullets: [
-          'A private, sign-in protected drive for my own files, built with AI coding assistants.',
-        ] },
-        { title: 'Browser utilities', org: 'Open source on GitHub', place: '', dates: '', text: '', bullets: [
-          'A ZIP file extractor, a ZIP file creator, a live QR-code generator and an age calculator that run entirely in the browser.',
-        ] },
-      ] },
-      { title: 'Work experience', columns: false, entries: [
-        { title: 'Founder', org: 'Markmix Digital', place: 'Kumasi, Ghana', dates: '2024 – Present', text: '', bullets: [
-          'Run a small online studio for websites, browser tools and photography.',
-          'Built and run lordbismark.me and the Markmix Digital website with AI coding assistants, from planning to testing.',
-          'Built responsive website templates to practise layout, page speed and making sites work in different browsers.',
-        ] },
-        { title: 'Photographer & Printing Press Assistant', org: 'Body 2 Multimedia', place: 'Asuofua, Kumasi, Ghana', dates: 'Sep 2025 – Present', text: '', bullets: [
-          'Started working immediately after completing my first WASSCE in late 2025. Continued working part-time while studying for and writing my 2026 examinations.',
-          'Operate printing presses and handle photography for clients and local events.',
-          'Prepare images and layouts for print, with accurate margins and clean final assembly.',
-        ] },
-      ] },
-      { title: 'Skills & tools', columns: true, entries: [
-        { title: 'Web development', org: '', place: '', dates: '', text: 'HTML5, CSS3, JavaScript, responsive layouts.', bullets: [] },
-        { title: 'AI-assisted problem solving', org: '', place: '', dates: '', text: 'Breaking problems into clear steps, writing precise prompts, and checking and testing AI output before using it.', bullets: [] },
-        { title: 'Security basics', org: '', place: '', dates: '', text: 'Password managers (KeePass), strong passwords, encrypted backups.', bullets: [] },
-        { title: 'Hosting & cloud services', org: '', place: '', dates: '', text: 'Vercel, Netlify and Render (deploying sites and apps), Supabase (database and sign-in), Resend (sending email).', bullets: [] },
-        { title: 'Tools & systems', org: '', place: '', dates: '', text: 'Git & GitHub, Linux (endeavourOS) for daily use, Markdown.', bullets: [] },
-        { title: 'Media & production', org: '', place: '', dates: '', text: 'Camera operation, photo editing, graphic layouts, print press workflows.', bullets: [] },
-        { title: 'Languages', org: '', place: '', dates: '', text: 'English (fluent), Twi (native).', bullets: [] },
-      ] },
-      { title: 'Currently learning', columns: true, entries: [
-        { title: 'Cybersecurity fundamentals', org: '', place: '', dates: '', text: 'How networks work, common threats, and how to protect accounts and systems.', bullets: [] },
-        { title: 'Linux command line & Python', org: '', place: '', dates: '', text: 'Everyday Linux use and small Python scripts.', bullets: [] },
-      ] },
-    ],
-    pdfButton: true,
-    pdfLabel: 'Download PDF',
-    pdfUrl: '',
     updated: 'December 2026',
     metaDescription: 'CV of Bismark Agyapong (Lord Bismark): IT student at KNUST, self-taught web developer getting into cybersecurity, in Kumasi, Ghana.',
+
+    // ── General CV (/cv) ──
+    show: true,
+    download: true,
+    label: 'General CV',
+    headline: 'IT student at KNUST · Web developer · Getting into cybersecurity',
+    about: 'I am a Level 100 Information Technology student at KNUST and a self-taught web developer. I build small, practical web tools and websites, and I work part-time as a photographer.\n\nI am good at using AI to solve problems: I break a problem into clear steps, use AI tools to research, debug and build faster, and test the results before I rely on them. I am now moving into cybersecurity, starting with networking, Linux and security fundamentals.',
+    pdfUrl: '',
+    sections: [
+      sec('Education', [
+        ent('BSc Information Technology', 'Kwame Nkrumah University of Science and Technology (KNUST)', 'Kumasi, Ghana', '2026 – Present', ['Level 100. Courses include programming, discrete mathematics and calculus.']),
+        ent('West African Senior School Certificate Examination (WASSCE)', 'Bechem Business College', 'Bechem, Ahafo, Ghana', '2026', ['General Science: Physics, Chemistry, Biology and Elective Mathematics.', 'Took an extra semester on my own initiative to resit papers and improve my grades for university entry.']),
+        ent('Senior High School', 'Oduko Boatemaa SHS & Kumasi Senior High Technical School', '', '2023 – 2025', ['Studied core sciences and mathematics.']),
+        ent('Basic Education Certificate Examination (BECE)', "Asuofua D/A Junior High School 'D'", 'Asuofua, Ashanti, Ghana', '2020 – 2022'),
+      ]),
+      sec('Projects', [
+        ent('MXPass: password manager', 'lordbismark.me/tools/mxpass', '', '', ['Opens and saves KeePass (.kdbx) password vaults right in the browser.', 'Built with AI coding assistants: I decided what it should do, then tested and refined it.']),
+        ent('MX Drive: private cloud drive', 'Personal project', '', '', ['A private, sign-in protected drive for my own files.']),
+        ent('Websites', 'lordbismark.me · Markmix Digital · Oscar Wizzy Foundation', '', '', ['Built and run my personal site, my studio’s site and a website for the Oscar Wizzy Foundation, with AI coding assistants.']),
+        ent('Browser utilities', 'Open source on GitHub', '', '', ['A ZIP extractor, ZIP creator, live QR-code generator and age calculator that run entirely in the browser.']),
+      ]),
+      sec('Work experience', [
+        ent('Founder', 'Markmix Digital', 'Kumasi, Ghana', '2024 – Present', ['Run a small online studio for websites, browser tools and photography.', 'Plan, build, deploy and look after client and personal websites.']),
+        ent('Photographer & Printing Press Assistant', 'Body 2 Multimedia', 'Asuofua, Kumasi, Ghana', 'Sep 2025 – Present', ['Operate printing presses and photograph clients and local events.', 'Prepare images and layouts for print, with accurate margins and clean final assembly.', 'Worked part-time while studying for my 2026 examinations.']),
+      ]),
+      sec('Skills', [
+        txt('Web development', 'HTML5, CSS3, JavaScript, responsive layouts.'),
+        txt('AI-assisted problem solving', 'Breaking problems into clear steps, writing precise prompts, and testing AI output before using it.'),
+        txt('Hosting & cloud services', 'Vercel, Netlify and Render (deploying), Supabase (database and sign-in), Resend (email).'),
+        txt('Security basics', 'Password managers (KeePass), strong passwords, encrypted backups.'),
+        txt('Tools & systems', 'Git & GitHub, Linux (endeavourOS) for daily use, Markdown.'),
+        txt('Media & production', 'Camera operation, photo editing, graphic layouts, print press work.'),
+      ], true),
+      sec('Currently learning', [
+        txt('Cybersecurity fundamentals', 'How networks work, common threats, and how to protect accounts and systems.'),
+        txt('Linux command line & Python', 'Everyday Linux use and small Python scripts.'),
+      ], true),
+      sec('Languages', [txt('English', 'Fluent'), txt('Twi', 'Native')], true),
+    ],
+
+    // ── Academic CV (/cv/academic): for university, scholarships and research ──
+    academic: {
+      show: true,
+      download: true,
+      label: 'Academic CV',
+      headline: 'BSc Information Technology student, KNUST',
+      about: 'I am a Level 100 BSc Information Technology student at KNUST with a background in General Science. I want to build a strong foundation in computing and specialise in cybersecurity.\n\nOutside class I teach myself by building real projects, from browser tools to a password manager, and I use AI tools carefully to learn faster: I check and test what they produce instead of copying it.',
+      pdfUrl: '',
+      sections: [
+        sec('Education', [
+          ent('BSc Information Technology', 'Kwame Nkrumah University of Science and Technology (KNUST)', 'Kumasi, Ghana', '2026 – Present', ['Level 100.', 'Current courses include programming, discrete mathematics and calculus.']),
+          ent('West African Senior School Certificate Examination (WASSCE)', 'Bechem Business College', 'Bechem, Ahafo, Ghana', 'Jan 2026 – Jun 2026', ['General Science track: Physics, Chemistry, Biology and Elective Mathematics.', 'Took an extra semester on my own initiative to resit papers and improve my grades for university entry.']),
+          ent('Senior High School Studies', 'Oduko Boatemaa SHS & Kumasi Senior High Technical School', '', 'Jan 2023 – Sep 2025', ['Studied core sciences and mathematics, which built my analytical and logical reasoning.', 'Kept a steady focus on science electives across a change of school.']),
+          ent('Basic Education Certificate Examination (BECE)', "Asuofua D/A Junior High School 'D'", 'Asuofua, Ashanti, Ghana', '2020 – 2022'),
+        ]),
+        sec('Academic interests', [
+          txt('Cybersecurity', 'How networks and systems are attacked and defended; protecting accounts and data.'),
+          txt('Web systems', 'How websites, databases and sign-in systems fit together.'),
+          txt('Computing with AI', 'Using AI tools responsibly to learn and solve problems.'),
+        ], true),
+        sec('Independent projects', [
+          ent('MXPass: password manager', 'Self-directed', '', '', ['Opens and saves KeePass (.kdbx) password vaults in the browser.', 'Taught me how encrypted password files and safe storage work.']),
+          ent('MX Drive: private cloud drive', 'Self-directed', '', '', ['A sign-in protected drive for my own files; taught me about accounts, databases and access control.']),
+          ent('Browser utilities', 'Open source on GitHub', '', '', ['ZIP extractor and creator, live QR-code generator and age calculator, all running in the browser.']),
+        ]),
+        sec('Skills', [
+          txt('Computing', 'HTML5, CSS3, JavaScript; learning Python.'),
+          txt('Systems & tools', 'Linux (endeavourOS), Git & GitHub, Supabase, Vercel.'),
+          txt('Study & research', 'Breaking problems into steps, using AI tools to research and checking sources.'),
+          txt('Security basics', 'Password managers, strong passwords, encrypted backups.'),
+        ], true),
+        sec('Work experience', [
+          ent('Photographer & Printing Press Assistant', 'Body 2 Multimedia', 'Asuofua, Kumasi, Ghana', 'Sep 2025 – Present', ['Worked part-time alongside my studies and 2026 examinations.']),
+          ent('Founder', 'Markmix Digital', 'Kumasi, Ghana', '2024 – Present', ['Small online studio for websites, browser tools and photography.']),
+        ]),
+        sec('Languages', [txt('English', 'Fluent'), txt('Twi', 'Native')], true),
+        sec('References', [txt('', 'Available on request.')]),
+      ],
+    },
+
+    // ── Work CV (/cv/work): for jobs and internships ──
+    work: {
+      show: true,
+      download: true,
+      label: 'Work CV',
+      headline: 'Web developer & IT student · Getting into cybersecurity',
+      about: 'Self-taught web developer and Level 100 IT student at KNUST. I build and deploy websites and browser tools, and I use AI tools efficiently to solve problems: I break the job into clear steps, build quickly with AI, and test everything before it goes live. Currently building my skills in cybersecurity. Available for internships, part-time and remote work.',
+      pdfUrl: '',
+      sections: [
+        sec('Experience', [
+          ent('Founder', 'Markmix Digital', 'Kumasi, Ghana', '2024 – Present', ['Run a small online studio offering websites, browser tools and photography.', 'Plan, build, deploy and look after websites, including the studio’s own site and a website for the Oscar Wizzy Foundation.', 'Deploy with Vercel and Netlify, and set up databases, sign-in and email with Supabase and Resend.']),
+          ent('Photographer & Printing Press Assistant', 'Body 2 Multimedia', 'Asuofua, Kumasi, Ghana', 'Sep 2025 – Present', ['Operate printing presses and photograph clients and local events.', 'Prepare images and layouts for print, with accurate margins and clean final assembly.']),
+        ]),
+        sec('Projects', [
+          ent('MXPass: password manager', 'lordbismark.me/tools/mxpass', '', '', ['Opens and saves KeePass (.kdbx) password vaults in the browser; built with AI coding assistants.']),
+          ent('MX Drive: private cloud drive', 'Personal project', '', '', ['Sign-in protected file storage for my own files.']),
+          ent('lordbismark.me', 'Personal website', '', '', ['Blog, photography, projects and a full dashboard to edit everything without code.']),
+          ent('Browser utilities', 'Open source on GitHub', '', '', ['ZIP extractor and creator, live QR-code generator and age calculator.']),
+        ]),
+        sec('Skills', [
+          txt('Web development', 'HTML5, CSS3, JavaScript, responsive layouts.'),
+          txt('Hosting & services', 'Vercel, Netlify, Render, Supabase, Resend.'),
+          txt('AI-assisted work', 'Clear prompts, fast building, testing and checking every result.'),
+          txt('Security basics', 'Password managers, strong passwords, encrypted backups.'),
+          txt('Tools', 'Git & GitHub, Linux (endeavourOS), Markdown.'),
+          txt('Media', 'Photography, photo editing, graphic layouts, printing.'),
+        ], true),
+        sec('Education', [
+          ent('BSc Information Technology', 'KNUST', 'Kumasi, Ghana', '2026 – Present', ['Level 100.']),
+          ent('WASSCE, General Science', 'Bechem Business College', 'Bechem, Ahafo, Ghana', '2026'),
+        ]),
+        sec('Languages', [txt('English', 'Fluent'), txt('Twi', 'Native')], true),
+        sec('References', [txt('', 'Available on request.')]),
+      ],
+    },
   },
 
   til: {

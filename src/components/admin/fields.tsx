@@ -11,6 +11,8 @@ export type Field =
   | { k: string; label: string; type: 'list'; fields: Field[]; itemLabel: string; titleKey?: string; help?: string; /** Starting values for a new item. */ newItem?: () => Record<string, unknown>; /** New items go first (e.g. newest-first notes). */ addToTop?: boolean }
   /** Show/hide + reorder a fixed set of sections: value is [{ id, show }] */
   | { k: string; label: string; type: 'sections'; options: Record<string, string>; help?: string }
+  /** A grid of on/off switches: one row per object (row.key = a child object, blank = this one), one column per setting. */
+  | { k: string; label: string; type: 'toggleGrid'; rows: { label: string; key: string; hint?: string }[]; cols: { k: string; label: string }[]; help?: string }
   /** Live preview of the logo and favicon (reads the brand fields next to it; stores nothing). */
   | { k: string; label: string; type: 'brandPreview' };
 
@@ -93,6 +95,29 @@ export function Fields({ schema, value, onChange, pickImage }: { schema: Field[]
                   ? <Fields schema={f.fields} value={value} onChange={onChange} pickImage={pickImage} />
                   : <Fields schema={f.fields} value={v ?? {}} onChange={(nv) => set(f.k, nv)} pickImage={pickImage} />}
               </details>
+            );
+          case 'toggleGrid':
+            return (
+              <div class="adm-field" key={f.k}><span>{f.label}</span>
+                <table class="adm-toggle-grid">
+                  <thead><tr><th scope="col"><span class="sr-only">Item</span></th>{f.cols.map((c) => <th scope="col">{c.label}</th>)}</tr></thead>
+                  <tbody>
+                    {f.rows.map((r) => {
+                      const obj = (r.key ? value[r.key] : value) ?? {};
+                      return (
+                        <tr>
+                          <th scope="row">{r.label}{r.hint && <small class="adm-muted"> {r.hint}</small>}</th>
+                          {f.cols.map((c) => (
+                            <td><input type="checkbox" aria-label={`${r.label}: ${c.label}`} checked={obj[c.k] !== false}
+                              onChange={(e) => { const nv = { ...obj, [c.k]: e.currentTarget.checked }; onChange(r.key ? { ...value, [r.key]: nv } : { ...value, ...nv }); }} /></td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {f.help && <small class="adm-muted">{f.help}</small>}
+              </div>
             );
           case 'brandPreview':
             return <BrandPreview key={f.k} v={value} />;

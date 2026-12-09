@@ -1,0 +1,21 @@
+---
+// /cv/academic and /cv/work
+import CvView from '../../components/CvView.astro';
+import PageView from '../../components/PageView.astro';
+import { getContent } from '../../lib/content';
+import { cvSettings, cvPages, firstShown } from '../../lib/cv';
+
+export const prerender = false;
+
+const id = String(Astro.params.v ?? '');
+if (id === 'general') return Astro.redirect('/cv', 301);
+const content = await getContent();
+const pages = cvPages(cvSettings(content));
+const page = pages.find((p) => p.id === id);
+if (!page || !page.show) {
+  const first = firstShown(pages);
+  if (first) return Astro.redirect(first.href, 302);
+  Astro.response.status = 404;
+}
+---
+{page?.show ? <CvView content={content} page={page} pages={pages} /> : <PageView page={null} content={content} />}

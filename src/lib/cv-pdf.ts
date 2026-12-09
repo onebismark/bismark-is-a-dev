@@ -62,9 +62,9 @@ class Writer {
   }
 }
 
-export async function cvPdf(cv: CvContent, site: string): Promise<Uint8Array> {
+export async function cvPdf(cv: CvContent, site: string, label = 'CV', path = '/cv'): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${cv.name} — CV`);
+  pdf.setTitle(`${cv.name} — ${label}`);
   pdf.setAuthor(cv.name);
   pdf.setSubject(cv.headline || 'Curriculum vitae');
   pdf.setCreator(site.replace(/^https?:\/\//, ''));
@@ -157,7 +157,7 @@ export async function cvPdf(cv: CvContent, site: string): Promise<Uint8Array> {
 
   // Small footer on every page.
   const pages = pdf.getPages();
-  const foot = clean(reg, [`${cv.name} — CV`, cv.updated ? `Updated ${cv.updated}` : '', `${site.replace(/^https?:\/\//, '')}/cv`].filter(Boolean).join('   ·   '));
+  const foot = clean(reg, [`${cv.name} — ${label}`, cv.updated ? `Updated ${cv.updated}` : '', `${site.replace(/^https?:\/\//, '')}${path}`].filter(Boolean).join('   ·   '));
   pages.forEach((p, i) => {
     p.drawText(foot, { x: M, y: 28, size: 7.5, font: reg, color: C.muted });
     const n = `${i + 1} / ${pages.length}`;
