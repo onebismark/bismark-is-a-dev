@@ -9,6 +9,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { MOVED_PATHS } from '../src/lib/moved.mjs';
 import { existsSync } from 'node:fs';
+import { securityHeaders, OWN_HEADERS } from '../src/lib/security-headers.mjs';
 
 export default function dashboardHost() {
   return {
@@ -19,39 +20,43 @@ export default function dashboardHost() {
         await addMarkmixDashboard(logger);
         await addBirthdaySite(logger);
         await addMxDrive(logger);
-        const dash = (process.env.DASHBOARD_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-        if (!dash) return;
-        const site = (process.env.SITE_HOST || 'lordbismark.me').trim().toLowerCase();
-        const file = new URL('../.vercel/output/config.json', import.meta.url);
-        let config;
-        try { config = JSON.parse(await readFile(file, 'utf8')); } catch { logger.warn('No Vercel output found; skipping dashboard host rules.'); return; }
-        const onDash = [{ type: 'host', value: dash }];
-        // the dashboard's own sections (ctrl.lordbismark.me/posts …)
-        const list = await readFile(new URL('../src/components/admin/sections.ts', import.meta.url), 'utf8');
-        const sections = [...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).join('|');
-        const out = new URL('../.vercel/output/static/', import.meta.url);
-        const page = (rel) => existsSync(new URL(rel, out));
-        const pageFile = (s) => (s ? [`dashboard/${s}/index.html`, `dashboard/${s}.html`] : ['dashboard/index.html', 'dashboard.html']).find(page) ?? 'dashboard/index.html';
-        const rules = [
-          // old addresses on the main site → same section on the subdomain
-          ...[site, `www.${site}`].map((h) => ({
-            src: '^/dashboard(?:/(.*?))?/?$', has: [{ type: 'host', value: h }], status: 308, headers: { Location: `https://${dash}/$1` },
-          })),
-          { src: '^/(.*)$', has: onDash, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }, continue: true },
-          { src: '^/dashboard(?:/(.*?))?/?$', has: onDash, status: 308, headers: { Location: '/$1' } },
-          { src: '^/$', has: onDash, dest: `/${pageFile('')}` },
-          // the Markmix Digital dashboard inside this one: ctrl.lordbismark.me/md, /md/leads …
-          { src: '^/md(?:/[a-z_]*)?/?$', has: onDash, dest: `/${MD_PAGE}` },
-          { src: `^/(${sections})/?$`, has: onDash, dest: `/${pageFile('overview').replace('overview', '$1')}` },
-          // public pages asked for on the dashboard host go to the main site (files, APIs and previews stay)
-          { src: '^/(?!api/|preview/|_astro/|_vercel/|_image|_server-islands/)([^.]*)$', has: onDash, status: 308, headers: { Location: `https://${site}/$1` } },
-        ];
-        config.routes = [...rules, ...(config.routes ?? [])];
-        await writeFile(file, JSON.stringify(config, null, '\t'));
-        logger.info(`Dashboard served at https://${dash}/ (redirect from https://${site}/dashboard)`);
+        try { await dashboardRules(logger); } finally { await addSecurityHeaders(logger); }
       },
     },
   };
+}
+
+async function dashboardRules(logger) {
+  const dash = (process.env.DASHBOARD_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!dash) return;
+  const site = (process.env.SITE_HOST || 'lordbismark.me').trim().toLowerCase();
+  const file = new URL('../.vercel/output/config.json', import.meta.url);
+  let config;
+  try { config = JSON.parse(await readFile(file, 'utf8')); } catch { logger.warn('No Vercel output found; skipping dashboard host rules.'); return; }
+  const onDash = [{ type: 'host', value: dash }];
+  // the dashboard's own sections (ctrl.lordbismark.me/posts …)
+  const list = await readFile(new URL('../src/components/admin/sections.ts', import.meta.url), 'utf8');
+  const sections = [...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).join('|');
+  const out = new URL('../.vercel/output/static/', import.meta.url);
+  const page = (rel) => existsSync(new URL(rel, out));
+  const pageFile = (s) => (s ? [`dashboard/${s}/index.html`, `dashboard/${s}.html`] : ['dashboard/index.html', 'dashboard.html']).find(page) ?? 'dashboard/index.html';
+  const rules = [
+    // old addresses on the main site → same section on the subdomain
+    ...[site, `www.${site}`].map((h) => ({
+      src: '^/dashboard(?:/(.*?))?/?$', has: [{ type: 'host', value: h }], status: 308, headers: { Location: `https://${dash}/$1` },
+    })),
+    { src: '^/(.*)$', has: onDash, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }, continue: true },
+    { src: '^/dashboard(?:/(.*?))?/?$', has: onDash, status: 308, headers: { Location: '/$1' } },
+    { src: '^/$', has: onDash, dest: `/${pageFile('')}` },
+    // the Markmix Digital dashboard inside this one: ctrl.lordbismark.me/md, /md/leads …
+    { src: '^/md(?:/[a-z_]*)?/?$', has: onDash, dest: `/${MD_PAGE}` },
+    { src: `^/(${sections})/?$`, has: onDash, dest: `/${pageFile('overview').replace('overview', '$1')}` },
+    // public pages asked for on the dashboard host go to the main site (files, APIs and previews stay)
+    { src: '^/(?!api/|preview/|_astro/|_vercel/|_image|_server-islands/)([^.]*)$', has: onDash, status: 308, headers: { Location: `https://${site}/$1` } },
+  ];
+  config.routes = [...rules, ...(config.routes ?? [])];
+  await writeFile(file, JSON.stringify(config, null, '\t'));
+  logger.info(`Dashboard served at https://${dash}/ (redirect from https://${site}/dashboard)`);
 }
 
 // ── The Markmix Digital dashboard at /dashboard/md/<section> ────
@@ -147,4 +152,18 @@ async function addShortLinks(logger) {
   config.routes = [...rules, ...(config.routes ?? [])];
   await writeFile(file, JSON.stringify(config, null, '\t'));
   logger.info(`Short links: ${Object.keys(SHORT_LINKS).join(', ')}; moved to ${MARKMIX}: ${Object.keys(MOVED).join(', ')}`);
+}
+
+// ── Security headers ─────────────────────────────────────────────
+// First rule in the routing table, so every page, file and API answer gets them (continue: true lets
+// the request carry on to its normal route). See src/lib/security-headers.mjs.
+async function addSecurityHeaders(logger) {
+  const file = new URL('../.vercel/output/config.json', import.meta.url);
+  let config;
+  try { config = JSON.parse(await readFile(file, 'utf8')); } catch { return; }
+  const markmix = (process.env.PUBLIC_MARKMIX_URL || 'https://markmix-digital.vercel.app').replace(/\/$/, '');
+  const rule = { src: `^/(?!(?:${OWN_HEADERS.join('|')})(?:/|$)).*$`, headers: securityHeaders({ markmix }), continue: true };
+  config.routes = [rule, ...(config.routes ?? [])];
+  await writeFile(file, JSON.stringify(config, null, '\t'));
+  logger.info('Security headers added to every page.');
 }
