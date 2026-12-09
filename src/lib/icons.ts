@@ -11,8 +11,16 @@ export interface IconLook { text: string; bg: string; accent: string; image: str
 
 export async function iconLook(): Promise<IconLook> {
   const { site, theme } = await getContent();
-  const text = (site.iconText || `${site.brandFirst?.[0] ?? ''}${site.brandSecond?.[0] ?? ''}` || 'L').trim().slice(0, 3);
-  const image = /^https:\/\//.test(site.faviconUrl || '') ? site.faviconUrl : '';
+  let text = (site.iconText || `${site.brandFirst?.[0] ?? ''}${site.brandSecond?.[0] ?? ''}` || 'L').trim().slice(0, 3);
+  let image = /^https:\/\//.test(site.faviconUrl || '') ? site.faviconUrl : '';
+  // "Same as the logo": use the badge image, or the badge letters (symbols like ★ aren't in the icon font,
+  // so those keep the favicon letters).
+  if (site.faviconMatchLogo) {
+    const badgeImg = (site.brandMarkImage || '').trim();
+    const badgeText = (site.brandMarkText || '').trim();
+    if (/^https:\/\//.test(badgeImg)) image = badgeImg;
+    else { image = ''; if (/^[A-Za-z0-9&]{1,3}$/.test(badgeText)) text = badgeText; }
+  }
   return { text, bg: hex(theme.dark.bg, '#09090e'), accent: hex(theme.dark.accent, '#cfaa5a'), image };
 }
 

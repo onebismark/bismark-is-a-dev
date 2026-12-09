@@ -8,7 +8,9 @@ export type Field =
   | { k: string; label: string; type: 'group'; fields: Field[]; help?: string; open?: boolean; /** Child fields live on the parent object (just visually grouped). */ flat?: boolean }
   | { k: string; label: string; type: 'list'; fields: Field[]; itemLabel: string; titleKey?: string; help?: string }
   /** Show/hide + reorder a fixed set of sections: value is [{ id, show }] */
-  | { k: string; label: string; type: 'sections'; options: Record<string, string>; help?: string };
+  | { k: string; label: string; type: 'sections'; options: Record<string, string>; help?: string }
+  /** Live preview of the logo and favicon (reads the brand fields next to it; stores nothing). */
+  | { k: string; label: string; type: 'brandPreview' };
 
 type Obj = Record<string, any>;
 
@@ -93,6 +95,8 @@ export function Fields({ schema, value, onChange, pickImage }: { schema: Field[]
                   : <Fields schema={f.fields} value={v ?? {}} onChange={(nv) => set(f.k, nv)} pickImage={pickImage} />}
               </details>
             );
+          case 'brandPreview':
+            return <BrandPreview key={f.k} v={value} />;
           case 'list':
             return <ListField key={f.k} field={f} items={v ?? []} onChange={(nv) => set(f.k, nv)} pickImage={pickImage} />;
           case 'sections':
@@ -169,6 +173,41 @@ function ListField({ field, items, onChange, pickImage }: { field: Extract<Field
         ))}
       </ol>
       <button type="button" class="adm-btn sm" onClick={() => { onChange([...items, blank()]); setOpen(items.length); }}>+ Add {field.itemLabel}</button>
+    </div>
+  );
+}
+
+
+/** What the logo (menu bar) and favicon (browser tab) will look like, from the values being edited. */
+function BrandPreview({ v }: { v: Obj }) {
+  const img = (s: unknown) => (typeof s === 'string' && /^(https?:)?\/\//.test(s.trim()) ? s.trim() : '');
+  const badgeImg = img(v.brandMarkImage);
+  const badgeText = Array.from(String(v.brandMarkText ?? '').trim() || '⬡').slice(0, 3).join('');
+  let favImg = img(v.faviconUrl);
+  let favText = String(v.iconText || `${v.brandFirst?.[0] ?? ''}${v.brandSecond?.[0] ?? ''}` || 'L').trim().slice(0, 3);
+  if (v.faviconMatchLogo) {
+    if (badgeImg) favImg = badgeImg;
+    else { favImg = ''; if (/^[A-Za-z0-9&]{1,3}$/.test(badgeText)) favText = badgeText; }
+  }
+  return (
+    <div class="adm-brand-preview" aria-label="Preview">
+      <div class="adm-bp-bar">
+        {v.brandMarkShow !== false && (badgeImg
+          ? <span class="adm-bp-badge img"><img src={badgeImg} alt="" /></span>
+          : <span class={`adm-bp-badge${Array.from(badgeText).length > 1 ? ' sm' : ''}`}>{badgeText}</span>)}
+        <span class="adm-bp-name">{v.brandFirst || 'Lord'} <em>{v.brandSecond || 'Bismark'}</em></span>
+        <span class="adm-bp-hint">menu bar</span>
+      </div>
+      <div class="adm-bp-tab">
+        {favImg ? <img class="adm-bp-fav" src={favImg} alt="" /> : <span class="adm-bp-fav letters">{favText}</span>}
+        <span class="adm-bp-title">{v.defaultTitle || 'Lord Bismark'}</span>
+        <span class="adm-bp-x" aria-hidden="true">×</span>
+        <span class="adm-bp-hint">browser tab</span>
+      </div>
+      <div class="adm-bp-home">
+        {favImg ? <img src={favImg} alt="" /> : <span class="letters">{favText}</span>}
+        <small>phone home screen</small>
+      </div>
     </div>
   );
 }

@@ -21,11 +21,17 @@ const sectionHead: Field[] = [
 ];
 
 export const siteSchema: Field[] = [
-  { k: 'brandFirst', label: 'Logo text (first word)', type: 'text' },
-  { k: 'brandSecond', label: 'Logo text (gold word)', type: 'text' },
-  { k: 'brandMarkShow', label: 'Show the round logo badge', type: 'bool', help: 'The gold circle before your name, in the top menu and the footer.' },
-  { k: 'brandMarkText', label: 'Logo badge symbol or letters', type: 'text', placeholder: '⬡', help: '1–2 characters, e.g. ⬡, ★, L or LB. Uses your gold colour.' },
-  { k: 'brandMarkImage', label: 'Logo badge image (optional)', type: 'image', help: 'Use your own logo in the circle instead of the symbol. A square PNG or SVG works best. Blank = symbol.' },
+  { k: 'brand', label: 'Logo & favicon', type: 'group', flat: true, open: true, help: 'The logo is the badge and name in the top menu and footer. The favicon is the small icon in browser tabs and on phone home screens. Changes show on the site within a minute of publishing (browsers may keep the old tab icon a little longer).', fields: [
+    { k: 'brandPreview', label: 'Preview', type: 'brandPreview' },
+    { k: 'brandFirst', label: 'Logo text (first word)', type: 'text' },
+    { k: 'brandSecond', label: 'Logo text (gold word)', type: 'text' },
+    { k: 'brandMarkShow', label: 'Show the round logo badge', type: 'bool', help: 'The gold circle before your name, in the top menu and the footer.' },
+    { k: 'brandMarkText', label: 'Logo badge symbol or letters', type: 'text', placeholder: '⬡', help: '1–2 characters, e.g. ⬡, ★, L or LB. Uses your gold colour.' },
+    { k: 'brandMarkImage', label: 'Logo badge image (optional)', type: 'image', help: 'Your own logo in the circle instead of the symbol. A square PNG or SVG works best. Blank = symbol.' },
+    { k: 'faviconMatchLogo', label: 'Favicon: same as the logo badge', type: 'bool', help: 'Uses the badge image, or the badge letters if they’re plain letters (symbols like ★ fall back to the favicon letters below).' },
+    { k: 'iconText', label: 'Favicon letters', type: 'text', placeholder: 'LB', help: '1–3 letters on the tab and home-screen icon, in your gold and background colours.' },
+    { k: 'faviconUrl', label: 'Favicon image (optional)', type: 'image', help: 'Your own square icon instead of the letters (PNG, at least 512×512). Blank = letters.' },
+  ] },
   { k: 'avatarUrl', label: 'Profile picture', type: 'image', help: 'Used on the homepage and for social previews. Upload in Media, or paste an image URL.' },
   { k: 'defaultTitle', label: 'Site name (browser tab / social shares)', type: 'text' },
   { k: 'description', label: 'Default description (search results)', type: 'textarea', rows: 2 },
@@ -45,8 +51,6 @@ export const siteSchema: Field[] = [
   { k: 'copyrightStartYear', label: 'Copyright start year', type: 'text' },
   { k: 'copyright', label: 'Copyright text', type: 'text' },
   { k: 'seo', label: 'Icon, Google & search engines', type: 'group', flat: true, fields: [
-    { k: 'iconText', label: 'Favicon letters', type: 'text', placeholder: 'LB', help: 'The 1–3 letters on the browser-tab icon and phone home-screen icon. They use your gold and background colours.' },
-    { k: 'faviconUrl', label: 'Favicon image (optional)', type: 'image', help: 'Use your own square logo instead of the letters. Upload a PNG of at least 512×512. Blank = letters.' },
     { k: 'jobTitle', label: 'Your job title (for Google)', type: 'text' },
     { k: 'organization', label: 'Company / organisation', type: 'text' },
     { k: 'locality', label: 'City', type: 'text' },
@@ -86,6 +90,20 @@ export const homeSchema: Field[] = [
       { k: 'setup', label: 'Setup (from “Section: Setup”)', type: 'bool' },
       { k: 'photos', label: 'Photography (hidden until you add photos)', type: 'bool' },
       { k: 'markmix', label: 'Markmix Digital (small card)', type: 'bool' },
+      { k: 'learning', label: 'Currently learning', type: 'bool' },
+      { k: 'github', label: 'GitHub: your latest public repositories', type: 'bool' },
+    ] },
+    { k: 'learning', label: 'Currently learning card', type: 'group', fields: [
+      { k: 'title', label: 'Title', type: 'text', placeholder: 'Currently learning' },
+      { k: 'items', label: 'Things you’re learning', type: 'list', itemLabel: 'topic', titleKey: 'name', fields: [
+        { k: 'name', label: 'Topic', type: 'text' }, { k: 'note', label: 'Short note', type: 'text' },
+        { k: 'progress', label: 'Progress (0–100, blank hides the bar)', type: 'text', placeholder: '50' },
+      ] },
+    ] },
+    { k: 'github', label: 'GitHub card', type: 'group', help: 'Shows your most recently updated public repositories (forks and archived ones are skipped). Updates by itself.', fields: [
+      { k: 'title', label: 'Title', type: 'text', placeholder: 'On GitHub' },
+      { k: 'username', label: 'GitHub username', type: 'text', placeholder: 'onebismark' },
+      { k: 'count', label: 'How many repositories', type: 'text', placeholder: '4' },
     ] },
     { k: 'studying', label: 'Studying card', type: 'group', fields: [
       { k: 'label', label: 'Small label', type: 'text' }, { k: 'value', label: 'Programme', type: 'text', placeholder: 'BSc Information Technology' },

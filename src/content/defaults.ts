@@ -38,6 +38,8 @@ export interface SiteSettings {
   iconText: string;
   /** Optional uploaded icon image (square PNG, 512×512 or larger). Blank = letters above. */
   faviconUrl: string;
+  /** Make the favicon match the logo badge (its image, or its letters when they're plain letters). */
+  faviconMatchLogo: boolean;
   /** Who you are, for Google (structured data). */
   jobTitle: string;
   organization: string;
@@ -87,7 +89,11 @@ export interface HomeContent {
     kicker: string; title: string; titleAccent: string;
     studying: { label: string; value: string; detail: string };
     showClock: boolean; place: string;
-    show: { now: boolean; study: boolean; writing: boolean; projects: boolean; setup: boolean; photos: boolean; markmix: boolean };
+    show: { now: boolean; study: boolean; writing: boolean; projects: boolean; setup: boolean; photos: boolean; markmix: boolean; learning: boolean; github: boolean };
+    /** Things you're learning now; progress is 0–100 (blank hides the bar). */
+    learning: { title: string; items: { name: string; note: string; progress: string }[] };
+    /** Your latest public GitHub repositories, fetched automatically. */
+    github: { title: string; username: string; count: string };
     markmix: { title: string; text: string; href: string };
     signoff: { title: string; titleAccent: string; text: string; primary: Cta; secondary: Cta };
   };
@@ -197,6 +203,7 @@ export const defaults: SiteContent = {
     ],
     iconText: 'LB',
     faviconUrl: '',
+    faviconMatchLogo: false,
     jobTitle: 'Web Developer & Photographer',
     organization: 'Markmix Digital',
     locality: 'Kumasi',
@@ -307,7 +314,16 @@ export const defaults: SiteContent = {
       kicker: 'My space', title: 'A little about', titleAccent: 'me.',
       studying: { label: 'Studying', value: 'BSc Information Technology', detail: 'KNUST · Kumasi' },
       showClock: true, place: 'Kumasi, Ghana',
-      show: { now: true, study: true, writing: true, projects: true, setup: true, photos: true, markmix: true },
+      show: { now: true, study: true, writing: true, projects: true, setup: true, photos: true, markmix: true, learning: true, github: true },
+      learning: {
+        title: 'Currently learning',
+        items: [
+          { name: 'Linux & the command line', note: 'Daily driving endeavourOS', progress: '60' },
+          { name: 'Python', note: 'Scripts and small tools', progress: '40' },
+          { name: 'Cybersecurity basics', note: 'Networks, passwords, threats', progress: '25' },
+        ],
+      },
+      github: { title: 'On GitHub', username: 'onebismark', count: '4' },
       markmix: { title: 'Markmix Digital', text: 'I also run a small digital studio that builds websites, web apps and free browser tools.', href: markmix('/') },
       signoff: {
         title: 'Say', titleAccent: 'hello.',

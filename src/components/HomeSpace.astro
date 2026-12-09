@@ -6,15 +6,21 @@ import { Image } from 'astro:assets';
 import avatar from '../assets/profile-pic.webp';
 import { defaults, type SiteContent } from '../content/defaults';
 import type { Post, Project } from '../lib/supabase';
+import type { Repo } from '../lib/github';
 
-interface Props { content: SiteContent; posts: Post[]; projects: Project[] | null; photos: { url: string; alt: string }[] }
-const { content, posts, projects, photos } = Astro.props;
+interface Props { content: SiteContent; posts: Post[]; projects: Project[] | null; photos: { url: string; alt: string }[]; repos: Repo[] }
+const { content, posts, projects, photos, repos } = Astro.props;
 const { home, site } = content;
 const sp = { ...defaults.home.space, ...(home.space ?? {}) };
 const show = { ...defaults.home.space.show, ...(home.space?.show ?? {}) };
 const study = { ...defaults.home.space.studying, ...(home.space?.studying ?? {}) };
 const mm = { ...defaults.home.space.markmix, ...(home.space?.markmix ?? {}) };
 const so = { ...defaults.home.space.signoff, ...(home.space?.signoff ?? {}) };
+const learn = { ...defaults.home.space.learning, ...(home.space?.learning ?? {}) };
+const learnItems = (learn.items ?? []).filter((i) => i?.name).slice(0, 5);
+const gh = { ...defaults.home.space.github, ...(home.space?.github ?? {}) };
+const pct = (v: string) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null; };
+const ago = (d: string) => { const days = Math.floor((Date.now() - new Date(d).getTime()) / 864e5); return days < 1 ? 'today' : days < 2 ? 'yesterday' : days < 30 ? `${days} days ago` : new Date(d).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); };
 const ext = (href: string) => (/^https?:\/\//.test(href) ? 'noopener' : undefined);
 const customAvatar = site.avatarUrl && /^https?:\/\//.test(site.avatarUrl) ? site.avatarUrl : '';
 
@@ -100,6 +106,33 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
           <li><a href={p.href} rel={ext(p.href)}><span>{p.title}</span>{p.tag && <small>{p.tag}</small>}<span class="arrow" aria-hidden="true">→</span></a></li>
         ))}</ul>
         <a class="more" href="/projects">All projects →</a>
+      </article>
+    )}
+
+    {show.learning && learnItems.length > 0 && (
+      <article class="card learning">
+        <p class="label">{learn.title || 'Currently learning'}</p>
+        <ul>{learnItems.map((i) => { const p = pct(i.progress); return (
+          <li>
+            <strong>{i.name}</strong>
+            {i.note && <span>{i.note}</span>}
+            {p !== null && <span class="bar" role="img" aria-label={`About ${p}% of the way`}><span style={`width:${p}%`}></span></span>}
+          </li>
+        ); })}</ul>
+      </article>
+    )}
+
+    {show.github && repos.length > 0 && (
+      <article class="card github span2">
+        <p class="label">{gh.title || 'On GitHub'}</p>
+        <ul>{repos.map((r) => (
+          <li><a href={r.url} rel="noopener" target="_blank">
+            <span class="repo">{r.name}</span>
+            {r.description && <span class="desc">{r.description}</span>}
+            <span class="meta">{r.language && <span>{r.language}</span>}{r.stars > 0 && <span>★ {r.stars}</span>}<span>updated {ago(r.pushed)}</span></span>
+          </a></li>
+        ))}</ul>
+        <a class="more" href={`https://github.com/${gh.username}`} rel="noopener" target="_blank">@{gh.username} on GitHub →</a>
       </article>
     )}
 
@@ -209,6 +242,17 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
   .setup dd { margin: 0; font-size: .92rem; color: var(--text); }
   .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
   .strip img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; filter: grayscale(.2); }
+  .learning li { display: grid; gap: .2rem; }
+  .learning li strong { color: var(--text-strong); font-weight: 600; }
+  .learning li > span:not(.bar) { color: var(--muted2); font-size: .88rem; }
+  .bar { display: block; height: 6px; border-radius: 999px; background: var(--surface2); overflow: hidden; margin-top: .2rem; }
+  .bar span { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
+  .github ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .github li a { display: grid; gap: .25rem; height: 100%; padding: .8rem .9rem; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); text-decoration: none; transition: border-color .2s; }
+  .github li a:hover { border-color: var(--border-h); }
+  .repo { font-family: var(--font-mono); font-size: .86rem; color: var(--text-strong); font-weight: 600; overflow-wrap: anywhere; }
+  .desc { font-size: .84rem; color: var(--muted2); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { display: flex; flex-wrap: wrap; gap: .3rem .8rem; font-family: var(--font-mono); font-size: .68rem; color: var(--muted); margin-top: auto; }
   .markmix { background: linear-gradient(160deg, rgba(59,130,246,.10), transparent 60%), var(--surface); }
 
   /* ── Sign-off ── */
@@ -228,6 +272,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
     .grid { grid-template-columns: 1fr; }
     .span2, .span3 { grid-column: auto; }
     .setup.wide dl { grid-template-columns: 1fr; }
+    .github ul { grid-template-columns: 1fr; }
     .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (prefers-reduced-motion: reduce) { .card, .projects .arrow { transition: none; } a.card:hover { transform: none; } }
