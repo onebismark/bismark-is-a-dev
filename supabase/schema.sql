@@ -185,9 +185,21 @@ alter table public.posts add column if not exists newsletter_sent_at timestamptz
 alter table public.messages add column if not exists replied_at timestamptz;
 alter table public.guest_submissions add column if not exists replied_at timestamptz;
 
+-- Project pages (/projects/<slug>): the story behind each project.
+alter table public.projects add column if not exists slug text;
+alter table public.projects add column if not exists year text;
+alter table public.projects add column if not exists role text;
+alter table public.projects add column if not exists cover text;
+alter table public.projects add column if not exists repo_url text;
+alter table public.projects add column if not exists problem text;
+alter table public.projects add column if not exists build text;
+alter table public.projects add column if not exists learned text;
+alter table public.projects add column if not exists screenshots text[] not null default '{}';
+create unique index if not exists projects_slug_key on public.projects (slug) where slug is not null;
+
 alter table public.settings drop constraint if exists settings_key_check;
 alter table public.settings add constraint settings_key_check
-  check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page', 'emails', 'notfound', 'photography', 'birthday'));
+  check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page', 'emails', 'notfound', 'photography', 'birthday', 'cv', 'til'));
 
 -- Edit history: every save of a setting, page or post is kept (last 50 each).
 create table if not exists public.revisions (

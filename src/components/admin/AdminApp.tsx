@@ -46,7 +46,7 @@ const BirthdayWishes = lazy<{ nav: Nav }>(() => import('./BirthdayWishes').then(
 type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string; fallback?: Record<string, any> };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
 
-export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'tools' | 'comments' | 'site' | 'theme' | 'seo' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'birthday' | 'account';
+export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'cv' | 'til' | 'tools' | 'comments' | 'site' | 'theme' | 'seo' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'birthday' | 'account';
 /** editId opens one item: a post id, a page slug, or a message id. */
 export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
 
@@ -58,6 +58,8 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'posts', label: 'Blog', group: 'Content' },
   { id: 'photography', label: 'Photography', group: 'Content' },
   { id: 'projects', label: 'Projects', group: 'Content' },
+  { id: 'cv', label: 'CV', group: 'Content' },
+  { id: 'til', label: 'Learning log', group: 'Content' },
   { id: 'tools', label: 'Tools', group: 'Content' },
   { id: 'site', label: 'Site & navigation', group: 'Site' },
   { id: 'theme', label: 'Colours', group: 'Site' },
@@ -300,6 +302,8 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'emails' && <Settings key="emails" settingsKey="emails" schemaName="emailsSchema" intro="Automatic emails to people who use your forms, your signature, and the newsletter signup text." />}
           {section === 'posts' && <SubTabs tabs={[['Posts', <Posts nav={nav} editId={editPostId} />], ['Blog page text', <Settings key="blog" settingsKey="blog" schemaName="blogSchema" viewHref="/blog" intro="The heading and intro on /blog." />]]} />}
           {section === 'projects' && <SubTabs tabs={[['Projects', <Projects />], ['Projects page text', <Settings key="pp" settingsKey="projects_page" schemaName="projectsPageSchema" viewHref="/projects" intro="The heading on /projects." />]]} />}
+          {section === 'cv' && <Settings key="cv" settingsKey="cv" schemaName="cvSchema" viewHref="/cv" intro="Everything on your CV at /cv. The PDF download is made from the same text, so it's always up to date." />}
+          {section === 'til' && <Settings key="til" settingsKey="til" schemaName="tilSchema" viewHref="/til" intro="Short notes on what you're learning. Quick to add from your phone." />}
           {section === 'tools' && <Settings key="tools" settingsKey="tools" schemaName="toolsSchema" viewHref="/tools" intro="The tools page heading and the list of tools." />}
           {section === 'site' && <Settings key="site" settingsKey="site" schemaName="siteSchema" intro="Logo, profile picture, menu, footer, social links and SEO for every page." />}
           {section === 'theme' && <Settings key="theme" settingsKey="theme" schemaName="themeSchema" viewHref="/" intro="Override the site colours. Leave a colour blank to keep the original. Keep text readable against the background." />}

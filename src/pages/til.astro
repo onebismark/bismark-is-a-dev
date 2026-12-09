@@ -1,0 +1,118 @@
+---
+// Learning log ("Today I learned") at /til: short notes from Dashboard → Learning log.
+import Layout from '../layouts/Layout.astro';
+import { getContent } from '../lib/content';
+import { defaults } from '../content/defaults';
+import { renderMarkdown } from '../lib/markdown';
+import { tilNotes } from '../lib/til';
+
+export const prerender = false;
+
+const content = await getContent();
+const til = { ...defaults.til, ...(content.til ?? {}) };
+if (!til.show) return Astro.rewrite('/404');
+
+const notes = tilNotes(til.entries);
+const tags = [...new Set(notes.flatMap((n) => n.tags))].sort((a, b) => a.localeCompare(b));
+const fmt = (d: string) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const ext = (href: string) => /^https?:\/\//.test(href);
+const tagId = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+const jsonLd = {
+  '@type': 'Blog',
+  url: 'https://lordbismark.me/til',
+  name: `${til.title} ${til.titleAccent}`.trim(),
+  description: til.metaDescription,
+  author: { '@id': 'https://lordbismark.me/#person' },
+  blogPost: notes.slice(0, 20).map((n) => ({ '@type': 'BlogPosting', headline: n.title, datePublished: n.date || undefined, url: `https://lordbismark.me/til#${n.id}` })),
+};
+---
+
+<Layout title={til.seo?.metaTitle || `${til.kicker} — ${til.title} ${til.titleAccent}`.replace(/\s+/g, ' ')} description={til.metaDescription} noindex={til.seo?.noindex} ogImageUrl={til.seo?.ogImage || undefined} content={content} ogKicker={til.kicker} jsonLd={jsonLd}>
+  <div class="tl wrap">
+    <header class="tl-head">
+      <p class="kicker">{til.kicker}</p>
+      <h1>{til.title} <em>{til.titleAccent}</em></h1>
+      {til.intro && <p class="intro">{til.intro}</p>}
+      {notes.length > 0 && <p class="count">{notes.length} {notes.length === 1 ? 'note' : 'notes'}</p>}
+    </header>
+
+    {tags.length > 1 && (
+      <div class="filters" role="group" aria-label="Filter by topic">
+        <button type="button" class="chip" aria-pressed="true" data-tag="">All</button>
+        {tags.map((t) => <button type="button" class="chip" aria-pressed="false" data-tag={tagId(t)}>{t}</button>)}
+      </div>
+    )}
+
+    {notes.length === 0 ? (
+      <p class="empty">The first notes are on their way. Meanwhile, <a href="/blog">read the blog</a>.</p>
+    ) : (
+      <ol class="notes">
+        {notes.map((n) => (
+          <li id={n.id} class="note" data-tags={n.tags.map(tagId).join(' ')}>
+            <div class="when">{n.date && <time datetime={n.date}>{fmt(n.date)}</time>}</div>
+            <article>
+              <h2><a href={`#${n.id}`}>{n.title}</a></h2>
+              {n.text && <div class="body" set:html={renderMarkdown(n.text)} />}
+              {(n.tags.length > 0 || n.link) && (
+                <p class="foot">
+                  {n.tags.map((t) => <span class="tag">#{t}</span>)}
+                  {n.link && <a class="src" href={n.link} rel={ext(n.link) ? 'noopener' : undefined}>Source ↗</a>}
+                </p>
+              )}
+            </article>
+          </li>
+        ))}
+      </ol>
+    )}
+  </div>
+</Layout>
+
+<script>
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.filters .chip')];
+  const notes = [...document.querySelectorAll<HTMLElement>('.note')];
+  function pick(tag: string) {
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.tag === tag)));
+    notes.forEach((n) => { n.hidden = !!tag && !(n.dataset.tags || '').split(' ').includes(tag); });
+  }
+  chips.forEach((c) => c.addEventListener('click', () => pick(c.dataset.tag || '')));
+</script>
+
+<style>
+  .tl { padding-top: clamp(2.5rem, 7vw, 4.5rem); padding-bottom: 3rem; max-width: 52rem; }
+  .tl-head { display: grid; gap: .8rem; margin-bottom: 2rem; }
+  .kicker { font-family: var(--font-mono); font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-size: clamp(1.8rem, 7.4vw, 3.4rem); letter-spacing: -0.03em; color: var(--text-strong); line-height: 1.05; }
+  h1 em { font-family: var(--font-serif); font-weight: 400; color: var(--gold); }
+  .intro, .empty { color: var(--muted2); max-width: 60ch; }
+  .empty a { color: var(--gold); }
+  .count { font-family: var(--font-mono); font-size: .72rem; color: var(--muted2); }
+  .filters { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1.8rem; }
+  .chip { font: inherit; font-family: var(--font-mono); font-size: .74rem; padding: .4rem .8rem; border-radius: 100px; border: 1px solid var(--border); background: var(--surface); color: var(--muted2); cursor: pointer; min-height: 34px; }
+  .chip:hover { color: var(--gold); border-color: var(--border-h); }
+  .chip[aria-pressed='true'] { background: var(--gold-soft); color: var(--gold); border-color: var(--border-h); }
+  .chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .notes { list-style: none; display: grid; }
+  .note { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.25rem; padding: 1.4rem 0; border-top: 1px solid var(--border); scroll-margin-top: 5rem; }
+  .note[hidden] { display: none; }
+  .note:target article h2 a { color: var(--gold); }
+  .when time { font-family: var(--font-mono); font-size: .74rem; color: var(--muted2); position: sticky; top: 5rem; }
+  h2 { font-size: 1.15rem; line-height: 1.35; }
+  h2 a { color: var(--text-strong); text-decoration: none; }
+  h2 a:hover { color: var(--gold); }
+  .body { color: var(--muted2); line-height: 1.7; margin-top: .45rem; }
+  .body :global(p + p) { margin-top: .6rem; }
+  .body :global(a) { color: var(--gold); }
+  .body :global(code) { font-family: var(--font-mono); font-size: .86em; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: .05rem .35rem; color: var(--text); }
+  .body :global(pre) { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: .8rem 1rem; overflow-x: auto; margin-top: .6rem; }
+  .body :global(pre code) { background: none; border: 0; padding: 0; }
+  .body :global(ul), .body :global(ol) { margin: .5rem 0 0 1.2rem; }
+  .foot { display: flex; flex-wrap: wrap; gap: .5rem .8rem; margin-top: .75rem; font-family: var(--font-mono); font-size: .72rem; }
+  .tag { color: var(--muted2); }
+  .src { color: var(--gold); text-decoration: none; margin-left: auto; }
+  .src:hover { text-decoration: underline; }
+  @media (max-width: 600px) {
+    .note { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+    .when time { position: static; }
+  }
+</style>

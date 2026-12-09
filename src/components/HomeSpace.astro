@@ -5,7 +5,8 @@
 import { Image } from 'astro:assets';
 import avatar from '../assets/profile-pic.webp';
 import { defaults, type SiteContent } from '../content/defaults';
-import type { Post, Project } from '../lib/supabase';
+import { projectSlug, hasStory, type Post, type Project } from '../lib/supabase';
+import { tilNotes } from '../lib/til';
 import type { Repo } from '../lib/github';
 
 interface Props { content: SiteContent; posts: Post[]; projects: Project[] | null; photos: { url: string; alt: string }[]; repos: Repo[] }
@@ -18,6 +19,9 @@ const mm = { ...defaults.home.space.markmix, ...(home.space?.markmix ?? {}) };
 const so = { ...defaults.home.space.signoff, ...(home.space?.signoff ?? {}) };
 const learn = { ...defaults.home.space.learning, ...(home.space?.learning ?? {}) };
 const learnItems = (learn.items ?? []).filter((i) => i?.name).slice(0, 5);
+const cv = { ...defaults.cv, ...(content.cv ?? {}) };
+const til = { ...defaults.til, ...(content.til ?? {}) };
+const lastNote = til.show && til.showOnHome ? tilNotes(til.entries)[0] : undefined;
 const gh = { ...defaults.home.space.github, ...(home.space?.github ?? {}) };
 const pct = (v: string) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null; };
 const ago = (d: string) => { const days = Math.floor((Date.now() - new Date(d).getTime()) / 864e5); return days < 1 ? 'today' : days < 2 ? 'yesterday' : days < 30 ? `${days} days ago` : new Date(d).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); };
@@ -30,7 +34,7 @@ const nowItems = (home.now?.items ?? []).filter((n) => n.title || n.text).slice(
 const latest = posts.slice(0, 2);
 // Projects from the Projects page if there are any, otherwise the homepage "Selected work" list.
 const projectList = (projects && projects.length
-  ? projects.slice(0, 4).map((p) => ({ title: p.title, tag: p.category, href: p.url || '/projects' }))
+  ? projects.slice(0, 4).map((p) => ({ title: p.title, tag: p.category, href: hasStory(p) ? `/projects/${projectSlug(p)}` : p.url || '/projects' }))
   : (home.work?.items ?? []).slice(0, 4).map((w) => ({ title: w.title, tag: w.tag, href: w.href || '/projects' })));
 const setup = (home.uses?.items ?? []).slice(0, 5);
 const pics = photos.slice(0, 4);
@@ -61,6 +65,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
     {home.intro && <p class="lead">{home.intro}</p>}
     <div class="links">
       {home.ctaPrimary?.label && <a class="btn btn-primary" href={home.ctaPrimary.href} rel={ext(home.ctaPrimary.href)}>{home.ctaPrimary.label}</a>}
+      {cv.show && cv.linkOnHome && <a class="pill cv" href="/cv">CV</a>}
       {socials.map((s) => <a class="pill" href={s.href} rel="me noopener" target="_blank">{s.label}<span class="sr-only"> (opens in a new tab)</span></a>)}
     </div>
   </div>
@@ -109,16 +114,23 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
       </article>
     )}
 
-    {show.learning && learnItems.length > 0 && (
+    {show.learning && (learnItems.length > 0 || lastNote) && (
       <article class="card learning">
         <p class="label">{learn.title || 'Currently learning'}</p>
-        <ul>{learnItems.map((i) => { const p = pct(i.progress); return (
+        {learnItems.length > 0 && <ul>{learnItems.map((i) => { const p = pct(i.progress); return (
           <li>
             <strong>{i.name}</strong>
             {i.note && <span>{i.note}</span>}
             {p !== null && <span class="bar" role="img" aria-label={`About ${p}% of the way`}><span style={`width:${p}%`}></span></span>}
           </li>
-        ); })}</ul>
+        ); })}</ul>}
+        {lastNote && (
+          <a class="til" href={`/til#${lastNote.id}`}>
+            <small>Today I learned{lastNote.date && ` · ${new Date(`${lastNote.date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}</small>
+            <span>{lastNote.title}</span>
+          </a>
+        )}
+        {lastNote && <a class="more" href="/til">Learning log →</a>}
       </article>
     )}
 
@@ -243,6 +255,11 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
   .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
   .strip img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; filter: grayscale(.2); }
   .learning li { display: grid; gap: .2rem; }
+  .learning .til { display: grid; gap: .2rem; margin-top: 1rem; padding: .75rem .85rem; border-radius: 10px; background: var(--gold-soft); border: 1px solid var(--border-h); text-decoration: none; }
+  .learning .til small { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+  .learning .til span { color: var(--text-strong); font-size: .92rem; line-height: 1.4; }
+  .learning .til:hover span { text-decoration: underline; }
+  .learning .more { margin-top: .9rem; }
   .learning li strong { color: var(--text-strong); font-weight: 600; }
   .learning li > span:not(.bar) { color: var(--muted2); font-size: .88rem; }
   .bar { display: block; height: 6px; border-radius: 999px; background: var(--surface2); overflow: hidden; margin-top: .2rem; }
