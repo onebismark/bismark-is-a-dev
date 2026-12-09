@@ -74,7 +74,35 @@ export const homeSchema: Field[] = [
   { k: 'portraitName', label: 'Name under photo', type: 'text' },
   { k: 'portraitCaption', label: 'Caption under photo', type: 'text' },
   { k: 'portraitAlt', label: 'Photo description (for screen readers)', type: 'text' },
-  { k: 'blocks', label: 'Homepage sections (show, hide and reorder)', type: 'sections', options: HOME_SECTIONS, help: 'The intro with your photo always comes first. Tick what to show and use the arrows to change the order.' },
+  { k: 'classicLayout', label: 'Use the classic homepage instead of “My space”', type: 'bool', help: 'Off = the personal homepage: your profile at the top, then cards for Now, studies, writing, projects, setup, photos and Markmix. On = the older big-intro layout with the sections below.' },
+  { k: 'space', label: 'Homepage: My space', type: 'group', open: true, help: 'Your name, intro, roles, photo and social links come from the fields above and from Site settings. The Now, Setup and Projects cards reuse those sections.', fields: [
+    { k: 'kicker', label: 'Small label above the cards', type: 'text', placeholder: 'My space' },
+    { k: 'title', label: 'Heading', type: 'text' }, { k: 'titleAccent', label: 'Heading (gold italic end)', type: 'text' },
+    { k: 'show', label: 'Cards to show', type: 'group', fields: [
+      { k: 'now', label: 'Now (from “Section: Now”)', type: 'bool' },
+      { k: 'study', label: 'Studying', type: 'bool' },
+      { k: 'writing', label: 'Latest blog posts (hidden when there are none)', type: 'bool' },
+      { k: 'projects', label: 'Projects (from your Projects page, or “Selected work”)', type: 'bool' },
+      { k: 'setup', label: 'Setup (from “Section: Setup”)', type: 'bool' },
+      { k: 'photos', label: 'Photography (hidden until you add photos)', type: 'bool' },
+      { k: 'markmix', label: 'Markmix Digital (small card)', type: 'bool' },
+    ] },
+    { k: 'studying', label: 'Studying card', type: 'group', fields: [
+      { k: 'label', label: 'Small label', type: 'text' }, { k: 'value', label: 'Programme', type: 'text', placeholder: 'BSc Information Technology' },
+      { k: 'detail', label: 'Detail', type: 'text', placeholder: 'KNUST · Level 100' },
+    ] },
+    { k: 'showClock', label: 'Show your local time next to your photo', type: 'bool' },
+    { k: 'place', label: 'Place (next to the time)', type: 'text', placeholder: 'Kumasi, Ghana' },
+    { k: 'markmix', label: 'Markmix card', type: 'group', fields: [
+      { k: 'title', label: 'Title', type: 'text' }, { k: 'text', label: 'Text', type: 'textarea', rows: 2 }, { k: 'href', label: 'Link', type: 'url' },
+    ] },
+    { k: 'signoff', label: 'Sign-off at the bottom', type: 'group', fields: [
+      { k: 'title', label: 'Heading', type: 'text' }, { k: 'titleAccent', label: 'Heading (gold italic end)', type: 'text' },
+      { k: 'text', label: 'Text', type: 'textarea', rows: 2 },
+      cta('primary', 'Main button'), cta('secondary', 'Second button'),
+    ] },
+  ] },
+  { k: 'blocks', label: 'Classic homepage sections (show, hide and reorder)', type: 'sections', options: HOME_SECTIONS, help: 'Only used with the classic homepage. The intro with your photo always comes first.' },
   { k: 'showFacts', label: 'Show the quick facts line under the intro', type: 'bool' },
   { k: 'facts', label: 'Quick facts (one small line under your intro)', type: 'list', itemLabel: 'fact', fields: [
     { k: 'label', label: 'Label', type: 'text' }, { k: 'value', label: 'Value', type: 'text' },

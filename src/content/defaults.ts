@@ -80,6 +80,17 @@ export interface HomeContent {
   blocks: { id: HomeSectionId; show: boolean }[];
   /** Show the small line of quick facts under the intro. */
   showFacts: boolean;
+  /** Use the older layout (big intro + sections) instead of the "personal space" homepage. */
+  classicLayout: boolean;
+  /** The "personal space" homepage: a profile intro and a grid of cards about you. */
+  space: {
+    kicker: string; title: string; titleAccent: string;
+    studying: { label: string; value: string; detail: string };
+    showClock: boolean; place: string;
+    show: { now: boolean; study: boolean; writing: boolean; projects: boolean; setup: boolean; photos: boolean; markmix: boolean };
+    markmix: { title: string; text: string; href: string };
+    signoff: { title: string; titleAccent: string; text: string; primary: Cta; secondary: Cta };
+  };
 }
 
 export type HomeSectionId = 'work' | 'tools' | 'now' | 'doing' | 'uses' | 'cta';
@@ -291,6 +302,20 @@ export const defaults: SiteContent = {
       { id: 'uses', show: false },
     ],
     showFacts: false,
+    classicLayout: false,
+    space: {
+      kicker: 'My space', title: 'A little about', titleAccent: 'me.',
+      studying: { label: 'Studying', value: 'BSc Information Technology', detail: 'KNUST · Kumasi' },
+      showClock: true, place: 'Kumasi, Ghana',
+      show: { now: true, study: true, writing: true, projects: true, setup: true, photos: true, markmix: true },
+      markmix: { title: 'Markmix Digital', text: 'I also run a small digital studio that builds websites, web apps and free browser tools.', href: markmix('/') },
+      signoff: {
+        title: 'Say', titleAccent: 'hello.',
+        text: 'Want to talk tech, uni life, photography or an idea? My inbox is always open.',
+        primary: { label: 'Send a message', href: '/contact' },
+        secondary: { label: 'Write a guest post', href: '/guest' },
+      },
+    },
   },
 
   tools: {
