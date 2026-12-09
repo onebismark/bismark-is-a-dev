@@ -1,0 +1,7 @@
+# Found a security problem on lordbismark.me? Thank you for telling me.
+# Please email the details privately and give me reasonable time to fix it before sharing it publicly.
+Contact: mailto:agyapongb01@gmail.com
+Contact: https://lordbismark.me/contact
+Expires: 2027-12-31T23:59:00.000Z
+Preferred-Languages: en
+Canonical: https://lordbismark.me/.well-known/security.txt
