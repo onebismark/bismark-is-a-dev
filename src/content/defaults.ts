@@ -424,7 +424,7 @@ export const defaults: SiteContent = {
     title: 'Selected',
     titleAccent: 'Projects',
     subtitle: 'Browser utilities, web builds, and visual/photography work.',
-    metaDescription: 'Selected projects by Bismark Agyapong and Markmix Digital: browser utilities, web builds, and visual/photography work.',
+    metaDescription: 'Projects by Bismark Agyapong (Lord Bismark): MXPass password manager, MX Drive encrypted cloud drive, browser utilities, websites and photography.',
   },
 
   emails: {
