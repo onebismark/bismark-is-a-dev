@@ -1,18 +1,39 @@
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+
 // Security headers for every page of lordbismark.me (added by integrations/dashboard-host.mjs as the
 // first rule in Vercel's routing table). Checked with https://securityheaders.com.
 //
 // /mxdrive and /birthday are separate apps passed through from their own deployments, so they set
 // their own headers and are left out here.
 
+/**
+ * Inline scripts are not allowed (no 'unsafe-inline'): every script is a file. The only exceptions are
+ * the small scripts Astro itself writes into pages with interactive parts (the dashboard), allowed by
+ * their exact SHA-256 fingerprints, worked out here from the installed Astro so they stay right after
+ * upgrades.
+ */
+export async function astroScriptHashes() {
+  const req = createRequire(import.meta.url);
+  const runtime = (name) => req.resolve(`@astrojs/runtime/_internal/${name}`, { paths: [req.resolve('astro/package.json')] });
+  const files = ['server/astro-island.prebuilt.js', ...['idle', 'load', 'media', 'only', 'visible'].map((d) => `client/${d}.prebuilt.js`)];
+  const hashes = [];
+  for (const f of files) {
+    const { default: code } = await import(runtime(f));
+    hashes.push(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
+  }
+  return hashes;
+}
+
 /** Where pages may load things from. Keep this list short: every entry is a place we trust. */
-export function contentSecurityPolicy({ markmix = 'https://markmix-digital.vercel.app' } = {}) {
+export function contentSecurityPolicy({ markmix = 'https://markmix-digital.vercel.app', scriptHashes = [] } = {}) {
   const turnstile = 'https://challenges.cloudflare.com'; // the "I'm human" check on forms
   const supabase = 'https://*.supabase.co'; // database, sign-in and uploaded media
   return [
     "default-src 'self'",
-    // Astro puts small scripts inside pages (and dashboard pages can have their own), hence 'unsafe-inline'.
-    // The dashboard loads the Markmix dashboard from the Markmix site.
-    `script-src 'self' 'unsafe-inline' ${turnstile} ${markmix}`,
+    // Scripts only from files on this site (no inline code), plus Astro's own island scripts by fingerprint,
+    // the speculation rules that make links open instantly, Turnstile, and the Markmix dashboard package.
+    `script-src 'self' ${scriptHashes.join(' ')} 'inline-speculation-rules' ${turnstile} ${markmix}`.replace(/\s+/g, ' '),
     // The Markmix dashboard brings its own stylesheet and fonts from the Markmix site.
     `style-src 'self' 'unsafe-inline' ${markmix}`,
     "img-src 'self' data: blob: https:",

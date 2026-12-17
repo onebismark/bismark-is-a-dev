@@ -3,6 +3,8 @@ User-agent: *
 Allow: /
 # Share images must stay reachable for X, LinkedIn, WhatsApp and Google previews
 Allow: /api/og
+# Page scripts (FAQ answers, forms) so Google can render pages fully
+Allow: /api/page-js
 Disallow: /api/
 Disallow: /dashboard
 Disallow: /preview

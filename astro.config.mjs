@@ -61,6 +61,13 @@ export default defineConfig({
     ...Object.fromEntries(legacy.map((p) => [`/${p}.html`, `/${p}`])),
   },
 
+  vite: {
+    build: {
+      // Never put scripts inside pages: every script is a file, so the Content-Security-Policy can forbid
+      // inline scripts (src/lib/security-headers.mjs). Other small files keep Vite's normal behaviour.
+      assetsInlineLimit: (file) => (/\.(js|mjs)$/.test(file) ? false : undefined),
+    },
+  },
   integrations: [
     preact(), // only used by the dashboards
     dashboardHost(), // serves the dashboard on its own subdomain when DASHBOARD_HOST is set

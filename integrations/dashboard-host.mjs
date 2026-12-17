@@ -9,7 +9,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { MOVED_PATHS } from '../src/lib/moved.mjs';
 import { existsSync } from 'node:fs';
-import { securityHeaders, OWN_HEADERS } from '../src/lib/security-headers.mjs';
+import { securityHeaders, astroScriptHashes, OWN_HEADERS } from '../src/lib/security-headers.mjs';
 
 export default function dashboardHost() {
   return {
@@ -162,7 +162,7 @@ async function addSecurityHeaders(logger) {
   let config;
   try { config = JSON.parse(await readFile(file, 'utf8')); } catch { return; }
   const markmix = (process.env.PUBLIC_MARKMIX_URL || 'https://markmix-digital.vercel.app').replace(/\/$/, '');
-  const rule = { src: `^/(?!(?:${OWN_HEADERS.join('|')})(?:/|$)).*$`, headers: securityHeaders({ markmix }), continue: true };
+  const rule = { src: `^/(?!(?:${OWN_HEADERS.join('|')})(?:/|$)).*$`, headers: securityHeaders({ markmix, scriptHashes: await astroScriptHashes() }), continue: true };
   config.routes = [rule, ...(config.routes ?? [])];
   await writeFile(file, JSON.stringify(config, null, '\t'));
   logger.info('Security headers added to every page.');
