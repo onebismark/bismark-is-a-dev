@@ -98,7 +98,6 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
         <p class="big">{study.value}</p>
         {study.detail && <p class="muted">{study.detail}</p>}
         {moreFacts.length > 0 && <dl class="facts">{moreFacts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
-        <span class="glyph" aria-hidden="true">✎</span>
       </article>
     )}
 
@@ -147,7 +146,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
           <li><a href={r.url} rel="noopener" target="_blank">
             <span class="repo">{r.name}</span>
             {r.description && <span class="desc">{r.description}</span>}
-            <span class="meta">{r.language && <span>{r.language}</span>}{r.stars > 0 && <span>★ {r.stars}</span>}<span>updated {ago(r.pushed)}</span></span>
+            <span class="meta">{r.language && <span>{r.language}</span>}{r.stars > 0 && <span>{r.stars} {r.stars === 1 ? 'star' : 'stars'}</span>}<span>updated {ago(r.pushed)}</span></span>
           </a></li>
         ))}</ul>
         <a class="more" href={`https://github.com/${gh.username}`} rel="noopener" target="_blank">@{gh.username} on GitHub →</a>
@@ -242,7 +241,6 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
   .now li strong { color: var(--text-strong); font-weight: 600; }
   .now li span { color: var(--muted2); font-size: .92rem; line-height: 1.55; }
   .study { background: linear-gradient(160deg, var(--gold-soft), transparent 60%), var(--surface); }
-  .glyph { position: absolute; right: 1.1rem; bottom: .7rem; font-size: 2.6rem; color: var(--gold); opacity: .25; }
   .writing li { display: grid; gap: .1rem; }
   .writing a { color: var(--text-strong); font-weight: 600; text-decoration: none; line-height: 1.35; }
   .writing a:hover { color: var(--gold); }
