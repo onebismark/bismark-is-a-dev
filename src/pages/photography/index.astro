@@ -1,4 +1,5 @@
 ---
+import { responsive, fluid, sized } from '../../lib/img';
 import Layout from '../../layouts/Layout.astro';
 import { getAlbums } from '../../lib/photos';
 import { getContent } from '../../lib/content';
@@ -33,7 +34,7 @@ const jsonLd = {
             <a href={`/photography/${a.slug}`}>
               <div class="cover">
                 {a.cover_url
-                  ? <img src={a.cover_url} alt="" width="720" height="540" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" fetchpriority={i === 0 ? 'high' : undefined} />
+                  ? <img {...fluid(a.cover_url, '(max-width: 640px) 100vw, 400px', [384, 640, 828])} alt="" width="720" height="540" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" fetchpriority={i === 0 ? 'high' : undefined} />
                   : <span aria-hidden="true">No photos yet</span>}
               </div>
               <div class="meta">

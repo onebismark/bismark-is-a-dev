@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 // Security headers for every page of lordbismark.me (added by integrations/dashboard-host.mjs as the
 // first rule in Vercel's routing table). Checked with https://securityheaders.com.
@@ -22,6 +23,9 @@ export async function astroScriptHashes() {
     const { default: code } = await import(runtime(f));
     hashes.push(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
   }
+  // The theme script written into every page's <head> (src/lib/theme-init.js).
+  const theme = readFileSync(new URL('./theme-init.js', import.meta.url), 'utf8');
+  hashes.push(`'sha256-${createHash('sha256').update(theme).digest('base64')}'`);
   return hashes;
 }
 

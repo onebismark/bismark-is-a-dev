@@ -1,4 +1,5 @@
 ---
+import { responsive, fluid, sized } from '../lib/img';
 import Layout from '../layouts/Layout.astro';
 import type { Post } from '../lib/supabase';
 import type { SiteContent } from '../content/defaults';
@@ -58,7 +59,7 @@ const jsonLd = post && {
       {post.excerpt && <p class="lede">{post.excerpt}</p>}
       <p class="byline">By {post.author_name}</p>
     </header>
-    {post.cover_url && <img class="cover" src={post.cover_url} alt="" loading="eager" decoding="async" />}
+    {post.cover_url && <img class="cover" {...fluid(post.cover_url, '(max-width: 900px) 100vw, 900px', [640, 1080, 1600])} alt="" loading="eager" decoding="async" />}
     <div class="prose" set:html={html} />
     <Newsletter content={content} />
     <CommentsSection slug={slug} preview={preview} />

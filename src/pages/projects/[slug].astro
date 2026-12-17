@@ -1,6 +1,7 @@
 ---
 // One project's story: the problem, how it was built, screenshots and what was learned.
 // Everything comes from Dashboard → Projects (open a project → "Project page").
+import { responsive, fluid, sized } from '../../lib/img';
 import Layout from '../../layouts/Layout.astro';
 import { getProjects, projectSlug, hasStory } from '../../lib/supabase';
 import { getContent } from '../../lib/content';
@@ -63,7 +64,7 @@ const jsonLd = {
 
     {cover && (
       <figure class="cover">
-        <img src={cover} alt={`${p.title}: screenshot`} loading="eager" fetchpriority="high" decoding="async" />
+        <img {...fluid(cover, '(max-width: 900px) 100vw, 900px', [640, 1080, 1600])} alt={`${p.title}: screenshot`} loading="eager" fetchpriority="high" decoding="async" />
       </figure>
     )}
 
@@ -88,7 +89,7 @@ const jsonLd = {
         <h2 id="pj-shots">Screenshots</h2>
         <ul>
           {shots.slice(p.cover?.trim() ? 0 : 1).map((src, n) => (
-            <li><a href={src} target="_blank" rel="noopener"><img src={src} alt={`${p.title}: screenshot ${n + 2}`} loading="lazy" decoding="async" /></a></li>
+            <li><a href={src} target="_blank" rel="noopener"><img {...fluid(src, '(max-width: 640px) 100vw, 420px', [384, 640, 828])} alt={`${p.title}: screenshot ${n + 2}`} loading="lazy" decoding="async" /></a></li>
           ))}
         </ul>
       </section>

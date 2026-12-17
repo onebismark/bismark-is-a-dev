@@ -3,11 +3,12 @@
    Dark is the default theme; light is the off-white theme.
 ═══════════════════════════════════════════ */
 
-@import '@fontsource/syne/600.css';
-@import '@fontsource/syne/800.css';
-@import '@fontsource/instrument-serif/400-italic.css';
-@import '@fontsource/jetbrains-mono/300.css';
-@import '@fontsource/jetbrains-mono/400.css';
+/* Latin character set only: all the site's text uses it, and other sets were sent to every visitor unused. */
+@import '@fontsource/syne/latin-600.css';
+@import '@fontsource/syne/latin-800.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
+@import '@fontsource/jetbrains-mono/latin-300.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 

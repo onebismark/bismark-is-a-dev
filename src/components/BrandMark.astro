@@ -1,4 +1,5 @@
 ---
+import { responsive } from '../lib/img';
 import type { SiteSettings } from '../content/defaults';
 interface Props { site: SiteSettings }
 const { site } = Astro.props;
@@ -9,5 +10,5 @@ const text = Array.from((site.brandMarkText ?? '').trim() || '⬡').slice(0, 3).
 const small = Array.from(text).length > 1;
 ---
 {show && (image
-  ? <span class="brand-mark brand-mark-img" aria-hidden="true"><img src={image} alt="" width="28" height="28" decoding="async" /></span>
+  ? <span class="brand-mark brand-mark-img" aria-hidden="true"><img {...responsive(image, 28)} alt="" width="28" height="28" decoding="async" /></span>
   : <span class:list={['brand-mark', { 'brand-mark-sm': small }]} aria-hidden="true">{text}</span>)}

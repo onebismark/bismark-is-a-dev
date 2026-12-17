@@ -7,6 +7,7 @@ import avatar from '../assets/profile-pic.webp';
 import { defaults, type SiteContent } from '../content/defaults';
 import { projectSlug, hasStory, type Post, type Project } from '../lib/supabase';
 import { tilNotes } from '../lib/til';
+import { responsive, fluid } from '../lib/img';
 import { cvSettings, cvPages, firstShown } from '../lib/cv';
 import { sectionOn, isOn, hiddenPages } from '../lib/page-switch';
 import type { Repo } from '../lib/github';
@@ -55,7 +56,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
 <section class="me wrap" aria-labelledby="me-title">
   <div class="me-photo">
     {customAvatar
-      ? <img src={customAvatar} alt={home.portraitAlt} width="168" height="168" loading="eager" fetchpriority="high" decoding="async" />
+      ? <img {...fluid(customAvatar, '(max-width: 640px) 96px, 168px', [128, 256, 384])} alt={home.portraitAlt} width="168" height="168" loading="eager" fetchpriority="high" decoding="async" />
       : <Image src={avatar} alt={home.portraitAlt} widths={[168, 336]} sizes="168px" loading="eager" fetchpriority="high" />}
     {(sp.showClock || (sp.showPlace && sp.place)) && (
       <p class="clock">
@@ -164,7 +165,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
     {show.photos && sectionOn(content, 'photography') && pics.length > 0 && (
       <a class="card photos span2" href="/photography" aria-label="Photography">
         <p class="label">Photography</p>
-        <div class="strip">{pics.map((p) => <img src={p.url} alt={p.alt || ''} width="240" height="240" loading="lazy" decoding="async" />)}</div>
+        <div class="strip">{pics.map((p) => <img {...responsive(p.url, 240)} alt={p.alt || ''} width="240" height="240" loading="lazy" decoding="async" />)}</div>
       </a>
     )}
 

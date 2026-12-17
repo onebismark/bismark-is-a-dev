@@ -5,6 +5,7 @@ import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { getContent, themeCss } from '../lib/content';
 import { hiddenPages, onLinks } from '../lib/page-switch';
+import themeInit from '../lib/theme-init.js?raw';
 import { clip, verificationCode } from '../lib/text';
 import type { SiteContent } from '../content/defaults';
 import syne800 from '@fontsource/syne/files/syne-latin-800-normal.woff2?url';
@@ -187,9 +188,10 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <link rel="sitemap" href="/sitemap.xml" />
     <link rel="alternate" type="application/rss+xml" title={`${site.defaultTitle} — Blog`} href="/rss.xml" />
 
-    <!-- Apply the saved/system theme before first paint (no flash). A file, not inline code, so the
-         Content-Security-Policy can forbid inline scripts. -->
-    <script is:inline src="/js/theme-init.js"></script>
+    <!-- Apply the saved/system theme before first paint (no flash). Tiny, so it's written into the page
+         (no extra request holding up the first paint); the Content-Security-Policy allows exactly this
+         script by its SHA-256 fingerprint (src/lib/security-headers.mjs). -->
+    <script is:inline set:html={themeInit}></script>
 
     {customTheme && <style set:html={customTheme} />}
     {graph && <script type="application/ld+json" set:html={JSON.stringify(graph).replace(/</g, '\\u003c')} />}
