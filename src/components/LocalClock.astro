@@ -1,0 +1,15 @@
+---
+// The local time under the homepage photo. Its script ships only when the clock is switched on
+// (Dashboard → Homepage → My space), so visitors don't download it otherwise.
+---
+<span data-clock>--:--</span>
+
+<script>
+  // Local time for Kumasi (GMT, no daylight saving): updates every 30 seconds.
+  const el = document.querySelector<HTMLElement>('[data-clock]');
+  if (el) {
+    const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' });
+    const tick = () => { el.textContent = fmt.format(new Date()); };
+    tick(); setInterval(tick, 30000);
+  }
+</script>
