@@ -3,14 +3,20 @@ import Layout from '../layouts/Layout.astro';
 import type { SitePage } from '../lib/content';
 import type { SiteContent } from '../content/defaults';
 import { autoDescription, plainText } from '../lib/text';
+import { splitPageScripts, scriptVersion } from '../lib/page-script';
 
 // Page CSS saved in the dashboard: keep grid columns and fixed widths from overflowing small screens.
 const responsiveCss = (css: string) => css
   .replace(/minmax\((\d+)px,/g, 'minmax(min($1px, 100%),')
   .replace(/(?<!\()max-width:\s*(\d{3,})px/g, (_m, n) => `max-width: ${Number(n) / 16}rem`);
 
-interface Props { page: SitePage | null; content: SiteContent; preview?: boolean }
-const { page, content, preview = false } = Astro.props;
+interface Props { page: SitePage | null; content: SiteContent; preview?: boolean; previewToken?: string | null }
+const { page, content, preview = false, previewToken = null } = Astro.props;
+// The page's own scripts are loaded from /api/page-js rather than written into the page (see page-script.ts).
+const parts = page ? splitPageScripts(page) : { html: '', js: '' };
+const scriptSrc = parts.js
+  ? `/api/page-js?slug=${encodeURIComponent(page!.slug)}&${preview && previewToken ? `t=${encodeURIComponent(previewToken)}` : `v=${await scriptVersion(parts.js)}`}`
+  : '';
 const nf = content.notfound;
 // Pages without their own description get one made from their text.
 const description = page ? (page.description || autoDescription(page.body_html) || undefined) : undefined;
@@ -33,8 +39,8 @@ const jsonLd = page && !page.noindex ? {
 {page ? (
   <Layout title={page.title} description={description} jsonLd={jsonLd} noindex={page.noindex} ogType={(page.og_type as 'website' | 'article' | 'profile') || 'website'} content={content} preview={preview}>
     {page.page_css && <style slot="head" set:html={responsiveCss(page.page_css)} />}
-    <Fragment set:html={page.body_html} />
-    {page.page_js && <script is:inline set:html={page.page_js} />}
+    <Fragment set:html={parts.html} />
+    {scriptSrc && <script is:inline src={scriptSrc}></script>}
   </Layout>
 ) : (
   <Layout title={nf.title} noindex content={content} preview={preview}>

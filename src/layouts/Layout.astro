@@ -183,17 +183,9 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={`${site.defaultTitle} — Blog`} href="/rss.xml" />
 
-    <!-- Apply the saved/system theme before first paint (no flash). -->
-    <script is:inline>
-      (function () {
-        var t = null;
-        try { t = localStorage.getItem('theme'); } catch (e) {}
-        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', t);
-        var m = document.getElementById('meta-theme-color');
-        if (m) m.setAttribute('content', m.getAttribute('data-' + t) || (t === 'light' ? '#f5f3ee' : '#09090e'));
-      })();
-    </script>
+    <!-- Apply the saved/system theme before first paint (no flash). A file, not inline code, so the
+         Content-Security-Policy can forbid inline scripts. -->
+    <script is:inline src="/js/theme-init.js"></script>
 
     {customTheme && <style set:html={customTheme} />}
     {graph && <script type="application/ld+json" set:html={JSON.stringify(graph).replace(/</g, '\\u003c')} />}
@@ -213,64 +205,8 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
       initTheme();
     </script>
 
-    {!bare && !preview && (
-      <script is:inline>
-        // Privacy-friendly page-view count: no cookies, no IP stored. Waits until a
-        // prerendered page is actually shown.
-        (function () {
-          function send() {
-            try {
-              var ref = document.referrer ? new URL(document.referrer).hostname : '';
-              if (ref === location.hostname) ref = '';
-              var body = JSON.stringify({ path: location.pathname, ref: ref });
-              if (!(navigator.sendBeacon && navigator.sendBeacon('/api/hit', new Blob([body], { type: 'application/json' })))) {
-                fetch('/api/hit', { method: 'POST', body: body, keepalive: true, headers: { 'Content-Type': 'application/json' } });
-              }
-            } catch (e) {}
-          }
-          if (document.prerendering) document.addEventListener('prerenderingchange', send, { once: true });
-          else send();
-        })();
-      </script>
-    )}
+    {!bare && !preview && <script is:inline src="/js/hit.js" defer></script>}
 
-    {turnstileKey && !bare && (
-      <script is:inline define:vars={{ turnstileKey }}>
-        // Spam protection (Cloudflare Turnstile) for the site's forms. Adds a token to
-        // form submissions sent to the site's API, whatever script the page uses.
-        (function () {
-          var forms = document.querySelectorAll('form#contactForm, form#guestForm, form[data-newsletter], form[data-comments]');
-          if (!forms.length) return;
-          var token = '';
-          window.__tsDone = function (t) { token = t; };
-          forms.forEach(function (f) {
-            var box = document.createElement('div');
-            box.className = 'cf-turnstile';
-            box.setAttribute('data-sitekey', turnstileKey);
-            box.setAttribute('data-callback', '__tsDone');
-            box.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
-            box.style.margin = '0.75rem 0';
-            var btn = f.querySelector('button[type="submit"], .submit-btn');
-            (btn && btn.parentNode === f ? f.insertBefore(box, btn) : f.appendChild(box));
-          });
-          var s = document.createElement('script');
-          s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
-          s.async = true; s.defer = true;
-          document.head.appendChild(s);
-          var orig = window.fetch;
-          window.fetch = function (input, init) {
-            var url = typeof input === 'string' ? input : input && input.url;
-            if (url && /\/api\/(contact|guest|subscribe|comments)\b/.test(url)) {
-              init = init || {};
-              var h = new Headers(init.headers || {});
-              h.set('cf-turnstile-response', token);
-              init.headers = h;
-              setTimeout(function () { if (window.turnstile) { window.turnstile.reset(); token = ''; } }, 0);
-            }
-            return orig.call(this, input, init);
-          };
-        })();
-      </script>
-    )}
+    {turnstileKey && !bare && <script is:inline src="/js/turnstile-forms.js" data-sitekey={turnstileKey} defer></script>}
   </body>
 </html>

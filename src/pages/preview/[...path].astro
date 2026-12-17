@@ -53,5 +53,5 @@ if (!allowed) Astro.response.status = 401;
 ) : kind === 'post' ? (
   <PostView post={post} slug={postSlug} content={content} preview />
 ) : (
-  <PageView page={page} content={content} preview />
+  <PageView page={page} content={content} preview previewToken={token} />
 )}
