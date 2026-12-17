@@ -1,14 +1,17 @@
 import type { APIRoute } from 'astro';
 import { publicClient, serviceClient } from '../../lib/supabase';
 import { json } from '../../lib/api';
+import { isAdminToken, bearer } from '../../lib/admin-auth';
 
 export const prerender = false;
 
 /**
  * Setup check: open /api/health to see whether the backend is wired up.
- * Shows only yes/no and error messages, never key values or private data.
+ * Anyone gets a plain "ok"; the details (which settings are set, error messages) only with a dashboard
+ * sign-in token (Authorization: Bearer …), so the public can't learn how the site is set up.
  */
-export const GET: APIRoute = async () => {
+export const GET: APIRoute = async ({ request }) => {
+  if (!(await isAdminToken(bearer(request)))) return json({ ok: true });
   const env = {
     PUBLIC_SUPABASE_URL: Boolean(import.meta.env.PUBLIC_SUPABASE_URL),
     PUBLIC_SUPABASE_ANON_KEY: Boolean(import.meta.env.PUBLIC_SUPABASE_ANON_KEY),
