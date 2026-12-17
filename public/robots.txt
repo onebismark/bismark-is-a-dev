@@ -8,5 +8,9 @@ Allow: /api/page-js
 Disallow: /api/
 Disallow: /dashboard
 Disallow: /preview
+# Private apps and personal pages: reachable by link, kept out of search results
+Disallow: /mxdrive
+Disallow: /birthday
+Disallow: /md
 
-Sitemap: https://lordbismark.me/sitemap-index.xml
+Sitemap: https://lordbismark.me/sitemap.xml
