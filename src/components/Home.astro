@@ -1,4 +1,5 @@
 ---
+import { responsive, fluid, sized } from '../lib/img';
 import { Image } from 'astro:assets';
 import avatar from '../assets/profile-pic.webp';
 import { defaults, HOME_SECTIONS, type SiteContent, type HomeSectionId } from '../content/defaults';
@@ -44,7 +45,7 @@ const work = home.work.items.slice(0, 3).map((p, i) => (p.image === undefined
     <figure class="hero-portrait">
       <div class="portrait-ring">
         {customAvatar
-          ? <img src={customAvatar} alt={home.portraitAlt} width="320" height="320" loading="eager" fetchpriority="high" decoding="async" class="portrait" />
+          ? <img {...fluid(customAvatar, '(max-width: 820px) 160px, 320px', [256, 384, 640])} alt={home.portraitAlt} width="320" height="320" loading="eager" fetchpriority="high" decoding="async" class="portrait" />
           : <Image src={avatar} alt={home.portraitAlt} widths={[160, 320, 480]} sizes="(max-width: 820px) 160px, 320px" loading="eager" fetchpriority="high" class="portrait" />}
       </div>
       <figcaption>

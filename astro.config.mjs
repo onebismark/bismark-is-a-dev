@@ -28,7 +28,7 @@ export default defineConfig({
   output: 'static',
   adapter: vercel({
     imagesConfig: {
-      sizes: [320, 480, 640, 828, 1080, 1600, 2048],
+      sizes: [64, 128, 256, 320, 384, 480, 640, 828, 1080, 1600, 2048], // see src/lib/img.ts
       formats: ['image/avif', 'image/webp'],
       minimumCacheTTL: 31536000,
       domains: [],

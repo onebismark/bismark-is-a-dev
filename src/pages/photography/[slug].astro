@@ -1,4 +1,5 @@
 ---
+import { responsive, fluid, sized } from '../../lib/img';
 import Layout from '../../layouts/Layout.astro';
 import { getAlbum } from '../../lib/photos';
 import { getContent } from '../../lib/content';
@@ -32,8 +33,8 @@ const cover = album.cover_url || photos[0]?.url;
     <ul class="grid" id="gallery">
       {photos.map((p, i) => (
         <li>
-          <a href={p.url} data-index={i} data-full={p.url} data-caption={p.caption} aria-label={`Open photo ${i + 1}${p.caption ? `: ${p.caption}` : ''}`}>
-            <img src={p.thumb_url || p.url} alt={p.alt} width={p.width ?? 720} height={p.height ?? 540}
+          <a href={p.url} data-index={i} data-full={sized(p.url, 1600, 80)} data-caption={p.caption} aria-label={`Open photo ${i + 1}${p.caption ? `: ${p.caption}` : ''}`}>
+            <img {...fluid(p.thumb_url || p.url, '(max-width: 640px) 50vw, 360px', [256, 384, 640])} alt={p.alt} width={p.width ?? 720} height={p.height ?? 540}
               loading={i < 6 ? 'eager' : 'lazy'} decoding="async" fetchpriority={i < 2 ? 'high' : undefined} />
           </a>
           {p.caption && <span class="cap">{p.caption}</span>}
