@@ -4,6 +4,7 @@ import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { getContent, themeCss } from '../lib/content';
+import { hiddenPages, onLinks } from '../lib/page-switch';
 import { clip, verificationCode } from '../lib/text';
 import type { SiteContent } from '../content/defaults';
 import syne800 from '@fontsource/syne/files/syne-latin-800-normal.woff2?url';
@@ -40,6 +41,9 @@ interface Props {
 
 const content = Astro.props.content ?? (await getContent());
 const { site } = content;
+// Menu and footer links to switched-off pages are left out (Dashboard → Pages).
+const hidden = await hiddenPages();
+const navSite = { ...site, nav: onLinks(site.nav, content, hidden), footerNav: onLinks(site.footerNav, content, hidden), footerSmall: onLinks(site.footerSmall, content, hidden) };
 const {
   title: rawTitle = site.defaultTitle,
   description = site.description,
@@ -194,11 +198,11 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     {preview && <div class="preview-bar" role="status">Preview — only you can see this. Changes aren't live until you save in the dashboard.</div>}
-    {!bare && <Nav site={site} />}
+    {!bare && <Nav site={navSite} />}
     <main id="main" class="site-main">
       <slot />
     </main>
-    {!bare && <Footer site={site} />}
+    {!bare && <Footer site={navSite} />}
 
     <script>
       import { initTheme } from '../lib/theme';

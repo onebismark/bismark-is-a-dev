@@ -33,6 +33,8 @@ export interface SiteSettings {
   footerNav: Link[];
   /** Small links next to the copyright line. */
   footerSmall: Link[];
+  /** Built-in sections that can be switched off (their pages answer "not found" and links to them disappear). */
+  pages: { blog: boolean; photography: boolean; projects: boolean; search: boolean };
   socials: { label: string; href: string; handle: string }[];
   /** Letters drawn on the favicon / app icon (1–3 characters). */
   iconText: string;
@@ -253,6 +255,7 @@ export const defaults: SiteContent = {
       { label: 'Terms', href: '/terms' },
       { label: 'Sitemap', href: '/sitemap' },
     ],
+    pages: { blog: true, photography: true, projects: true, search: true },
     socials: [
       { label: 'GitHub', href: 'https://github.com/onebismark', handle: 'onebismark' },
       { label: 'X', href: 'https://x.com/onebismark_', handle: '@onebismark_' },

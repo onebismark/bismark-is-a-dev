@@ -18,13 +18,13 @@ export interface SitePage {
 }
 
 /** URLs that belong to code, so a CMS page can't take them over. */
-export const RESERVED_SLUGS = ['', 'index', 'blog', 'tools', 'projects', 'api', 'dashboard', 'cms-dashboard', 'guest-admin', 'photography', '404', '_astro', '_image', 'sitemap-index.xml', 'robots.txt', 'rss.xml', 'search', 'search.json', 'preview', 'og', 'subscribe', 'chat', 'birthday', 'cv', 'cv.pdf', 'til'];
+export const RESERVED_SLUGS = ['', 'index', 'blog', 'tools', 'projects', 'api', 'dashboard', 'cms-dashboard', 'guest-admin', 'photography', '404', '_astro', '_image', 'sitemap-index.xml', 'robots.txt', 'rss.xml', 'search', 'search.json', 'preview', 'og', 'subscribe', 'chat', 'birthday', 'cv', 'cv.pdf', 'til', 'page-off'];
 
 import { merge } from './content-merge';
 export { merge };
 
 // Server reads use the service key when available (so hidden pages can be detected), else the public key.
-const reader = () => serviceClient() ?? publicClient();
+export const reader = () => serviceClient() ?? publicClient();
 
 let cache: { at: number; value: SiteContent } | null = null;
 

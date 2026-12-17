@@ -5,6 +5,7 @@ import { tilNotes } from '../lib/til';
 import { cvSettings, cvPages } from '../lib/cv';
 import { getAlbumsWithPhotos } from '../lib/photos';
 import { MOVED_PATHS } from '../lib/moved.mjs';
+import { isOn } from '../lib/page-switch';
 
 export const prerender = false;
 
@@ -36,8 +37,10 @@ export const GET: APIRoute = async ({ site }) => {
       images: [...(p.cover_url ? [p.cover_url] : []), ...imagesIn(p.content)],
     })),
   ];
+  // Sections switched off in Dashboard → Pages are left out.
+  const live = urls.filter((u) => isOn(u.loc, content, new Set()));
   const seen = new Set<string>();
-  const body = urls
+  const body = live
     .filter((u) => !seen.has(u.loc) && seen.add(u.loc))
     .map((u) => {
       const imgs = [...new Set((u.images ?? []).map(abs))].slice(0, 1000);

@@ -7,6 +7,11 @@ import { useUnsaved } from './unsaved';
 import { RestoreBanner } from './Restore';
 import seedPages from '../../content/seed-pages.json';
 import { siteUrl } from './hosts';
+import { defaults } from '../../content/defaults';
+import { MOVED_PATHS } from '../../lib/moved.mjs';
+
+/** Old addresses that now forward to the Markmix Digital site: no switch, they're not on this site. */
+const moved = (slug: string) => `/${slug}` in MOVED_PATHS;
 
 interface Page {
   slug: string; title: string; description: string; noindex: boolean; og_type: string;
@@ -41,6 +46,8 @@ export function Pages({ editId }: { editId?: string } = {}) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [editing, setEditing] = useState<{ page: Page; isNew: boolean; isSeed: boolean } | null>(null);
   const [q, setQ] = useState('');
+  const [busySlug, setBusySlug] = useState('');
+  const [note, setNote] = useState('');
 
   async function load() {
     const { data } = await db()!.from('pages').select('*');
@@ -63,6 +70,17 @@ export function Pages({ editId }: { editId?: string } = {}) {
 
   if (editing) return <PageEditor {...editing} onClose={() => { setEditing(null); load(); }} />;
 
+  /** Switch a page on or off straight from the list (saves its Published setting). */
+  async function toggle(r: Row, on: boolean) {
+    setBusySlug(r.slug); setNote('');
+    const { state: _s, updated_at: _u, ...row } = r;
+    const { error } = await db()!.from('pages').upsert({ ...row, published: on });
+    setBusySlug('');
+    if (error) { setNote(friendlyError(error.message)); return; }
+    setNote(`/${r.slug} is now ${on ? 'on' : 'off'}. ${await publish([`/${r.slug}`, '/sitemap.xml', '/'])}`);
+    load();
+  }
+
   const shown = (rows ?? []).filter((r) => !q || `${r.slug} ${r.title}`.toLowerCase().includes(q.toLowerCase()));
   const label = { default: 'original', edited: 'edited', hidden: 'hidden', new: 'new page' } as const;
 
@@ -72,10 +90,13 @@ export function Pages({ editId }: { editId?: string } = {}) {
         <input class="adm-input adm-search" type="search" placeholder="Search pages…" aria-label="Search pages" value={q} onInput={(e) => setQ(e.currentTarget.value)} />
         <button class="adm-btn primary" onClick={() => setEditing({ page: newPage(), isNew: true, isSeed: false })}>New page</button>
       </div>
+      <Sections />
+      <h3 style="margin:0 0 .75rem">Pages you edit here</h3>
+      {note && <p class="adm-msg ok" role="status">{note}</p>}
       {rows === null ? <p class="adm-muted">Loading…</p> : (
         <div class="adm-table-wrap">
           <table class="adm-table">
-            <thead><tr><th>Page</th><th>Status</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th>Page</th><th>On</th><th>Status</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {shown.map((r) => (
                 <tr>
@@ -83,6 +104,7 @@ export function Pages({ editId }: { editId?: string } = {}) {
                     <button class="adm-linkish" onClick={() => setEditing({ page: r, isNew: false, isSeed: seeds.some((s) => s.slug === r.slug) })}>{r.title.split(' — ')[0]}</button>
                     <div class="adm-muted adm-small">/{r.slug}{r.noindex ? ' · hidden from search' : ''}</div>
                   </td>
+                  <td>{moved(r.slug) ? <span class="adm-muted adm-small">Goes to Markmix</span> : <label class="adm-onoff"><input type="checkbox" checked={r.state !== 'hidden'} disabled={busySlug === r.slug} aria-label={`/${r.slug} on`} onChange={(e) => toggle(r, e.currentTarget.checked)} /><span>{r.state === 'hidden' ? 'Off' : 'On'}</span></label>}</td>
                   <td><span class={`adm-pill ${r.state === 'hidden' ? 'rejected' : r.state === 'default' ? '' : 'published'}`}>{label[r.state]}</span></td>
                   <td class="adm-small">{r.updated_at ? fmtDate(r.updated_at) : '—'}</td>
                   <td class="adm-row-actions">
@@ -95,7 +117,7 @@ export function Pages({ editId }: { editId?: string } = {}) {
           </table>
         </div>
       )}
-      <p class="adm-muted adm-small" style="margin-top:1rem">The homepage, blog, projects and tools have their own sections in the menu.</p>
+      <p class="adm-muted adm-small" style="margin-top:1rem">A page that's off answers “not found”, drops out of the sitemap, and links to it disappear from the menu, footer and homepage. Switch it back on any time.</p>
     </>
   );
 }
@@ -384,5 +406,58 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
         )}
       </div>
     </div>
+  );
+}
+
+/** On/off switches for the built-in sections (they have their own pages in the dashboard menu). */
+const SECTIONS: { id: string; label: string; path: string; key: 'site' | 'cv' | 'til'; read: (v: any) => boolean; write: (v: any, on: boolean) => any }[] = [
+  { id: 'blog', label: 'Blog', path: '/blog', key: 'site', read: (v) => v?.pages?.blog !== false, write: (v, on) => ({ ...v, pages: { ...defaults.site.pages, ...(v?.pages ?? {}), blog: on } }) },
+  { id: 'projects', label: 'Projects', path: '/projects', key: 'site', read: (v) => v?.pages?.projects !== false, write: (v, on) => ({ ...v, pages: { ...defaults.site.pages, ...(v?.pages ?? {}), projects: on } }) },
+  { id: 'photography', label: 'Photography', path: '/photography', key: 'site', read: (v) => v?.pages?.photography !== false, write: (v, on) => ({ ...v, pages: { ...defaults.site.pages, ...(v?.pages ?? {}), photography: on } }) },
+  { id: 'cv', label: 'CV (all three)', path: '/cv', key: 'cv', read: (v) => v?.enabled !== false, write: (v, on) => ({ ...v, enabled: on }) },
+  { id: 'til', label: 'Learning log', path: '/til', key: 'til', read: (v) => v?.show !== false, write: (v, on) => ({ ...v, show: on }) },
+  { id: 'search', label: 'Search', path: '/search', key: 'site', read: (v) => v?.pages?.search !== false, write: (v, on) => ({ ...v, pages: { ...defaults.site.pages, ...(v?.pages ?? {}), search: on } }) },
+];
+
+function Sections() {
+  const [vals, setVals] = useState<Record<string, any> | null>(null);
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  async function load() {
+    const { data } = await db()!.from('settings').select('key,value').in('key', ['site', 'cv', 'til']);
+    setVals(Object.fromEntries(((data ?? []) as { key: string; value: any }[]).map((r) => [r.key, r.value ?? {}])));
+  }
+  useEffect(() => { load(); }, []);
+  async function toggle(sec: (typeof SECTIONS)[number], on: boolean) {
+    setBusy(sec.id); setMsg('');
+    // Read the latest saved value first, so nothing else in those settings is overwritten.
+    const { data } = await db()!.from('settings').select('value').eq('key', sec.key).maybeSingle();
+    const value = sec.write((data?.value as any) ?? {}, on);
+    const { error } = await db()!.from('settings').upsert({ key: sec.key, value });
+    setBusy('');
+    if (error) { setMsg(friendlyError(error.message)); return; }
+    setMsg(`${sec.label} is now ${on ? 'on' : 'off'}. ${await publish([sec.path, '/sitemap.xml', '/'])}`);
+    load();
+  }
+  return (
+    <section class="adm-card" aria-labelledby="sections-title" style="margin-bottom:1.5rem">
+      <h3 id="sections-title" style="margin:0 0 .9rem">Built-in sections</h3>
+      {vals === null ? <p class="adm-muted">Loading…</p> : (
+        <ul class="adm-sections">
+          {SECTIONS.map((sec) => {
+            const on = sec.read(vals[sec.key]);
+            return (
+              <li>
+                <label class="adm-onoff">
+                  <input type="checkbox" checked={on} disabled={busy === sec.id} onChange={(e) => toggle(sec, e.currentTarget.checked)} />
+                  <span><strong>{sec.label}</strong> <span class="adm-muted adm-small">{sec.path}</span></span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {msg && <p class="adm-msg ok" role="status">{msg}</p>}
+    </section>
   );
 }
