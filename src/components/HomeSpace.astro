@@ -8,6 +8,7 @@ import { defaults, type SiteContent } from '../content/defaults';
 import { projectSlug, hasStory, type Post, type Project } from '../lib/supabase';
 import { tilNotes } from '../lib/til';
 import { responsive, fluid } from '../lib/img';
+import LocalClock from './LocalClock.astro';
 import { cvSettings, cvPages, firstShown } from '../lib/cv';
 import { sectionOn, isOn, hiddenPages } from '../lib/page-switch';
 import type { Repo } from '../lib/github';
@@ -61,7 +62,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
     {(sp.showClock || (sp.showPlace && sp.place)) && (
       <p class="clock">
         <span class="status-dot" aria-hidden="true"></span>
-        <span>{sp.showClock && <span data-clock>--:--</span>}{sp.showClock && (sp.showPlace && sp.place ? ' in ' : ' local time')}{sp.showPlace && sp.place}</span>
+        <span>{sp.showClock && <LocalClock />}{sp.showClock && (sp.showPlace && sp.place ? ' in ' : ' local time')}{sp.showPlace && sp.place}</span>
       </p>
     )}
   </div>
@@ -190,15 +191,6 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
   </section>
 )}
 
-<script>
-  // Local time for Kumasi (GMT, no daylight saving): updates every 30 seconds.
-  const el = document.querySelector<HTMLElement>('[data-clock]');
-  if (el) {
-    const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' });
-    const tick = () => { el.textContent = fmt.format(new Date()); };
-    tick(); setInterval(tick, 30000);
-  }
-</script>
 
 <style>
   /* ── Profile ── */
