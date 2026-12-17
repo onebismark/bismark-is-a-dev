@@ -258,7 +258,7 @@ export const defaults: SiteContent = {
     pages: { blog: true, photography: true, projects: true, search: true },
     socials: [
       { label: 'GitHub', href: 'https://github.com/onebismark', handle: 'onebismark' },
-      { label: 'X', href: 'https://x.com/onebismark_', handle: '@onebismark_' },
+      { label: 'Blacksky', href: 'https://blacksky.community/profile/did:plc:n2romueix7j5qqlc6n4263qv', handle: '@bismark.blacksky.app' },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bismark-agyapong', handle: 'bismark-agyapong' },
       { label: 'All links', href: 'https://lordbismark.bio.link', handle: 'bio.link' },
     ],
