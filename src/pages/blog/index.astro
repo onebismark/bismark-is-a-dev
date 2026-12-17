@@ -1,17 +1,18 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getPublishedPosts, supabaseConfigured } from '../../lib/supabase';
-import { getContent } from '../../lib/content';
+import { getContent, getPage } from '../../lib/content';
 import Newsletter from '../../components/Newsletter.astro';
 import { formatDate, readingTime } from '../../lib/text';
 
 // Rendered on Vercel and cached (ISR), so new posts from the dashboard appear within a minute.
 export const prerender = false;
 
-const [posts, content] = await Promise.all([getPublishedPosts(), getContent()]);
+const [posts, content, samplePost] = await Promise.all([getPublishedPosts(), getContent(), getPage('sample-post')]);
 const { blog } = content;
 
-// Posts that live as hand-made pages in this repo.
+// Posts that live as hand-made pages in this repo (listed only while the page is published,
+// so the blog never links to a page you've hidden in the dashboard).
 const staticPosts = [
   {
     href: '/sample-post',
@@ -20,8 +21,9 @@ const staticPosts = [
     category: 'Notes',
     date: null as string | null,
     minutes: null as number | null,
+    show: Boolean(samplePost),
   },
-];
+].filter((p) => p.show);
 
 const items = [
   ...posts.map((p) => ({
