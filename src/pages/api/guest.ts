@@ -33,7 +33,8 @@ export const POST: APIRoute = async ({ request }) => {
   }
   if (sub.website && !/^https?:\/\//i.test(sub.website)) return json({ error: 'Your website must start with http:// or https://.' }, 400);
   if (!CATEGORIES.has(sub.category)) sub.category = 'other';
-  if (words < 300) return json({ error: 'Please write at least 300 words (800+ recommended for publication).' }, 400);
+  if (words < 300) return json({ error: 'Please write at least 300 words (400 to 1,200 is ideal).' }, 400);
+  if (words > 2000) return json({ error: 'Please keep it under 2,000 words (400 to 1,200 is ideal).' }, 400);
   if (!b.agreement) return json({ error: 'Please confirm that this is your original work.' }, 400);
 
   const db = serviceClient();

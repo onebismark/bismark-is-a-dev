@@ -1,0 +1,10 @@
+---
+// Shown (with a 404 status) for a section switched off in Dashboard → Pages. See src/middleware.ts.
+import PageView from '../components/PageView.astro';
+import { getContent } from '../lib/content';
+
+export const prerender = false;
+Astro.response.status = 404;
+const content = await getContent();
+---
+<PageView page={null} content={content} />

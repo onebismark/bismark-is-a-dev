@@ -8,6 +8,7 @@ import { defaults, type SiteContent } from '../content/defaults';
 import { projectSlug, hasStory, type Post, type Project } from '../lib/supabase';
 import { tilNotes } from '../lib/til';
 import { cvSettings, cvPages, firstShown } from '../lib/cv';
+import { sectionOn, isOn, hiddenPages } from '../lib/page-switch';
 import type { Repo } from '../lib/github';
 
 interface Props { content: SiteContent; posts: Post[]; projects: Project[] | null; photos: { url: string; alt: string }[]; repos: Repo[] }
@@ -18,6 +19,9 @@ const show = { ...defaults.home.space.show, ...(home.space?.show ?? {}) };
 const study = { ...defaults.home.space.studying, ...(home.space?.studying ?? {}) };
 const mm = { ...defaults.home.space.markmix, ...(home.space?.markmix ?? {}) };
 const so = { ...defaults.home.space.signoff, ...(home.space?.signoff ?? {}) };
+// Buttons to pages switched off in Dashboard → Pages are hidden.
+const hiddenSet = await hiddenPages();
+const on = (href?: string) => !!href && isOn(href, content, hiddenSet);
 const learn = { ...defaults.home.space.learning, ...(home.space?.learning ?? {}) };
 const learnItems = (learn.items ?? []).filter((i) => i?.name).slice(0, 5);
 const cv = cvSettings(content);
@@ -45,7 +49,7 @@ const clean = (s: string | undefined, fallback: string) => (s || fallback).repla
 // Other quick facts (Based in, Values…) fill the Studying card; the study and studio ones are shown elsewhere.
 const moreFacts = (home.facts ?? []).filter((f) => f.value && !/stud(y|ying|io)/i.test(f.label)).slice(0, 3);
 // Grid balance: without photos, Setup is wide (two columns) next to Markmix; with photos, Markmix becomes a full-width strip.
-const hasPhotos = show.photos && pics.length > 0;
+const hasPhotos = show.photos && sectionOn(content, 'photography') && pics.length > 0;
 const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 ---
 <section class="me wrap" aria-labelledby="me-title">
@@ -66,7 +70,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
     {roles.length > 0 && <ul class="roles" aria-label="What I do">{roles.map((r) => <li>{r}</li>)}</ul>}
     {home.intro && <p class="lead">{home.intro}</p>}
     <div class="links">
-      {home.ctaPrimary?.label && <a class="btn btn-primary" href={home.ctaPrimary.href} rel={ext(home.ctaPrimary.href)}>{home.ctaPrimary.label}</a>}
+      {home.ctaPrimary?.label && on(home.ctaPrimary.href) && <a class="btn btn-primary" href={home.ctaPrimary.href} rel={ext(home.ctaPrimary.href)}>{home.ctaPrimary.label}</a>}
       {cvHome && cv.linkOnHome && <a class="pill cv" href={cvHome.href}>CV</a>}
       {socials.map((s) => <a class="pill" href={s.href} rel="me noopener" target="_blank">{s.label}<span class="sr-only"> (opens in a new tab)</span></a>)}
     </div>
@@ -94,11 +98,10 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
         <p class="big">{study.value}</p>
         {study.detail && <p class="muted">{study.detail}</p>}
         {moreFacts.length > 0 && <dl class="facts">{moreFacts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
-        <span class="glyph" aria-hidden="true">✎</span>
       </article>
     )}
 
-    {show.writing && latest.length > 0 && (
+    {show.writing && sectionOn(content, 'blog') && latest.length > 0 && (
       <article class="card writing">
         <p class="label">Latest writing</p>
         <ul>{latest.map((p) => <li><a href={`/blog/${p.slug}`}>{p.title}</a><small>{day(p.published_at ?? p.created_at)}</small></li>)}</ul>
@@ -106,7 +109,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
       </article>
     )}
 
-    {show.projects && projectList.length > 0 && (
+    {show.projects && sectionOn(content, 'projects') && projectList.length > 0 && (
       <article class="card projects span2">
         <p class="label">Things I've made</p>
         <ul>{projectList.map((p) => (
@@ -143,7 +146,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
           <li><a href={r.url} rel="noopener" target="_blank">
             <span class="repo">{r.name}</span>
             {r.description && <span class="desc">{r.description}</span>}
-            <span class="meta">{r.language && <span>{r.language}</span>}{r.stars > 0 && <span>★ {r.stars}</span>}<span>updated {ago(r.pushed)}</span></span>
+            <span class="meta">{r.language && <span>{r.language}</span>}{r.stars > 0 && <span>{r.stars} {r.stars === 1 ? 'star' : 'stars'}</span>}<span>updated {ago(r.pushed)}</span></span>
           </a></li>
         ))}</ul>
         <a class="more" href={`https://github.com/${gh.username}`} rel="noopener" target="_blank">@{gh.username} on GitHub →</a>
@@ -158,7 +161,7 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
       </article>
     )}
 
-    {show.photos && pics.length > 0 && (
+    {show.photos && sectionOn(content, 'photography') && pics.length > 0 && (
       <a class="card photos span2" href="/photography" aria-label="Photography">
         <p class="label">Photography</p>
         <div class="strip">{pics.map((p) => <img src={p.url} alt={p.alt || ''} width="240" height="240" loading="lazy" decoding="async" />)}</div>
@@ -180,8 +183,8 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
     <h2 id="hello-title">{so.title} <em>{so.titleAccent}</em></h2>
     {so.text && <p>{so.text}</p>}
     <div class="links">
-      {so.primary?.label && <a class="btn btn-primary" href={so.primary.href} rel={ext(so.primary.href)}>{so.primary.label}</a>}
-      {so.secondary?.label && <a class="btn btn-ghost" href={so.secondary.href} rel={ext(so.secondary.href)}>{so.secondary.label}</a>}
+      {so.primary?.label && on(so.primary.href) && <a class="btn btn-primary" href={so.primary.href} rel={ext(so.primary.href)}>{so.primary.label}</a>}
+      {so.secondary?.label && on(so.secondary.href) && <a class="btn btn-ghost" href={so.secondary.href} rel={ext(so.secondary.href)}>{so.secondary.label}</a>}
     </div>
   </section>
 )}
@@ -238,7 +241,6 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
   .now li strong { color: var(--text-strong); font-weight: 600; }
   .now li span { color: var(--muted2); font-size: .92rem; line-height: 1.55; }
   .study { background: linear-gradient(160deg, var(--gold-soft), transparent 60%), var(--surface); }
-  .glyph { position: absolute; right: 1.1rem; bottom: .7rem; font-size: 2.6rem; color: var(--gold); opacity: .25; }
   .writing li { display: grid; gap: .1rem; }
   .writing a { color: var(--text-strong); font-weight: 600; text-decoration: none; line-height: 1.35; }
   .writing a:hover { color: var(--gold); }

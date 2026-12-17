@@ -15,7 +15,7 @@ export const GET: APIRoute = async ({ params, url }) => {
   if (!db || !/^[0-9a-f-]{36}$/i.test(token)) return page('Link not valid', 'This link is incomplete or has expired.');
   if (params.action === 'confirm') {
     const { data } = await db.from('subscribers').update({ status: 'confirmed', confirmed_at: new Date().toISOString() }).eq('token', token).select('id').maybeSingle();
-    return data ? page("You're subscribed 🎉", "Thanks for confirming. You'll get an email when a new post is published.") : page('Link not valid', 'This confirmation link is invalid.');
+    return data ? page("You're subscribed", "Thanks for confirming. You'll get an email when a new post is published.") : page('Link not valid', 'This confirmation link is invalid.');
   }
   if (params.action === 'unsubscribe') {
     await db.from('subscribers').update({ status: 'unsubscribed' }).eq('token', token);
