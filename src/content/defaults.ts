@@ -433,10 +433,10 @@ export const defaults: SiteContent = {
   emails: {
     contactAutoReply: true,
     contactSubject: 'Thanks for getting in touch',
-    contactBody: "Hi {name},\n\nThanks for your message. I've received it and will reply within 24–48 hours.\n\nFor reference, here's what you sent:\n\n{message}",
+    contactBody: "Hi {name},\n\nThanks for your message. I've received it and usually reply within 24 hours.\n\nFor reference, here's what you sent:\n\n{message}",
     guestAutoReply: true,
     guestSubject: 'We received your guest post: {title}',
-    guestBody: 'Hi {name},\n\nThanks for submitting "{title}". I review every submission personally and will get back to you within 5–7 business days.',
+    guestBody: 'Hi {name},\n\nThanks for submitting "{title}". I review every submission personally and will get back to you within 3 days.',
     signature: '— Bismark Agyapong\nhttps://lordbismark.me',
     newsletterSignupTitle: 'Get new posts by email',
     newsletterSignupText: 'An occasional email when I publish something new. No spam, unsubscribe anytime.',
