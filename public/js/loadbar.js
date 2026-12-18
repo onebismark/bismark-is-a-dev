@@ -1,14 +1,16 @@
 /*! Loading bar: a thin line at the top of the page that shows something is happening
  * after you click a link, submit a form, or while the app is busy.
  * Colour: <script src="…/loadbar.js" data-color="#6C63FF"></script>, or a CSS variable
- * such as data-color="--accent" to follow the site's theme.
+ * such as data-color="--accent" to follow the site's theme. When bundled as a module, set the
+ * colour with <meta name="loadbar-color" content="--accent">.
  * In app code: LoadBar.start(); LoadBar.done(); or LoadBar.track(promise).
  * Uses only inline style properties, so it works with a strict Content-Security-Policy. */
 (function () {
   'use strict';
   if (window.LoadBar) return;
   var me = document.currentScript;
-  var color = (me && me.getAttribute('data-color')) || '#6C63FF';
+  var meta = document.querySelector('meta[name="loadbar-color"]');
+  var color = (me && me.getAttribute('data-color')) || (meta && meta.content) || '#6C63FF';
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var bar = null, value = 0, busy = 0, trickle = null, showTimer = null, hideTimer = null;
 
