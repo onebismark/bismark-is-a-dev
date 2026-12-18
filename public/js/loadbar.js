@@ -1,6 +1,7 @@
 /*! Loading bar: a thin line at the top of the page that shows something is happening
  * after you click a link, submit a form, or while the app is busy.
- * Colour: <script src="…/loadbar.js" data-color="#6C63FF"></script>
+ * Colour: <script src="…/loadbar.js" data-color="#6C63FF"></script>, or a CSS variable
+ * such as data-color="--accent" to follow the site's theme.
  * In app code: LoadBar.start(); LoadBar.done(); or LoadBar.track(promise).
  * Uses only inline style properties, so it works with a strict Content-Security-Policy. */
 (function () {
@@ -11,6 +12,12 @@
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var bar = null, value = 0, busy = 0, trickle = null, showTimer = null, hideTimer = null;
 
+  function paint() {
+    var c = color;
+    if (c.indexOf('--') === 0) c = getComputedStyle(document.documentElement).getPropertyValue(c).trim() || '#6C63FF';
+    bar.style.background = c;
+    bar.style.boxShadow = '0 0 10px ' + c + ', 0 0 4px ' + c;
+  }
   function el() {
     if (bar) return bar;
     bar = document.createElement('div');
@@ -18,8 +25,6 @@
     var s = bar.style;
     s.position = 'fixed'; s.top = '0'; s.left = '0'; s.height = '3px'; s.width = '100%';
     s.zIndex = '2147483647'; s.pointerEvents = 'none';
-    s.background = color;
-    s.boxShadow = '0 0 10px ' + color + ', 0 0 4px ' + color;
     s.transformOrigin = '0 50%'; s.transform = 'scaleX(0)'; s.opacity = '0';
     s.transition = still ? 'opacity .2s' : 'transform .25s ease, opacity .3s ease';
     (document.body || document.documentElement).appendChild(bar);
@@ -29,6 +34,7 @@
   function show() {
     clearTimeout(hideTimer);
     var b = el();
+    paint();
     b.style.opacity = '1';
     if (value === 0) set(still ? 0.6 : 0.08);
     clearInterval(trickle);
