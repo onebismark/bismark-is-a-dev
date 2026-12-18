@@ -214,6 +214,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
       initTheme();
     </script>
 
+    <script is:inline src="/js/loadbar.js" data-color="#cfaa5a" defer></script>
     {!bare && !preview && <script is:inline src="/js/hit.js" defer></script>}
 
     {turnstileKey && !bare && <script is:inline src="/js/turnstile-forms.js" data-sitekey={turnstileKey} defer></script>}
