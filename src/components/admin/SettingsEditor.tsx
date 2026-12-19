@@ -5,7 +5,7 @@ import { defaults, type SettingsKey } from '../../content/defaults';
 import { merge } from '../../lib/content-merge';
 import { publish } from './publish';
 import { pickMedia } from './Media';
-import { showHistory, openPreview } from './extras';
+import { showHistory, openPreview, clearDraft, LivePreview, SETTINGS_PREVIEW } from './extras';
 import { ContrastCheck } from './Contrast';
 import { useUnsaved } from './unsaved';
 import { RestoreBanner } from './Restore';
@@ -19,6 +19,8 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref, fallback 
   const [customised, setCustomised] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const previewPath = fallback ? null : SETTINGS_PREVIEW[settingsKey] ?? null;
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     db()!.from('settings').select('value').eq('key', settingsKey).maybeSingle().then(({ data, error }) => {
@@ -39,6 +41,7 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref, fallback 
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
     setSaved(JSON.stringify(value)); setCustomised(true);
+    void clearDraft(`settings:${settingsKey}`);
     if (fallback) { setMsg({ kind: 'ok', text: 'Saved. It’s live on the site now (visitors see it next time they open or refresh it).' }); return; }
     setMsg({ kind: 'ok', text: await publish(({ home: ['/'], blog: ['/blog'], tools: ['/'], projects_page: ['/projects'], photography: ['/photography'], links: ['/links'], til: ['/til'], cv: ['/cv'] } as Record<string, string[]>)[settingsKey] ?? []) });
   }
@@ -60,9 +63,8 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref, fallback 
         <p class="adm-muted adm-small">{intro} {customised ? '' : <em>(showing built-in content)</em>}</p>
         <div class="adm-actions">
           {viewHref && <a class="adm-btn" href={viewHref.startsWith("/") ? siteUrl(viewHref) : viewHref} target="_blank" rel="noopener">View ↗</a>}
-          {['home', 'site', 'theme'].includes(settingsKey) && (
-            <button class="adm-btn" title="See your unsaved changes on the homepage" onClick={() => openPreview(`settings:${settingsKey}`, value, '')}>Preview</button>
-          )}
+          {previewPath !== null && <button class="adm-btn" aria-pressed={live} title="See your changes beside the editor as you type (not live until you save)" onClick={() => setLive(!live)}>{live ? 'Hide preview' : 'Live preview'}</button>}
+          {previewPath !== null && <button class="adm-btn" title="Open your unsaved changes in a new tab" onClick={() => openPreview(`settings:${settingsKey}`, value, previewPath)}>Preview ↗</button>}
           <button class="adm-btn" onClick={() => showHistory('settings', settingsKey, intro?.split('.')[0] || settingsKey, (d) => {
             setValue(merge(base, d.value ?? {}) as Record<string, any>);
             setMsg({ kind: 'ok', text: 'Older version loaded. Review it, then click Save & publish to make it live.' });
@@ -73,10 +75,15 @@ export function SettingsEditor({ settingsKey, schema, intro, viewHref, fallback 
       </div>
       <RestoreBanner storageKey={`settings:${settingsKey}`} current={JSON.parse(saved)} onRestore={(v: Record<string, any>) => setValue(merge(base, v) as Record<string, any>)} />
       {msg && <p class={`adm-msg ${msg.kind}`} role="status">{msg.text}</p>}
-      <div class="adm-card">
-        <Fields schema={schema} value={value} onChange={setValue} pickImage={pickMedia} />
+      <div class={live ? 'adm-has-live' : undefined}>
+        <div>
+          <div class="adm-card">
+            <Fields schema={schema} value={value} onChange={setValue} pickImage={pickMedia} />
+          </div>
+          {settingsKey === 'theme' && <ContrastCheck theme={value as any} />}
+        </div>
+        {live && previewPath !== null && <LivePreview draftKey={`settings:${settingsKey}`} value={value} path={previewPath} onClose={() => setLive(false)} />}
       </div>
-      {settingsKey === 'theme' && <ContrastCheck theme={value as any} />}
     </div>
   );
 }

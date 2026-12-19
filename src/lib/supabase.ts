@@ -123,6 +123,17 @@ export async function getPublishedPosts(): Promise<Post[]> {
 
 export async function getPost(slug: string): Promise<Post | null> {
   try {
+    // Dashboard preview: the post as you're editing it (drafts and scheduled posts too).
+    const { inPreview } = await import('./preview-scope');
+    if (inPreview()) {
+      const admin = serviceClient();
+      if (admin) {
+        const { loadDrafts } = await import('./content');
+        const { data: saved } = await admin.from('posts').select('*').eq('slug', slug).maybeSingle();
+        const draft = (await loadDrafts(`post:${slug}`, { '': (saved as Post | null)?.updated_at }))[''] as Post | undefined;
+        return draft ? ({ ...((saved as Post) ?? {}), ...draft } as Post) : ((saved as Post) ?? null);
+      }
+    }
     const db = publicClient();
     if (!db) return null;
     const { data, error } = await db.from('posts').select('*').eq('slug', slug).eq('status', 'published')

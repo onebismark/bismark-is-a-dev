@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { serviceClient } from '../../lib/supabase';
+import { serviceClient, getProjects, hasStory, projectSlug } from '../../lib/supabase';
 import { listPages } from '../../lib/content';
 import { json } from '../../lib/api';
 import { isAdminToken, bearer } from '../../lib/admin-auth';
@@ -30,12 +30,14 @@ export const POST: APIRoute = async ({ request, site }) => {
   const pages = await listPages();
   const { data: posts } = await db.from('posts').select('slug').eq('status', 'published');
   const { data: albums } = await db.from('albums').select('slug');
+  const projects = await getProjects();
   const paths = [
     '/', '/blog', '/projects', '/search', '/links', '/til', '/cv', '/cv/academic', '/cv/work', '/sitemap.xml', '/rss.xml', '/search.json',
     ...pages.map((p) => `/${p.slug}`),
     ...(posts ?? []).map((p: { slug: string }) => `/blog/${p.slug}`),
     '/photography',
     ...(albums ?? []).map((a: { slug: string }) => `/photography/${a.slug}`),
+    ...(projects ?? []).filter(hasStory).map((p) => `/projects/${projectSlug(p)}`),
   ];
   const unique = [...new Set(paths)];
   const results = await Promise.allSettled(

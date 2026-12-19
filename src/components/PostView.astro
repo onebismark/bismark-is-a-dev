@@ -1,4 +1,5 @@
 ---
+import { inPreview } from '../lib/preview-scope';
 import { responsive, fluid, sized } from '../lib/img';
 import Layout from '../layouts/Layout.astro';
 import type { Post } from '../lib/supabase';
@@ -9,7 +10,8 @@ import Newsletter from './Newsletter.astro';
 import CommentsSection from './CommentsSection.astro';
 
 interface Props { post: Post | null; slug: string; content?: SiteContent; preview?: boolean }
-const { post, slug, content, preview = false } = Astro.props;
+const { post, slug, content, preview: previewProp = false } = Astro.props;
+const preview = previewProp || inPreview();
 const html = post ? renderMarkdown(post.content) : '';
 const url = new URL(`/blog/${slug}`, Astro.site).href;
 const description = post ? (post.seo_description || post.excerpt || autoDescription(post.content)) : '';

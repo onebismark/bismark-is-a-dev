@@ -1,4 +1,5 @@
 ---
+import { inPreview, previewToken as scopeToken } from '../lib/preview-scope';
 import Layout from '../layouts/Layout.astro';
 import type { SitePage } from '../lib/content';
 import type { SiteContent } from '../content/defaults';
@@ -12,7 +13,9 @@ const responsiveCss = (css: string) => css
   .replace(/(?<!\()max-width:\s*(\d{3,})px/g, (_m, n) => `max-width: ${Number(n) / 16}rem`);
 
 interface Props { page: SitePage | null; content: SiteContent; preview?: boolean; previewToken?: string | null }
-const { page, content, preview = false, previewToken = null } = Astro.props;
+const { page, content, preview: previewProp = false, previewToken: tokenProp = null } = Astro.props;
+const preview = previewProp || inPreview();
+const previewToken = tokenProp ?? scopeToken();
 // The page's own scripts are loaded from /api/page-js rather than written into the page (see page-script.ts).
 const parts = page ? splitPageScripts(page) : { html: '', js: '' };
 const scriptSrc = parts.js

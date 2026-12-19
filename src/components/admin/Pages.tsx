@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { db, slugify, fmtDate, friendlyError } from './db';
 import { publish } from './publish';
 import { pickMedia } from './Media';
-import { showHistory, openPreview } from './extras';
+import { showHistory, openPreview, clearDraft, LivePreview } from './extras';
 import { useUnsaved } from './unsaved';
 import { RestoreBanner } from './Restore';
 import seedPages from '../../content/seed-pages.json';
@@ -234,7 +234,9 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
   const dirty = () => JSON.stringify(current()) !== savedJson;
   // The visual editor lives in an iframe, so check for changes on a short timer.
   const [isDirty, setIsDirty] = useState(false);
-  useEffect(() => { const t = setInterval(() => setIsDirty(dirty()), 2000); return () => clearInterval(t); });
+  const [live, setLive] = useState(false);
+  const [liveVal, setLiveVal] = useState<ReturnType<typeof current> | null>(null);
+  useEffect(() => { const t = setInterval(() => { setIsDirty(dirty()); if (live) { const d = current(); setLiveVal((v) => (JSON.stringify(v) === JSON.stringify(d) ? v : d)); } }, live ? 1200 : 2000); return () => clearInterval(t); });
   const draftKey = `page:${isNew ? 'new' : page.slug}`;
   useUnsaved(draftKey, isDirty, current);
 
@@ -256,6 +258,7 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
     setBusy(false);
     if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
     setP(row as Page); setSavedJson(JSON.stringify(row)); setIsDirty(false);
+    void clearDraft(`page:${slug}`);
     setMsg({ kind: 'ok', text: `${published ? '' : 'Page hidden. '}${await publish(published ? [`/${slug}`] : [])}` });
     if (isNew) onClose();
   }
@@ -304,12 +307,14 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
   }
 
   return (
-    <div class="adm-editor">
+    <div class={`adm-editor${live ? ' adm-live-pad' : ''}`}>
+      {live && liveVal && <LivePreview float draftKey={`page:${isNew ? slugify(liveVal.slug || liveVal.title) || 'new' : page.slug}`} value={liveVal} path={isNew ? slugify(liveVal.slug || liveVal.title) || 'new' : page.slug} onClose={() => setLive(false)} />}
       <div class="adm-toolbar adm-sticky">
         <button class="adm-btn" onClick={() => { if (!dirty() || confirm('Leave without saving your changes?')) onClose(); }}>← All pages</button>
         <div class="adm-actions">
           {!isNew && p.published && <a class="adm-btn" href={siteUrl(`/${p.slug}`)} target="_blank" rel="noopener">View ↗</a>}
-          <button class="adm-btn" title="See your unsaved changes" onClick={() => { const d = current(); const slug = isNew ? slugify(d.slug || d.title) : d.slug; openPreview(`page:${slug}`, d, slug); }}>Preview</button>
+          <button class="adm-btn" aria-pressed={live} title="See your changes beside the editor as you type" onClick={() => { setLiveVal(current()); setLive(!live); }}>{live ? 'Hide preview' : 'Live preview'}</button>
+          <button class="adm-btn" title="See your unsaved changes in a new tab" onClick={() => { const d = current(); const slug = isNew ? slugify(d.slug || d.title) : d.slug; openPreview(`page:${slug}`, d, slug); }}>Preview ↗</button>
           {!isNew && <button class="adm-btn" onClick={() => showHistory('pages', p.slug, p.title.split(' — ')[0], (d) => {
             setP({ ...p, ...d } as Page); setTab('html');
             setMsg({ kind: 'ok', text: 'Older version loaded. Check it, then click Save & publish to make it live.' });
