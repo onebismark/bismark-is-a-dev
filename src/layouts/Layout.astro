@@ -7,6 +7,7 @@ import { getContent, themeCss } from '../lib/content';
 import { hiddenPages, onLinks } from '../lib/page-switch';
 import themeInit from '../lib/theme-init.js?raw';
 import { clip, verificationCode } from '../lib/text';
+import { inPreview } from '../lib/preview-scope';
 import { shareFor, cardVersion, ogImagePath, isImageUrl, previewImage, SHARE_LIMITS } from '../lib/share';
 import type { SiteContent } from '../content/defaults';
 import syne800 from '@fontsource/syne/files/syne-latin-800-normal.woff2?url';
@@ -60,7 +61,7 @@ const {
   footer = true,
   nav = true,
   jsonLd,
-  preview = false,
+  preview: previewProp = false,
   ogKicker = '',
   ogImageUrl,
   ogImageAlt,
@@ -73,6 +74,7 @@ const title = String(rawTitle)
   .replace(/\s*•\s*Markmix (Digital|Studios)( Limited)?\s*$/i, '')
   .replace(/\s+—\s+Markmix (Digital|Studios)( Limited)?\s*$/i, ' — Lord Bismark');
 const metaDescription = clip(description, 160);
+const preview = previewProp || inPreview();
 const indexable = !(noindex || preview);
 const base = (Astro.site?.href ?? 'https://lordbismark.me/').replace(/\/$/, '');
 

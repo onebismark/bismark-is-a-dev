@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { render } from 'preact';
 import { db, fmtDate, friendlyError } from './db';
 
@@ -13,8 +13,74 @@ export async function openPreview(draftKey: string, value: unknown, path: string
   const win = window.open('about:blank', '_blank'); // open now so pop-up blockers allow it
   const { error } = await db()!.from('drafts').upsert({ key: draftKey, value, updated_at: new Date().toISOString() });
   if (error) { win?.close(); alert(friendlyError(error.message)); return; }
-  const url = `/preview/${path.replace(/^\/+/, '')}?t=${encodeURIComponent(await accessToken())}`;
+  const clean = path.replace(/^\/+|\/+$/g, '');
+  const url = `/preview${clean ? `/${clean}` : ''}?t=${encodeURIComponent(await accessToken())}`;
   if (win) win.location.href = url; else location.href = url;
+}
+
+/** Forget a preview draft once the real thing is saved (old drafts are ignored anyway). */
+export async function clearDraft(draftKey: string) {
+  try { await db()!.from('drafts').delete().eq('key', draftKey); } catch { /* fine: newer saves win over drafts */ }
+}
+
+/** Where each settings section shows on the site, for Preview and Live preview. */
+export const SETTINGS_PREVIEW: Record<string, string> = {
+  home: '', site: '', theme: '', tools: 'tools', blog: 'blog', projects_page: 'projects', photography: 'photography',
+  links: 'links', til: 'til', cv: 'cv', notfound: 'this-page-does-not-exist', share: '',
+};
+
+/**
+ * Live preview beside the editor: the real page with your unsaved changes, redrawn a moment
+ * after you stop typing. Keeps your place on the page between redraws.
+ */
+export function LivePreview({ draftKey, value, path, onClose, float = false }: { draftKey: string; value: unknown; path: string; onClose: () => void; /** Pinned to the right of the screen (editors with their own layout). */ float?: boolean }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [state, setState] = useState<'saving' | 'loading' | 'ready' | 'error'>('saving');
+  const [err, setErr] = useState('');
+  const [device, setDevice] = useState<'phone' | 'desktop'>(() => (innerWidth < 1100 ? 'phone' : 'desktop'));
+  const [n, setN] = useState(0);
+  const [small, setSmall] = useState(false);
+  useEffect(() => { document.body.classList.add('adm-live-on'); return () => document.body.classList.remove('adm-live-on'); }, []);
+  const json = JSON.stringify(value);
+  const url = useRef('');
+  useEffect(() => {
+    let stop = false;
+    const t = setTimeout(async () => {
+      setState('saving');
+      const { error } = await db()!.from('drafts').upsert({ key: draftKey, value, updated_at: new Date().toISOString() });
+      if (stop) return;
+      if (error) { setErr(friendlyError(error.message)); setState('error'); return; }
+      const f = frame.current;
+      let y = 0;
+      try { y = f?.contentWindow?.scrollY ?? 0; } catch { /* other site */ }
+      const clean = path.replace(/^\/+|\/+$/g, '');
+      url.current = `/preview${clean ? `/${clean}` : ''}?t=${encodeURIComponent(await accessToken())}&_=${Date.now()}`;
+      if (!f) return;
+      setState('loading');
+      f.onload = () => { try { f.contentWindow?.scrollTo(0, y); } catch { /* ignore */ } setState('ready'); };
+      f.src = url.current;
+    }, n === 0 && !url.current ? 0 : 900);
+    return () => { stop = true; clearTimeout(t); };
+  }, [json, path, n]);
+  return (
+    <aside class={`adm-live${float ? ' float' : ''}${small ? ' small' : ''}`} aria-label="Live preview">
+      <div class="adm-live-bar">
+        <strong>Live preview</strong>
+        <span class="adm-muted adm-small" role="status">{state === 'saving' ? 'Updating…' : state === 'loading' ? 'Loading…' : state === 'error' ? err : 'Up to date · not live yet'}</span>
+        <span class="adm-actions">
+          <button type="button" class="adm-btn sm adm-live-dev" aria-pressed={device === 'phone'} onClick={() => setDevice('phone')}>Phone</button>
+          <button type="button" class="adm-btn sm adm-live-dev" aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}>Desktop</button>
+          <button type="button" class="adm-btn sm" onClick={() => setN(n + 1)} title="Redraw now">↻</button>
+          <button type="button" class="adm-btn sm" onClick={() => url.current && window.open(url.current, '_blank')}>New tab ↗</button>
+          <button type="button" class="adm-btn sm adm-live-min" aria-expanded={!small} onClick={() => setSmall(!small)}>{small ? 'Show' : 'Minimise'}</button>
+          <button type="button" class="adm-btn sm" onClick={onClose} aria-label="Close live preview">✕</button>
+        </span>
+      </div>
+      <div class={`adm-live-stage ${device}`}>
+        <iframe ref={frame} title="Live preview of your unsaved changes" />
+      </div>
+    </aside>
+  );
 }
 
 interface Revision { id: number; action: string; data: Record<string, any>; created_at: string }

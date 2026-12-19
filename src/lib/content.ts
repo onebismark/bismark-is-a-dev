@@ -3,6 +3,7 @@ import { MOVED_PATHS } from './moved.mjs';
 import { markmix } from './markmix';
 import seedPages from '../content/seed-pages.json';
 import { publicClient, serviceClient } from './supabase';
+import { inPreview } from './preview-scope';
 
 export interface SitePage {
   slug: string;
@@ -28,11 +29,19 @@ export const reader = () => serviceClient() ?? publicClient();
 
 let cache: { at: number; value: SiteContent } | null = null;
 
-async function loadDrafts(prefix: string): Promise<Record<string, unknown>> {
+/**
+ * Unsaved drafts from the dashboard's Preview, keyed by what follows the prefix. A draft only counts
+ * while it is newer than the saved version (savedAt), so an old preview never hides newer saved work.
+ */
+export async function loadDrafts(prefix: string, savedAt: Record<string, string | null | undefined> = {}): Promise<Record<string, unknown>> {
   const db = serviceClient();
   if (!db) return {};
-  const { data } = await db.from('drafts').select('key,value').like('key', `${prefix}%`);
-  return Object.fromEntries((data ?? []).map((r: { key: string; value: unknown }) => [r.key.slice(prefix.length), r.value]));
+  const { data } = await db.from('drafts').select('key,value,updated_at').like('key', `${prefix}%`);
+  const fresh = (data ?? []).filter((r: { key: string; updated_at: string | null }) => {
+    const saved = savedAt[r.key.slice(prefix.length)];
+    return !saved || !r.updated_at || new Date(r.updated_at).getTime() > new Date(saved).getTime();
+  });
+  return Object.fromEntries(fresh.map((r: { key: string; value: unknown }) => [r.key.slice(prefix.length), r.value]));
 }
 
 /**
@@ -69,21 +78,26 @@ function fixMovedLinks(content: SiteContent): SiteContent {
 }
 
 export async function getContent(opts: { preview?: boolean } = {}): Promise<SiteContent> {
-  if (!opts.preview && cache && Date.now() - cache.at < 5_000) return cache.value;
+  const preview = opts.preview || inPreview();
+  if (!preview && cache && Date.now() - cache.at < 5_000) return cache.value;
   let saved: Record<string, unknown> = {};
+  const savedAt: Record<string, string> = {};
   try {
     const db = reader();
     if (db) {
-      const { data, error } = await db.from('settings').select('key,value').in('key', SETTINGS_KEYS);
+      const { data, error } = await db.from('settings').select('key,value,updated_at').in('key', SETTINGS_KEYS);
       if (error) console.error('[content] settings', error.message);
-      else saved = Object.fromEntries((data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
+      else {
+        saved = Object.fromEntries((data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
+        for (const r of (data ?? []) as { key: string; updated_at: string }[]) savedAt[r.key] = r.updated_at;
+      }
     }
-    if (opts.preview) saved = { ...saved, ...(await loadDrafts('settings:')) };
+    if (preview) saved = { ...saved, ...(await loadDrafts('settings:', savedAt)) };
   } catch (e) {
     console.error('[content] settings', e);
   }
   const value = fixMovedLinks(Object.fromEntries(SETTINGS_KEYS.map((k) => [k, merge(defaults[k], saved[k])])) as unknown as SiteContent);
-  if (!opts.preview) cache = { at: Date.now(), value };
+  if (!preview) cache = { at: Date.now(), value };
   return value;
 }
 
@@ -96,13 +110,15 @@ export async function getPage(slug: string, opts: { preview?: boolean } = {}): P
   if (RESERVED_SLUGS.includes(clean)) return null;
   const fallback = seeds.find((p) => p.slug === clean) ?? null;
   try {
-    if (opts.preview) {
-      const draft = (await loadDrafts(`page:${clean}`))[''] as SitePage | undefined;
-      if (draft) return { ...(fallback ?? ({} as SitePage)), ...draft, slug: clean, published: true };
-    }
+    const preview = opts.preview || inPreview();
     const db = reader();
     if (!db) return fallback;
     const { data, error } = await db.from('pages').select('*').eq('slug', clean).maybeSingle();
+    if (preview) {
+      const draft = (await loadDrafts(`page:${clean}`, { '': (data as { updated_at?: string } | null)?.updated_at }))[''] as SitePage | undefined;
+      if (draft) return { ...(fallback ?? ({} as SitePage)), ...((data as SitePage) ?? {}), ...draft, slug: clean, published: true };
+      if (data) return data as SitePage; // hidden pages show in previews too
+    }
     if (error) { console.error('[content] page', error.message); return fallback; }
     if (data) return (data as SitePage).published ? (data as SitePage) : null; // hidden in the dashboard
     return fallback;

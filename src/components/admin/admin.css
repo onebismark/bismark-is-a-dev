@@ -517,3 +517,33 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 .adm-count.over { color: var(--red); }
 .adm-share-sample { display: grid; gap: .35rem; margin-bottom: 1rem; max-width: 640px; }
 .adm-share-sample img { width: 100%; aspect-ratio: 1200/630; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); object-fit: cover; }
+
+/* ── Live preview beside the editor ── */
+.adm-has-live { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 46%); gap: 1rem; align-items: start; }
+.adm-live { position: sticky; top: .75rem; height: calc(100vh - 1.5rem); display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.adm-live-bar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .55rem .7rem; border-bottom: 1px solid var(--border); }
+.adm-live-bar .adm-actions { margin-left: auto; }
+.adm-live-bar [aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.adm-live-stage { background: var(--surface2); overflow: auto; display: grid; justify-items: center; }
+.adm-live-stage iframe { border: 0; width: 100%; height: 100%; background: #fff; }
+.adm-live-stage.phone iframe { width: 390px; max-width: 100%; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+@media (max-width: 1000px) {
+  .adm-has-live { grid-template-columns: 1fr; }
+  .adm-live { position: fixed; inset: auto 0 0 0; top: 30vh; height: auto; z-index: 60; border-radius: 14px 14px 0 0; box-shadow: 0 -12px 40px rgba(0,0,0,.25); }
+}
+
+.adm-live.float { position: fixed; top: .75rem; right: .75rem; bottom: .75rem; width: min(46vw, 780px); height: auto; z-index: 50; box-shadow: 0 18px 50px -20px rgba(0,0,0,.35); }
+.adm-live-pad { margin-right: calc(min(46vw, 780px) + .5rem); }
+@media (max-width: 1000px) { .adm-live.float { inset: 30vh 0 0 0; width: auto; } .adm-live-pad { margin-right: 0; } }
+
+/* Phones: the preview takes the lower half, the form scrolls above it; Minimise shrinks it to its bar. */
+.adm-live-min { display: none; }
+@media (max-width: 1000px) {
+  .adm-live, .adm-live.float { inset: 50vh 0 0 0; top: 50vh; }
+  .adm-live.small { top: auto; height: auto; grid-template-rows: auto; }
+  .adm-live.small .adm-live-stage { display: none; }
+  .adm-live-min { display: inline-flex; }
+  body.adm-live-on .adm-body { padding-bottom: 52vh; }
+}
+body.adm-live-on .adm-body { max-width: none; }
+@media (max-width: 1000px) { .adm-live-dev { display: none; } .adm-live-stage.phone iframe { width: 100%; border: 0; } .adm-live-bar { padding: .45rem .6rem; gap: .4rem; } }

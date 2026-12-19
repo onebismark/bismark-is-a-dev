@@ -4,7 +4,7 @@ import { marked } from 'marked';
 import { db, slugify, fmtDate, words } from './db';
 import type { Nav } from './AdminApp';
 import { publish } from './publish';
-import { showHistory, openPreview, accessToken } from './extras';
+import { showHistory, openPreview, accessToken, clearDraft, LivePreview } from './extras';
 import { useUnsaved } from './unsaved';
 import { RestoreBanner } from './Restore';
 import { useSelection, BulkBar } from './Bulk';
@@ -136,6 +136,9 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
     return next;
   });
 
+  const [live, setLive] = useState(false);
+  const liveSlug = slugify(p.slug || p.title);
+
   async function save(status?: 'draft' | 'published') {
     const data = { ...p, status: status ?? p.status };
     if (!data.title.trim()) { setMsg({ kind: 'error', text: 'Add a title.' }); return; }
@@ -157,17 +160,20 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
     }
     setP(saved as Post);
     setSavedJson(JSON.stringify(saved));
+    void clearDraft(`post:${(saved as Post).slug}`);
     setSlugTouched(true);
     setMsg({ kind: 'ok', text: data.status === 'published' ? `Published. ${await publish([`/blog/${data.slug}`, '/blog'])}` : 'Saved as draft.' });
   }
 
   return (
-    <div class="adm-editor">
+    <div class={`adm-editor${live ? ' adm-live-pad' : ''}`}>
+      {live && <LivePreview float draftKey={`post:${liveSlug}`} value={{ ...p, slug: liveSlug, created_at: p.published_at ?? new Date().toISOString() }} path={`blog/${liveSlug}`} onClose={() => setLive(false)} />}
       <div class="adm-toolbar">
         <button class="adm-btn" onClick={() => { if (JSON.stringify(p) === savedJson || confirm('Leave without saving? A copy of your changes is kept on this device.')) onClose(); }}>← Back to posts</button>
         <div class="adm-actions">
           {p.id && p.status === 'published' && !scheduled && <a class="adm-btn" href={siteUrl(`/blog/${p.slug}`)} target="_blank" rel="noopener">View live ↗</a>}
-          <button class="adm-btn" onClick={() => { const slug = slugify(p.slug || p.title); openPreview(`post:${slug}`, { ...p, slug, created_at: p.published_at ?? new Date().toISOString(), updated_at: new Date().toISOString() }, `blog/${slug}`); }}>Preview</button>
+          <button class="adm-btn" aria-pressed={live} title="See the post beside the editor as you type" onClick={() => setLive(!live)}>{live ? 'Hide preview' : 'Live preview'}</button>
+          <button class="adm-btn" onClick={() => { const slug = slugify(p.slug || p.title); openPreview(`post:${slug}`, { ...p, slug, created_at: p.published_at ?? new Date().toISOString(), updated_at: new Date().toISOString() }, `blog/${slug}`); }}>Preview ↗</button>
           {p.id && <button class="adm-btn" onClick={() => showHistory('posts', p.id!, p.title, (d) => { setP({ ...p, ...d } as Post); setRichKey((k) => k + 1); setMsg({ kind: 'ok', text: 'Older version loaded. Click Update/Save to keep it.' }); })}>History</button>}
           {p.status === 'published'
             ? <button class="adm-btn" disabled={busy} onClick={() => save('draft')}>Unpublish</button>
