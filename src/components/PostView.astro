@@ -33,6 +33,8 @@ const jsonLd = post && {
   wordCount: plainText(post.content).split(' ').filter(Boolean).length,
   inLanguage: 'en',
 };
+// Google shows about 60 characters: add your name only when it still fits.
+const postTitle = (t: string) => (t.length <= 47 ? `${t} — Lord Bismark` : t);
 ---
 
 
@@ -46,7 +48,7 @@ const jsonLd = post && {
   </div>
 </Layout>
 ) : (
-<Layout title={`${post.seo_title || post.title} — Lord Bismark`} description={description || undefined} ogType="article" ogImageAlt={post.title} article={{ published: post.published_at ?? post.created_at, modified: post.updated_at, section: post.category, tags: post.category ? [post.category] : [] }} breadcrumbs={[{ name: 'Blog', path: '/blog' }, { name: post.title, path: `/blog/${slug}` }]} jsonLd={jsonLd || undefined} content={content} preview={preview} ogKicker={post.category || 'Blog'} ogImageUrl={post.og_image_url || post.cover_url || undefined}>
+<Layout title={postTitle(post.seo_title || post.title)} description={description || undefined} ogType="article" ogImageAlt={post.title} article={{ published: post.published_at ?? post.created_at, modified: post.updated_at, section: post.category, tags: post.category ? [post.category] : [], minutes: readingTime(post.content) }} breadcrumbs={[{ name: 'Blog', path: '/blog' }, { name: post.title, path: `/blog/${slug}` }]} jsonLd={jsonLd || undefined} content={content} preview={preview} ogKicker={post.category || 'Blog'} ogImageUrl={post.og_image_url || post.cover_url || undefined}>
   <article class="post wrap">
     <a class="crumb" href="/blog">← All posts</a>
     <header>
