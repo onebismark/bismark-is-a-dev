@@ -199,7 +199,7 @@ create unique index if not exists projects_slug_key on public.projects (slug) wh
 
 alter table public.settings drop constraint if exists settings_key_check;
 alter table public.settings add constraint settings_key_check
-  check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page', 'emails', 'notfound', 'photography', 'birthday', 'cv', 'til'));
+  check (key in ('site', 'theme', 'home', 'tools', 'blog', 'projects_page', 'emails', 'notfound', 'photography', 'birthday', 'cv', 'til', 'links', 'share'));
 
 -- Edit history: every save of a setting, page or post is kept (last 50 each).
 create table if not exists public.revisions (

@@ -31,7 +31,7 @@ export const POST: APIRoute = async ({ request, site }) => {
   const { data: posts } = await db.from('posts').select('slug').eq('status', 'published');
   const { data: albums } = await db.from('albums').select('slug');
   const paths = [
-    '/', '/blog', '/projects', '/search', '/links', '/sitemap.xml', '/rss.xml', '/search.json',
+    '/', '/blog', '/projects', '/search', '/links', '/til', '/cv', '/cv/academic', '/cv/work', '/sitemap.xml', '/rss.xml', '/search.json',
     ...pages.map((p) => `/${p.slug}`),
     ...(posts ?? []).map((p: { slug: string }) => `/blog/${p.slug}`),
     '/photography',

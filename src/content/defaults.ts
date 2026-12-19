@@ -224,6 +224,19 @@ export interface LinksContent {
   metaDescription: string;
 }
 
+/** Your own words and picture for one address when it's shared (blank = automatic). */
+export interface ShareOverride { path: string; title: string; description: string; image: string; imageAlt: string; kicker: string }
+/** Link previews (WhatsApp, Blacksky, X, LinkedIn, Facebook, Slack…): the look of the made-for-you images and per-page wording. */
+export interface ShareContent {
+  /** Name above the title in Facebook and LinkedIn previews (og:site_name). Blank = Site → Site title. */
+  siteName: string;
+  /** Picture for every page that has none of its own. Blank = a made-for-you image per page. */
+  defaultImage: string;
+  /** The made-for-you images. */
+  card: { showPhoto: boolean; photo: string; showBadge: boolean; background: string; accent: string; footerLeft: string; footerRight: string };
+  pages: ShareOverride[];
+}
+
 export interface SiteContent {
   site: SiteSettings;
   theme: ThemeContent;
@@ -237,6 +250,7 @@ export interface SiteContent {
   cv: CvContent;
   til: TilContent;
   links: LinksContent;
+  share: ShareContent;
 }
 
 const head = (kicker: string, title: string, titleAccent: string, linkLabel = '', linkHref = ''): SectionHead => ({ kicker, title, titleAccent, linkLabel, linkHref });
@@ -674,6 +688,13 @@ export const defaults: SiteContent = {
     newsletterText: '',
     showShare: true,
     metaDescription: 'All of Lord Bismark’s links in one place: WhatsApp, Blacksky, GitHub, LinkedIn, YouTube, Instagram, TikTok, the blog, projects and Markmix Digital.',
+  },
+
+  share: {
+    siteName: '',
+    defaultImage: '',
+    card: { showPhoto: true, photo: '', showBadge: true, background: '', accent: '', footerLeft: 'lordbismark.me', footerRight: '' },
+    pages: [],
   },
 
   notfound: {
