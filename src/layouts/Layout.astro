@@ -34,7 +34,7 @@ interface Props {
   /** Describes the share image for screen readers. */
   ogImageAlt?: string;
   /** Blog post details for article:* tags. */
-  article?: { published?: string | null; modified?: string | null; section?: string | null; tags?: string[] };
+  article?: { published?: string | null; modified?: string | null; section?: string | null; tags?: string[]; minutes?: number };
   /** Breadcrumb trail for Google (auto-made from the URL when not given). */
   breadcrumbs?: { name: string; path: string }[];
   /** Web app manifest (the dashboard uses its own). */
@@ -179,6 +179,11 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <meta name="twitter:image:alt" content={imageAlt} />
     {site.twitterHandle && <meta name="twitter:site" content={site.twitterHandle} />}
     {site.twitterHandle && <meta name="twitter:creator" content={site.twitterHandle} />}
+    {/* Extra lines in Slack, Discord and X previews of a post: who wrote it and how long it takes to read. */}
+    {article && <meta name="twitter:label1" content="Written by" />}
+    {article && <meta name="twitter:data1" content={site.author} />}
+    {article?.minutes && <meta name="twitter:label2" content="Reading time" />}
+    {article?.minutes && <meta name="twitter:data2" content={`${article.minutes} min read`} />}
     {identityLinks.map((href) => <link rel="me" href={href} />)}
 
     <!-- Preload the heading/body font so text doesn't shift when it loads -->

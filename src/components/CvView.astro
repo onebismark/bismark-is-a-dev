@@ -17,17 +17,24 @@ const links = (cv.links ?? []).filter((l) => l?.href && l?.label);
 const ext = (href: string) => /^https?:\/\//.test(href);
 const tel = cv.phone?.replace(/[^\d+]/g, '');
 const url = `https://lordbismark.me${page.href}`;
+// Each CV gets its own description, so Google doesn't see three pages with the same one.
+const cvDescription = page.id === 'academic'
+  ? `Academic CV of ${cv.name}: BSc Information Technology at KNUST, coursework, projects and skills. View online or download the PDF.`
+  : page.id === 'work'
+    ? `Work CV of ${cv.name}: web development, IT and cybersecurity skills, work experience and projects. View online or download the PDF.`
+    : cv.metaDescription;
+
 
 const jsonLd = {
   '@type': 'ProfilePage',
   url,
   name: `${cv.name} — ${page.label}`,
-  description: cv.metaDescription,
+  description: cvDescription,
   mainEntity: { '@id': 'https://lordbismark.me/#person' },
 };
 ---
 
-<Layout title={page.id === 'general' && cv.seo?.metaTitle ? cv.seo.metaTitle : `${page.label} — ${cv.name}`} description={cv.metaDescription} noindex={cv.seo?.noindex} ogImageUrl={cv.seo?.ogImage || undefined} content={content} ogKicker="CV" ogType="profile" jsonLd={jsonLd}>
+<Layout title={page.id === 'general' && cv.seo?.metaTitle ? cv.seo.metaTitle : `${page.label} — ${cv.name}`} description={cvDescription} noindex={cv.seo?.noindex} ogImageUrl={cv.seo?.ogImage || undefined} content={content} ogKicker="CV" ogType="profile" jsonLd={jsonLd}>
   <div class="cvp wrap">
     {tabs.length > 1 && (
       <nav class="tabs" aria-label="CV versions">

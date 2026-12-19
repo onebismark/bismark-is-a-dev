@@ -73,45 +73,63 @@ export const iconHeaders = (type: string) => ({
   'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
 });
 
-/** The uploaded icon image as a data URL (PNG/JPEG/WebP/GIF only), or null. */
-async function imageData(url: string): Promise<{ dataUrl: string; type: string } | null> {
+/** The uploaded icon image (PNG/JPEG/WebP/GIF, up to 3 MB) as raw bytes, or null. */
+async function imageBytes(url: string): Promise<Buffer | null> {
   try {
     const res = await fetch(url);
     const type = (res.headers.get('content-type') || '').split(';')[0];
     if (!res.ok || !/^image\/(png|jpeg|webp|gif)$/.test(type)) return null;
     const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 3_000_000) return null;
-    return { dataUrl: `data:${type};base64,${buf.toString('base64')}`, type };
+    return buf.length > 3_000_000 ? null : buf;
   } catch {
     return null;
   }
 }
 
-const imageSvg = (dataUrl: string, size: number, bg: string, maskable: boolean) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-  (maskable ? `<rect width="${size}" height="${size}" fill="${bg}"/>` : '') +
-  (maskable
-    ? `<image href="${dataUrl}" x="${size * 0.1}" y="${size * 0.1}" width="${size * 0.8}" height="${size * 0.8}" preserveAspectRatio="xMidYMid meet"/>`
-    : `<image href="${dataUrl}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`) +
-  `</svg>`;
+/**
+ * The image cropped to a square around its most interesting part (a face, usually) and saved as PNG,
+ * so any photo works: portrait or landscape, WebP or JPEG.
+ */
+async function squarePng(url: string, size: number): Promise<Buffer | null> {
+  const buf = await imageBytes(url);
+  if (!buf) return null;
+  try {
+    const { default: sharp } = await import('sharp');
+    return await sharp(buf).rotate().resize(size, size, { fit: 'cover', position: 'attention' }).png().toBuffer();
+  } catch {
+    return null;
+  }
+}
 
-/** The icon as SVG text: the uploaded image if there is one, otherwise the letters. */
+/** round: a circle (browser tabs). Otherwise a full square, which phones and Android shape themselves. */
+const photoSvg = (png: Buffer, size: number, round: boolean) => {
+  const href = `data:image/png;base64,${png.toString('base64')}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
+    (round ? `<defs><clipPath id="c"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}"/></clipPath></defs>` : '') +
+    `<image href="${href}" width="${size}" height="${size}"${round ? ' clip-path="url(#c)"' : ''}/></svg>`;
+};
+
+/** The icon as SVG text: the uploaded image if there is one (as a circle), otherwise the letters. */
 export async function iconAsSvg(size = 512, maskable = false): Promise<string> {
   const look = await iconLook();
   if (look.image) {
-    const img = await imageData(look.image);
-    if (img) return imageSvg(img.dataUrl, size, look.bg, maskable);
+    const png = await squarePng(look.image, Math.max(size, 128));
+    if (png) return photoSvg(png, size, !maskable);
   }
   return iconSvg(look, size, maskable);
 }
 
-/** The icon as PNG at a given size. resvg can't decode WebP/GIF, so those fall back to the letters. */
-export async function iconAsPng(size: number, maskable = false): Promise<Buffer> {
+/**
+ * The icon as PNG at a given size. round = a circle with see-through corners (favicon.ico);
+ * app icons stay square so phones can shape them.
+ */
+export async function iconAsPng(size: number, maskable = false, round = false): Promise<Buffer> {
   const look = await iconLook();
   if (look.image) {
-    const img = await imageData(look.image);
-    if (img && /png|jpeg/.test(img.type)) {
-      try { return Buffer.from(svgToPng(imageSvg(img.dataUrl, size, look.bg, maskable), size)); } catch { /* fall back */ }
+    const png = await squarePng(look.image, size);
+    if (png) {
+      if (!round) return png;
+      try { return Buffer.from(svgToPng(photoSvg(png, size, true), size)); } catch { return png; }
     }
   }
   return Buffer.from(svgToPng(await iconSvg(look, size, maskable), size));

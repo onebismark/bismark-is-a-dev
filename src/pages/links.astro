@@ -54,7 +54,7 @@ const MX_X = 'M26 0 206 -250 28 -496H174L287 -331H305L418 -496H564L386 -250L566 
 ---
 
 {!L.show ? <PageView page={null} content={content} /> : (
-<Layout title={L.seo?.metaTitle || `${L.name} · Links`} description={L.metaDescription} noindex={L.seo?.noindex} ogImageUrl={L.seo?.ogImage || undefined} content={content} ogKicker="Links" jsonLd={jsonLd} breadcrumbs={[{ name: 'Links', path: '/links' }]}>
+<Layout title={L.seo?.metaTitle || `${L.name} · Links`} description={L.metaDescription} noindex={L.seo?.noindex} ogImageUrl={L.seo?.ogImage || undefined} content={content} ogKicker="Links" ogType="profile" jsonLd={jsonLd} breadcrumbs={[{ name: 'Links', path: '/links' }]}>
   <div class="lk">
     <header class="lk-head">
       <div class="lk-avatar">
