@@ -51,6 +51,9 @@ export interface SiteSettings {
   locale: string;
   googleVerification: string;
   bingVerification: string;
+  /** Verified another way (DNS through Cloudflare, Google Analytics…), so no code is needed here. */
+  googleVerifiedElsewhere: boolean;
+  bingVerifiedElsewhere: boolean;
 }
 
 export interface HomeContent {
@@ -340,6 +343,8 @@ export const defaults: SiteContent = {
     locale: 'en_GB',
     googleVerification: '',
     bingVerification: '',
+    googleVerifiedElsewhere: false,
+    bingVerifiedElsewhere: false,
   },
 
   // Blank = use the built-in colour.

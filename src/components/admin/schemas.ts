@@ -59,7 +59,9 @@ export const siteSchema: Field[] = [
     { k: 'knowsAbout', label: 'Topics you know about', type: 'strings', help: 'Helps Google connect you with these subjects.' },
     { k: 'locale', label: 'Language/region code', type: 'text', placeholder: 'en_GB' },
     { k: 'googleVerification', label: 'Google Search Console code', type: 'text', placeholder: 'Paste the code or the whole <meta …> tag', help: 'In Search Console choose "URL prefix" → "HTML tag", copy it here and save, then click Verify there.' },
+    { k: 'googleVerifiedElsewhere', label: 'Google Search Console is already verified another way', type: 'bool', help: 'Turn on if you verified with DNS (for example Cloudflare\'s automatic setup) or Google Analytics. No code needed then.' },
     { k: 'bingVerification', label: 'Bing Webmaster code', type: 'text', placeholder: 'Paste the code or the whole <meta …> tag' },
+    { k: 'bingVerifiedElsewhere', label: 'Bing Webmaster Tools is already verified another way', type: 'bool', help: 'Turn on if you imported the site from Google Search Console or verified with DNS.' },
   ] },
 ];
 
