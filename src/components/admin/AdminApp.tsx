@@ -31,6 +31,7 @@ function lazy<P>(load: () => Promise<ComponentType<P>>) {
 
 const Pages = lazy<{ editId?: string }>(() => import('./Pages').then((m) => m.Pages));
 const Seo = lazy<{ nav: Nav }>(() => import('./Seo').then((m) => m.Seo));
+const SharePreviews = lazy<Record<string, never>>(() => import('./SharePreviews').then((m) => m.SharePreviews));
 const Posts = lazy<{ nav: Nav; editId?: string }>(() => import('./Posts').then((m) => m.Posts));
 const Projects = lazy(() => import('./Projects').then((m) => m.Projects));
 const Guest = lazy<{ nav: Nav }>(() => import('./Guest').then((m) => m.Guest));
@@ -46,7 +47,7 @@ const BirthdayWishes = lazy<{ nav: Nav }>(() => import('./BirthdayWishes').then(
 type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string; fallback?: Record<string, any> };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
 
-export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'cv' | 'til' | 'links' | 'tools' | 'comments' | 'site' | 'theme' | 'seo' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'birthday' | 'account';
+export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'cv' | 'til' | 'links' | 'tools' | 'comments' | 'site' | 'theme' | 'seo' | 'share' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'birthday' | 'account';
 /** editId opens one item: a post id, a page slug, or a message id. */
 export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
 
@@ -65,6 +66,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'site', label: 'Site & navigation', group: 'Site' },
   { id: 'theme', label: 'Colours', group: 'Site' },
   { id: 'seo', label: 'SEO checker', group: 'Site' },
+  { id: 'share', label: 'Share previews', group: 'Site' },
   { id: 'media', label: 'Media library', group: 'Site' },
   { id: 'redirects', label: 'Redirects', group: 'Site' },
   { id: 'guest', label: 'Guest posts', group: 'Inbox' },
@@ -294,6 +296,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'overview' && <Overview nav={nav} />}
           {section === 'home' && <Settings key="home" settingsKey="home" schemaName="homeSchema" viewHref="/" intro="Everything on the homepage. Open a section to edit it." />}
           {section === 'seo' && <Seo nav={nav} />}
+          {section === 'share' && <SharePreviews />}
           {section === 'pages' && <SubTabs tabs={[['Pages', <Pages editId={editPostId} />], ['404 page', <Settings key="nf" settingsKey="notfound" schemaName="notFoundSchema" viewHref="/this-page-does-not-exist" intro="What visitors see at an address that doesn't exist." />]]} />}
           {section === 'analytics' && <Analytics />}
           {section === 'photography' && <Photography />}
