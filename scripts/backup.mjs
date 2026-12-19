@@ -25,12 +25,34 @@ for (const t of tables) {
   console.log(`${t}: ${Array.isArray(out[t]) ? out[t].length : 'error'}`);
 }
 
-// list media files too (names + public URLs; the files stay in Supabase Storage)
-const media = await fetch(`${url}/storage/v1/object/list/media`, {
-  method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ prefix: '', limit: 1000 }),
-}).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-out.media = media.map((f) => ({ name: f.name, url: `${url}/storage/v1/object/public/media/${f.name}` }));
+// Media files: the list goes in the JSON, and every picture is downloaded too, so nothing is lost
+// if the Supabase project ever is. (Folders are followed; files already saved in the backup repo
+// are skipped by git when unchanged.)
+const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+async function listMedia(prefix = '') {
+  const items = await fetch(`${url}/storage/v1/object/list/media`, { method: 'POST', headers, body: JSON.stringify({ prefix, limit: 1000 }) })
+    .then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const files = [];
+  for (const it of items) {
+    const name = prefix ? `${prefix}/${it.name}` : it.name;
+    if (it.id) files.push({ name, size: it.metadata?.size ?? null });
+    else files.push(...(await listMedia(name))); // a folder
+  }
+  return files;
+}
+const mediaFiles = await listMedia();
+out.media = mediaFiles.map((f) => ({ name: f.name, size: f.size, url: `${url}/storage/v1/object/public/media/${f.name}` }));
+let saved = 0;
+for (const f of mediaFiles) {
+  if (f.name.includes('..')) continue;
+  const res = await fetch(`${url}/storage/v1/object/media/${f.name.split('/').map(encodeURIComponent).join('/')}`, { headers: { apikey: key, Authorization: `Bearer ${key}` } }).catch(() => null);
+  if (!res?.ok) { console.log(`media: couldn't download ${f.name}`); continue; }
+  const path = `backup/media/${f.name}`;
+  mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true });
+  writeFileSync(path, Buffer.from(await res.arrayBuffer()));
+  saved++;
+}
+console.log(`media: ${saved} of ${mediaFiles.length} files downloaded`);
 
 mkdirSync('backup', { recursive: true });
 const file = `backup/lordbismark-${new Date().toISOString().slice(0, 10)}.json`;

@@ -81,9 +81,11 @@ jobs:
           mkdir -p "backup-repo/$year"
           cp backup/*.json "backup-repo/$year/"
           cp backup/*.json backup-repo/latest.json
+          # Pictures from the media library (new and changed ones; deleted ones are kept here)
+          if [ -d backup/media ]; then mkdir -p backup-repo/media && cp -R backup/media/. backup-repo/media/; fi
           cd backup-repo
           if [ ! -f README.md ] || ! grep -q "lordbismark.me backups" README.md; then
-            printf '# lordbismark.me backups\n\nWeekly exports of all site content (pages, posts, projects, settings, messages, subscribers) from Supabase.\nCreated automatically by the "Weekly backup" workflow in onebismark/bismark-is-a-dev.\n\n- `latest.json`: the most recent backup\n- `YYYY/lordbismark-YYYY-MM-DD.json`: every weekly backup\n\nKeep this repository **private**: it contains contact messages and subscriber emails.\n' > README.md
+            printf '# lordbismark.me backups\n\nWeekly exports of all site content (pages, posts, projects, settings, messages, subscribers) from Supabase, plus every picture from the media library in `media/`.\nCreated automatically by the "Weekly backup" workflow in onebismark/bismark-is-a-dev.\n\n- `latest.json`: the most recent backup\n- `YYYY/lordbismark-YYYY-MM-DD.json`: every weekly backup\n\nKeep this repository **private**: it contains contact messages and subscriber emails.\n' > README.md
           fi
           git config user.name "backup-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
