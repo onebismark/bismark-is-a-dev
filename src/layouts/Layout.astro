@@ -84,6 +84,12 @@ const bingCode = verificationCode(site.bingVerification);
 const imageAlt = ogImageAlt || shareTitle;
 const avatar = site.avatarUrl && /^https?:\/\//.test(site.avatarUrl) ? site.avatarUrl : `${base}/profile-pic.webp`;
 const socialLinks = site.socials.map((s) => s.href).filter((h) => /^https?:\/\//.test(h));
+// Blacksky and Bluesky show the same account (both run on the AT Protocol). For a profile link on
+// either, also tell crawlers about the other app's address and the account's permanent ID (DID),
+// so search engines and other sites connect all of them to you and to this website.
+const atDids = [...new Set(socialLinks.map((h) => h.match(/^https:\/\/(?:bsky\.app|blacksky\.community)\/profile\/(did:plc:[a-z2-7]{24}|did:web:[a-z0-9.-]+)$/i)?.[1]).filter(Boolean))];
+const atLinks = atDids.flatMap((did) => [`https://bsky.app/profile/${did}`, `https://blacksky.community/profile/${did}`]);
+const identityLinks = [...new Set([...socialLinks, ...atLinks])];
 
 // Structured data on every page: who you are, the site, and where this page sits.
 const person = {
@@ -98,7 +104,8 @@ const person = {
   worksFor: site.organization ? { '@type': 'Organization', name: site.organization, url: `${MARKMIX_URL}/` } : undefined,
   address: site.locality || site.country ? { '@type': 'PostalAddress', addressLocality: site.locality || undefined, addressCountry: site.country || undefined } : undefined,
   knowsAbout: site.knowsAbout?.length ? site.knowsAbout : undefined,
-  sameAs: [...socialLinks, ...(site.organization ? [`${MARKMIX_URL}/about`] : [])],
+  sameAs: [...identityLinks, ...(site.organization ? [`${MARKMIX_URL}/about`] : [])],
+  identifier: atDids.length ? atDids.map((did) => ({ '@type': 'PropertyValue', propertyID: 'atproto-did', value: did })) : undefined,
 };
 const website = {
   '@type': 'WebSite',
@@ -172,7 +179,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <meta name="twitter:image:alt" content={imageAlt} />
     {site.twitterHandle && <meta name="twitter:site" content={site.twitterHandle} />}
     {site.twitterHandle && <meta name="twitter:creator" content={site.twitterHandle} />}
-    {socialLinks.map((href) => <link rel="me" href={href} />)}
+    {identityLinks.map((href) => <link rel="me" href={href} />)}
 
     <!-- Preload the heading/body font so text doesn't shift when it loads -->
     <link rel="preload" href={syne800} as="font" type="font/woff2" crossorigin />
