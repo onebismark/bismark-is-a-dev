@@ -87,8 +87,8 @@ export function Seo({ nav }: { nav: Nav }) {
 
       const out: Row[] = [];
       const siteIssues: Issue[] = [];
-      if (!site.googleVerification) siteIssues.push({ level: 'warn', text: 'Google Search Console isn\'t connected. Add the code in Site & navigation → "Icon, Google & search engines" to see how you rank and get alerts.' });
-      if (!site.bingVerification) siteIssues.push({ level: 'warn', text: 'Bing Webmaster Tools isn\'t connected (also covers DuckDuckGo and Yahoo).' });
+      if (!site.googleVerification && !site.googleVerifiedElsewhere) siteIssues.push({ level: 'warn', text: 'Google Search Console isn\'t connected. Add the code in Site & navigation → "Icon, Google & search engines" to see how you rank and get alerts. Verified with DNS (Cloudflare)? Turn on "already verified another way" there.' });
+      if (!site.bingVerification && !site.bingVerifiedElsewhere) siteIssues.push({ level: 'warn', text: 'Bing Webmaster Tools isn\'t connected (it also feeds DuckDuckGo and Yahoo). Easiest: at bing.com/webmasters choose "Import from Google Search Console", then turn on "already verified another way" in Site & navigation.' });
       if (!site.socials.length) siteIssues.push({ level: 'warn', text: 'Add your social profiles so Google can link them to you.' });
       if (!site.jobTitle) siteIssues.push({ level: 'warn', text: 'Add your job title so Google can describe you.' });
       out.push({ kind: 'Site', name: 'Whole site', url: '/', title: site.defaultTitle, description: site.description, issues: [...siteIssues, ...descIssues(site.description, false)], open: () => nav.go('site') });
