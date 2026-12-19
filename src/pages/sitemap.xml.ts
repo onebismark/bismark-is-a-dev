@@ -26,6 +26,7 @@ export const GET: APIRoute = async ({ site }) => {
     ...(projects ?? []).filter(hasStory).map((p) => ({ loc: `${base}/projects/${projectSlug(p)}`, images: [p.cover, ...(p.screenshots ?? [])].filter((x): x is string => !!x && /^https?:|^\//.test(x)) })),
     ...(content.cv?.seo?.noindex ? [] : cvPages(cvSettings(content)).filter((p) => p.show).map((p) => ({ loc: `${base}${p.href}` }))),
     ...(content.til?.show && !content.til.seo?.noindex && til.length ? [{ loc: `${base}/til`, lastmod: til[0].date || undefined }] : []),
+    ...(content.links?.show !== false && !content.links?.seo?.noindex ? [{ loc: `${base}/links` }] : []),
     { loc: `${base}/blog`, lastmod: posts[0] ? (posts[0].updated_at || posts[0].published_at || '').slice(0, 10) || undefined : undefined },
     { loc: `${base}/photography` },
     ...albums.map((a) => ({ loc: `${base}/photography/${a.slug}`, images: a.photos.map((p) => p.url) })),

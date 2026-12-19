@@ -345,3 +345,56 @@ export const tilSchema: Field[] = [
   { k: 'metaDescription', label: 'Description for Google', type: 'textarea', rows: 2 },
   seoGroup('the learning log'),
 ];
+
+const NETWORKS: [string, string][] = [
+  ['whatsapp', 'WhatsApp'], ['blacksky', 'Blacksky'], ['bluesky', 'Bluesky'], ['github', 'GitHub'], ['linkedin', 'LinkedIn'],
+  ['youtube', 'YouTube'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['x', 'X (Twitter)'], ['threads', 'Threads'],
+  ['facebook', 'Facebook'], ['snapchat', 'Snapchat'], ['telegram', 'Telegram'], ['email', 'Email'], ['discord', 'Discord'],
+  ['spotify', 'Spotify'], ['reddit', 'Reddit'], ['pinterest', 'Pinterest'], ['twitch', 'Twitch'], ['medium', 'Medium'],
+  ['behance', 'Behance'], ['dribbble', 'Dribbble'], ['mastodon', 'Mastodon'], ['globe', 'Other website'],
+];
+export const linksSchema: Field[] = [
+  { k: 'show', label: 'Show the links page at /links', type: 'bool' },
+  { k: 'profile', label: 'Top of the page', type: 'group', flat: true, open: true, help: 'Your photo comes from Site → Profile picture.', fields: [
+    { k: 'name', label: 'Name', type: 'text' },
+    { k: 'bio', label: 'Short bio', type: 'textarea', rows: 2, help: 'One or two sentences.' },
+    { k: 'location', label: 'Place (optional)', type: 'text', placeholder: 'Kumasi, Ghana' },
+  ] },
+  { k: 'socials', label: 'Social icons (row under your name)', type: 'list', itemLabel: 'account', titleKey: 'network',
+    help: 'In the order shown. Use the full address, e.g. https://www.instagram.com/onebismark_ or mailto:hello@lordbismark.me.', fields: [
+    { k: 'network', label: 'Network', type: 'select', options: NETWORKS },
+    { k: 'url', label: 'Address', type: 'url' },
+  ] },
+  { k: 'items', label: 'Buttons', type: 'list', itemLabel: 'button', titleKey: 'title',
+    newItem: () => ({ type: 'link', icon: 'auto' }),
+    help: 'The big buttons, top to bottom. A "Section heading" splits them into groups. A "YouTube video" shows the video picture.', fields: [
+    { k: 'type', label: 'Kind', type: 'select', options: [['link', 'Button'], ['header', 'Section heading'], ['video', 'YouTube video']] },
+    { k: 'title', label: 'Text', type: 'text' },
+    { k: 'url', label: 'Link (https://… or /page)', type: 'url', help: 'Not needed for a section heading.' },
+    { k: 'note', label: 'Small line under the text (optional)', type: 'text' },
+    { k: 'icon', label: 'Icon', type: 'select', options: [['auto', 'Automatic (from the link)'], ['markmix', 'Markmix Digital logo'], ...NETWORKS, ['grid', 'Projects'], ['pen', 'Writing'], ['doc', 'Document'], ['chat', 'Chat'], ['camera', 'Photos'], ['shield', 'Security'], ['link', 'Link'], ['none', 'No icon']] },
+    { k: 'highlight', label: 'Make it stand out', type: 'bool' },
+    { k: 'start', label: 'Show from (YYYY-MM-DD, optional)', type: 'text', placeholder: '2026-12-24' },
+    { k: 'end', label: 'Show until (YYYY-MM-DD, optional)', type: 'text', placeholder: '2027-01-02', help: 'For offers and events: it hides itself after this day.' },
+    { k: 'hidden', label: 'Hide for now', type: 'bool' },
+  ] },
+  { k: 'updates', label: 'Updates (short posts)', type: 'list', itemLabel: 'update', titleKey: 'title', addToTop: true,
+    newItem: () => ({ date: new Date().toISOString().slice(0, 10) }),
+    help: 'Quick news for visitors: a launch, an event, an offer. Newest first. For long writing, use the blog.', fields: [
+    { k: 'title', label: 'Title', type: 'text' },
+    { k: 'date', label: 'Date (YYYY-MM-DD)', type: 'text' },
+    { k: 'text', label: 'Text', type: 'textarea', rows: 3 },
+    { k: 'image', label: 'Picture (optional)', type: 'image' },
+    { k: 'url', label: 'Link (optional)', type: 'url' },
+  ] },
+  { k: 'extras', label: 'More on the page', type: 'group', flat: true, fields: [
+    { k: 'showPosts', label: 'Show your latest blog posts', type: 'bool' },
+    { k: 'postsCount', label: 'How many posts (1–6)', type: 'text', placeholder: '3' },
+    { k: 'showNewsletter', label: 'Show the email sign-up', type: 'bool', help: 'Sign-ups appear in Subscribers. Each person confirms by email first.' },
+    { k: 'newsletterTitle', label: 'Sign-up heading (blank = the one in Emails)', type: 'text' },
+    { k: 'newsletterText', label: 'Sign-up text (blank = the one in Emails)', type: 'text' },
+    { k: 'showShare', label: 'Show Share, Copy link and QR code', type: 'bool' },
+  ] },
+  { k: 'metaDescription', label: 'Description for Google', type: 'textarea', rows: 2 },
+  seoGroup('the links page'),
+];

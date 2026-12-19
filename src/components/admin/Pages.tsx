@@ -410,12 +410,13 @@ function PageEditor({ page, isNew, isSeed, onClose }: { page: Page; isNew: boole
 }
 
 /** On/off switches for the built-in sections (they have their own pages in the dashboard menu). */
-const SECTIONS: { id: string; label: string; path: string; key: 'site' | 'cv' | 'til'; read: (v: any) => boolean; write: (v: any, on: boolean) => any }[] = [
+const SECTIONS: { id: string; label: string; path: string; key: 'site' | 'cv' | 'til' | 'links'; read: (v: any) => boolean; write: (v: any, on: boolean) => any }[] = [
   { id: 'blog', label: 'Blog', path: '/blog', key: 'site', read: (v) => v?.pages?.blog !== false, write: (v, on) => ({ ...v, pages: { ...defaults.site.pages, ...(v?.pages ?? {}), blog: on } }) },
   { id: 'projects', label: 'Projects', path: '/projects', key: 'site', read: (v) => v?.pages?.projects !== false, write: (v, on) => ({ ...v, pages: { ...defaults.site.pages, ...(v?.pages ?? {}), projects: on } }) },
   { id: 'photography', label: 'Photography', path: '/photography', key: 'site', read: (v) => v?.pages?.photography !== false, write: (v, on) => ({ ...v, pages: { ...defaults.site.pages, ...(v?.pages ?? {}), photography: on } }) },
   { id: 'cv', label: 'CV (all three)', path: '/cv', key: 'cv', read: (v) => v?.enabled !== false, write: (v, on) => ({ ...v, enabled: on }) },
   { id: 'til', label: 'Learning log', path: '/til', key: 'til', read: (v) => v?.show !== false, write: (v, on) => ({ ...v, show: on }) },
+  { id: 'links', label: 'Links', path: '/links', key: 'links', read: (v) => v?.show !== false, write: (v, on) => ({ ...v, show: on }) },
   { id: 'search', label: 'Search', path: '/search', key: 'site', read: (v) => v?.pages?.search !== false, write: (v, on) => ({ ...v, pages: { ...defaults.site.pages, ...(v?.pages ?? {}), search: on } }) },
 ];
 
@@ -424,7 +425,7 @@ function Sections() {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   async function load() {
-    const { data } = await db()!.from('settings').select('key,value').in('key', ['site', 'cv', 'til']);
+    const { data } = await db()!.from('settings').select('key,value').in('key', ['site', 'cv', 'til', 'links']);
     setVals(Object.fromEntries(((data ?? []) as { key: string; value: any }[]).map((r) => [r.key, r.value ?? {}])));
   }
   useEffect(() => { load(); }, []);
