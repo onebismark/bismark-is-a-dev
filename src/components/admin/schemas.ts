@@ -1,3 +1,4 @@
+import { HOME_CARDS } from '../../lib/home-cards';
 import type { Field } from './fields';
 import { HOME_SECTIONS } from '../../content/defaults';
 
@@ -82,17 +83,8 @@ export const homeSchema: Field[] = [
   { k: 'space', label: 'Homepage: My space', type: 'group', open: true, help: 'Your name, intro, roles, photo and social links come from the fields above and from Site settings. The Now, Setup and Projects cards reuse those sections.', fields: [
     { k: 'kicker', label: 'Small label above the cards', type: 'text', placeholder: 'My space' },
     { k: 'title', label: 'Heading', type: 'text' }, { k: 'titleAccent', label: 'Heading (gold italic end)', type: 'text' },
-    { k: 'show', label: 'Cards to show', type: 'group', fields: [
-      { k: 'now', label: 'Now (from “Section: Now”)', type: 'bool' },
-      { k: 'study', label: 'Studying', type: 'bool' },
-      { k: 'writing', label: 'Latest blog posts (hidden when there are none)', type: 'bool' },
-      { k: 'projects', label: 'Projects (from your Projects page, or “Selected work”)', type: 'bool' },
-      { k: 'setup', label: 'Setup (from “Section: Setup”)', type: 'bool' },
-      { k: 'photos', label: 'Photography (hidden until you add photos)', type: 'bool' },
-      { k: 'markmix', label: 'Markmix Digital (small card)', type: 'bool' },
-      { k: 'learning', label: 'Currently learning', type: 'bool' },
-      { k: 'github', label: 'GitHub: your latest public repositories', type: 'bool' },
-    ] },
+    { k: 'showHeading', label: 'Show the heading above the cards', type: 'bool' },
+    { k: 'cards', label: 'Cards (switch on or off, and reorder)', type: 'sections', options: HOME_CARDS, help: 'Top to bottom. Fewer cards make the homepage quicker to read; switched-off cards keep their content below, ready to turn back on. Cards always fill their rows, so there are no gaps. A card with nothing in it (no posts yet, say) hides itself.' },
     { k: 'learning', label: 'Currently learning card', type: 'group', fields: [
       { k: 'title', label: 'Title', type: 'text', placeholder: 'Currently learning' },
       { k: 'items', label: 'Things you’re learning', type: 'list', itemLabel: 'topic', titleKey: 'name', fields: [

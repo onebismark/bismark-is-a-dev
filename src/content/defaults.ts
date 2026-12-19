@@ -92,6 +92,10 @@ export interface HomeContent {
     studying: { label: string; value: string; detail: string };
     showClock: boolean; showPlace: boolean; place: string;
     show: { now: boolean; study: boolean; writing: boolean; projects: boolean; setup: boolean; photos: boolean; markmix: boolean; learning: boolean; github: boolean };
+    /** Cards in order, each shown or hidden (newer than "show"; see lib/home-cards.ts). */
+    cards: { id: string; show: boolean }[];
+    /** Show the "A little about me" heading above the cards. */
+    showHeading: boolean;
     /** Things you're learning now; progress is 0–100 (blank hides the bar). */
     learning: { title: string; items: { name: string; note: string; progress: string }[] };
     /** Your latest public GitHub repositories, fetched automatically. */
@@ -439,6 +443,12 @@ export const defaults: SiteContent = {
       studying: { label: 'Studying', value: 'BSc Information Technology', detail: 'KNUST · Kumasi' },
       showClock: true, showPlace: true, place: 'Kumasi, Ghana',
       show: { now: true, study: true, writing: true, projects: true, setup: true, photos: true, markmix: true, learning: true, github: true },
+      // A short homepage: what you're doing, your writing and your work. Turn others on in Dashboard → Homepage.
+      cards: [
+        { id: 'now', show: true }, { id: 'writing', show: true }, { id: 'projects', show: true }, { id: 'signoff', show: true },
+        { id: 'study', show: false }, { id: 'learning', show: false }, { id: 'github', show: false }, { id: 'setup', show: false }, { id: 'photos', show: false }, { id: 'markmix', show: false },
+      ],
+      showHeading: true,
       learning: {
         title: 'Currently learning',
         items: [
