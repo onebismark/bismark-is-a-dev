@@ -22,6 +22,10 @@ interface Props {
   ogType?: 'website' | 'article' | 'profile';
   /** Hide the site nav + footer (used by full-screen dashboards). */
   bare?: boolean;
+  /** Show the big site footer (the links page can turn it off). */
+  footer?: boolean;
+  /** Show the site menu bar (the links page can turn it off). */
+  nav?: boolean;
   /** Extra JSON-LD object for this page. */
   jsonLd?: Record<string, unknown>;
   /** Pre-loaded content (used by previews so drafts show everywhere). */
@@ -53,6 +57,8 @@ const {
   noindex = false,
   ogType = 'website',
   bare = false,
+  footer = true,
+  nav = true,
   jsonLd,
   preview = false,
   ogKicker = '',
@@ -222,11 +228,11 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     {preview && <div class="preview-bar" role="status">Preview — only you can see this. Changes aren't live until you save in the dashboard.</div>}
-    {!bare && <Nav site={navSite} />}
+    {!bare && nav && <Nav site={navSite} />}
     <main id="main" class="site-main">
       <slot />
     </main>
-    {!bare && <Footer site={navSite} />}
+    {!bare && footer && <Footer site={navSite} />}
 
     <script>
       import { initTheme } from '../lib/theme';
