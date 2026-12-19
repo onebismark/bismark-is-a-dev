@@ -221,6 +221,18 @@ export interface LinksContent {
   newsletterTitle: string;
   newsletterText: string;
   showShare: boolean;
+  /** The site's menu bar at the top of /links. */
+  showMenu: boolean;
+  /** The big site footer (menu, socials, legal links) at the bottom of /links. */
+  showSiteFooter: boolean;
+  /** The small one-line footer at the bottom of /links. */
+  showSmallFooter: boolean;
+  /** Its words: blank = "lordbismark.me · © year Your name". */
+  smallFooterText: string;
+  /** Space between buttons: roomy (more space) or compact (the earlier, tighter look). */
+  spacing: 'roomy' | 'compact';
+  /** Social icons: in circles, or plain icons. */
+  iconStyle: 'circles' | 'plain';
   metaDescription: string;
 }
 
@@ -687,6 +699,12 @@ export const defaults: SiteContent = {
     newsletterTitle: '',
     newsletterText: '',
     showShare: true,
+    showMenu: true,
+    showSiteFooter: false,
+    showSmallFooter: true,
+    smallFooterText: '',
+    spacing: 'roomy',
+    iconStyle: 'circles',
     metaDescription: 'All of Lord Bismark’s links in one place: WhatsApp, Blacksky, GitHub, LinkedIn, YouTube, Instagram, TikTok, the blog, projects and Markmix Digital.',
   },
 
