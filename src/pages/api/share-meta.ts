@@ -41,8 +41,21 @@ export const GET: APIRoute = async ({ request, url, site }) => {
   const tags: Record<string, string> = {};
   for (const m of head.matchAll(/<meta\s+(?:property|name)="([^"]+)"\s+content="([^"]*)"/gi)) if (!(m[1] in tags)) tags[m[1]] = decode(m[2]);
   const title = decode(head.match(/<title>([^<]*)<\/title>/i)?.[1] ?? '');
+  // For the SEO checker: what search engines read on the page itself.
+  const body = html.slice(head.length);
+  const main = body.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? body;
+  const text = decode(main.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const seo = {
+    canonical: head.match(/<link rel="canonical" href="([^"]+)"/i)?.[1] ?? '',
+    lang: html.match(/<html[^>]*\slang="([^"]+)"/i)?.[1] ?? '',
+    h1: (body.match(/<h1[\s>]/gi) ?? []).length,
+    imagesWithoutAlt: (body.match(/<img\b(?![^>]*\salt=)[^>]*>/gi) ?? []).length,
+    words: text ? text.split(' ').length : 0,
+    structuredData: /<script type="application\/ld\+json"/i.test(html),
+    metaDescription: tags['description'] ?? '',
+  };
   return json({
-    path, status: res.status, title,
+    path, status: res.status, title, ...seo,
     ogTitle: tags['og:title'] ?? '', description: tags['og:description'] ?? '', image: tags['og:image'] ?? '', imageAlt: tags['og:image:alt'] ?? '',
     siteName: tags['og:site_name'] ?? '', type: tags['og:type'] ?? '', card: tags['twitter:card'] ?? '', robots: tags['robots'] ?? '',
   }, 200);
