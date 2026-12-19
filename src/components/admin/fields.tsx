@@ -13,6 +13,8 @@ export type Field =
   | { k: string; label: string; type: 'sections'; options: Record<string, string>; help?: string }
   /** A grid of on/off switches: one row per object (row.key = a child object, blank = this one), one column per setting. */
   | { k: string; label: string; type: 'toggleGrid'; rows: { label: string; key: string; hint?: string }[]; cols: { k: string; label: string }[]; help?: string }
+  /** Pick one of a few fixed choices. */
+  | { k: string; label: string; type: 'select'; options: [string, string][]; help?: string }
   /** Live preview of the logo and favicon (reads the brand fields next to it; stores nothing). */
   | { k: string; label: string; type: 'brandPreview' };
 
@@ -31,6 +33,15 @@ export function Fields({ schema, value, onChange, pickImage }: { schema: Field[]
             return (
               <label class="adm-field" key={f.k}><span>{f.label}</span>
                 <input class="adm-input" type="text" inputMode={f.type === 'url' ? 'url' : undefined} value={v ?? ''} placeholder={'placeholder' in f ? f.placeholder : undefined} onInput={(e) => set(f.k, e.currentTarget.value)} />
+                {f.help && <small class="adm-muted">{f.help}</small>}
+              </label>
+            );
+          case 'select':
+            return (
+              <label class="adm-field" key={f.k}><span>{f.label}</span>
+                <select class="adm-input" value={v ?? f.options[0]?.[0] ?? ''} onChange={(e) => set(f.k, e.currentTarget.value)}>
+                  {f.options.map(([val, text]) => <option value={val} key={val}>{text}</option>)}
+                </select>
                 {f.help && <small class="adm-muted">{f.help}</small>}
               </label>
             );
@@ -163,7 +174,7 @@ function SectionsField({ field, value, onChange }: { field: Extract<Field, { typ
 
 function ListField({ field, items, onChange, pickImage }: { field: Extract<Field, { type: 'list' }>; items: Obj[]; onChange: (v: Obj[]) => void; pickImage?: (cb: (url: string) => void) => void }) {
   const [open, setOpen] = useState<number | null>(null);
-  const blank = () => Object.fromEntries(field.fields.map((f) => [f.k, f.type === 'list' || f.type === 'strings' || f.type === 'images' ? [] : f.type === 'bool' ? false : f.type === 'group' ? {} : '']));
+  const blank = () => Object.fromEntries(field.fields.map((f) => [f.k, f.type === 'list' || f.type === 'strings' || f.type === 'images' ? [] : f.type === 'bool' ? false : f.type === 'group' ? {} : f.type === 'select' ? f.options[0]?.[0] ?? '' : '']));
   const move = (i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= items.length) return;

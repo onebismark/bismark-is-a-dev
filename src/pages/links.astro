@@ -1,0 +1,255 @@
+---
+// /links: every link in one place, for social media bios (instead of bio.link).
+// Edited in Dashboard → Links. Rendered on Vercel and cached, so changes show within a minute.
+import { Image } from 'astro:assets';
+import Layout from '../layouts/Layout.astro';
+import PageView from '../components/PageView.astro';
+import Newsletter from '../components/Newsletter.astro';
+import avatarFile from '../assets/profile-pic.webp';
+import { getContent } from '../lib/content';
+import { getPublishedPosts } from '../lib/supabase';
+import { fluid } from '../lib/img';
+import { linksSettings, visibleItems, safeHref, isExternal, iconFor, youtubeId, clickKey, networkLabel } from '../lib/links';
+import { LINK_ICONS } from '../lib/link-icons';
+import qrcode from 'qrcode-generator';
+
+export const prerender = false;
+
+const content = await getContent();
+const L = linksSettings(content);
+if (!L.show) Astro.response.status = 404;
+
+const base = 'https://lordbismark.me';
+const pageUrl = `${base}/links`;
+const items = visibleItems(L.items);
+const socials = (L.socials ?? []).filter((s) => s?.url && safeHref(s.url));
+const posts = L.showPosts ? (await getPublishedPosts()).slice(0, Math.max(1, Math.min(6, Number(L.postsCount) || 3))) : [];
+const updates = (L.updates ?? []).filter((u) => u?.title?.trim()).slice(0, 10);
+const customAvatar = content.site.avatarUrl && /^https?:\/\//.test(content.site.avatarUrl) ? content.site.avatarUrl : '';
+const fmt = (d?: string | null) => (d ? new Date(d.length === 10 ? `${d}T12:00:00Z` : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+// QR code of this page, drawn as one SVG shape (for flyers, business cards and screens).
+const qr = qrcode(0, 'M');
+qr.addData(pageUrl);
+qr.make();
+const n = qr.getModuleCount();
+let qrPath = '';
+for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) qrPath += `M${c + 2} ${r + 2}h1v1h-1z`;
+const qrSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${qrPath}" fill="#09090e"/></svg>`;
+const qrHref = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`;
+
+// Google: a profile page about you, with your accounts.
+const jsonLd = {
+  '@type': 'ProfilePage',
+  '@id': `${pageUrl}#page`,
+  url: pageUrl,
+  name: `${L.name} · Links`,
+  description: L.metaDescription,
+  mainEntity: { '@id': `${base}/#person` },
+  hasPart: socials.filter((s) => isExternal(s.url)).map((s) => ({ '@type': 'WebPage', url: s.url, name: networkLabel(s.network) })),
+};
+
+const MX_M = 'M70 0V-496H194V-442H212Q225 -467 255.0 -485.5Q285 -504 334 -504Q387 -504 419.0 -483.5Q451 -463 468 -430H486Q503 -462 534.0 -483.0Q565 -504 622 -504Q668 -504 705.5 -484.5Q743 -465 765.5 -425.5Q788 -386 788 -326V0H662V-317Q662 -358 641.0 -378.5Q620 -399 582 -399Q539 -399 515.5 -371.5Q492 -344 492 -293V0H366V-317Q366 -358 345.0 -378.5Q324 -399 286 -399Q243 -399 219.5 -371.5Q196 -344 196 -293V0Z';
+const MX_X = 'M26 0 206 -250 28 -496H174L287 -331H305L418 -496H564L386 -250L566 0H418L305 -167H287L174 0Z';
+---
+
+{!L.show ? <PageView page={null} content={content} /> : (
+<Layout title={L.seo?.metaTitle || `${L.name} · Links`} description={L.metaDescription} noindex={L.seo?.noindex} ogImageUrl={L.seo?.ogImage || undefined} content={content} ogKicker="Links" jsonLd={jsonLd} breadcrumbs={[{ name: 'Links', path: '/links' }]}>
+  <div class="lk">
+    <header class="lk-head">
+      <div class="lk-avatar">
+        {customAvatar
+          ? <img {...fluid(customAvatar, '112px', [128, 256])} alt={L.name} width="112" height="112" loading="eager" fetchpriority="high" decoding="async" />
+          : <Image src={avatarFile} alt={L.name} width={112} height={112} widths={[112, 224]} sizes="112px" loading="eager" fetchpriority="high" />}
+      </div>
+      <h1>{L.name}</h1>
+      {L.bio && <p class="lk-bio">{L.bio}</p>}
+      {L.location && <p class="lk-where">{L.location}</p>}
+
+      {socials.length > 0 && (
+        <ul class="lk-socials" aria-label="Social accounts">
+          {socials.map((s, i) => {
+            const key = iconFor(s.url, s.network) ?? 'link';
+            const ic = LINK_ICONS[key];
+            return (
+              <li>
+                <a href={s.url} rel={isExternal(s.url) ? 'me noopener' : undefined} target={isExternal(s.url) ? '_blank' : undefined} aria-label={networkLabel(s.network)} title={networkLabel(s.network)} data-k={`social-${s.network || i}`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">{ic?.d ? <path d={ic.d} fill="currentColor" /> : (ic?.stroke ?? LINK_ICONS.link.stroke!).map((d) => <path d={d} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />)}</svg>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </header>
+
+    <nav class="lk-list" aria-label="Links">
+      {items.map((it, i) => {
+        if (it.type === 'header') return <h2 class="lk-section">{it.title}</h2>;
+        const href = safeHref(it.url!)!;
+        const ext = isExternal(href);
+        const vid = it.type === 'video' ? youtubeId(href) : null;
+        if (vid) return (
+          <a class="lk-video" href={href} rel="noopener" target="_blank" data-k={clickKey(it, i)}>
+            <img src={`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`} alt="" width="480" height="360" loading="lazy" decoding="async" />
+            <span class="lk-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
+            <span class="lk-vtitle">{it.title}{it.note && <small>{it.note}</small>}</span>
+          </a>
+        );
+        const key = iconFor(href, it.icon);
+        const ic = key ? LINK_ICONS[key] : null;
+        return (
+          <a class:list={['lk-btn', { 'is-hi': it.highlight }]} href={href} rel={ext ? 'noopener' : undefined} target={ext ? '_blank' : undefined} data-k={clickKey(it, i)}>
+            {key === 'markmix' ? (
+              <span class="lk-ic lk-mx" aria-hidden="true"><svg viewBox="12 14 76 60"><path transform="translate(12.458 66) scale(0.054)" d={MX_M} fill="currentColor" /><path transform="translate(55.574 66) scale(0.054)" d={MX_X} fill="#3B82F6" /><rect x="76" y="20" width="8" height="8" rx="2" fill="#FF5A4E" /></svg></span>
+            ) : ic ? (
+              <span class="lk-ic" aria-hidden="true"><svg viewBox="0 0 24 24">{ic.d ? <path d={ic.d} fill="currentColor" /> : ic.stroke!.map((d) => <path d={d} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />)}</svg></span>
+            ) : <span class="lk-ic lk-ic--none" aria-hidden="true"></span>}
+            <span class="lk-txt"><span class="lk-title">{it.title}</span>{it.note && <span class="lk-note">{it.note}</span>}</span>
+            <span class="lk-arrow" aria-hidden="true">{ext ? '↗' : '→'}</span>
+          </a>
+        );
+      })}
+    </nav>
+
+    {updates.length > 0 && (
+      <section class="lk-block" aria-labelledby="lk-up">
+        <h2 id="lk-up" class="lk-section">Updates</h2>
+        <ol class="lk-updates">
+          {updates.map((u, i) => {
+            const href = u.url ? safeHref(u.url) : null;
+            const body = (
+              <>
+                {u.image && /^https?:\/\//.test(u.image) && <img {...fluid(u.image, '(max-width: 600px) 92vw, 540px', [480, 1080])} alt="" loading="lazy" decoding="async" />}
+                <div>
+                  {u.date && <time datetime={u.date}>{fmt(u.date)}</time>}
+                  <h3>{u.title}</h3>
+                  {u.text && <p>{u.text}</p>}
+                </div>
+              </>
+            );
+            return <li>{href ? <a class="lk-card" href={href} rel={isExternal(href) ? 'noopener' : undefined} target={isExternal(href) ? '_blank' : undefined} data-k={`update-${i + 1}`}>{body}</a> : <div class="lk-card">{body}</div>}</li>;
+          })}
+        </ol>
+      </section>
+    )}
+
+    {posts.length > 0 && (
+      <section class="lk-block" aria-labelledby="lk-posts">
+        <h2 id="lk-posts" class="lk-section">Latest posts</h2>
+        <ul class="lk-posts">
+          {posts.map((p) => (
+            <li>
+              <a href={`/blog/${p.slug}`} data-k={`post-${p.slug}`}>
+                <span class="lk-ptitle">{p.title}</span>
+                {p.published_at && <time datetime={p.published_at}>{fmt(p.published_at)}</time>}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a class="lk-more" href="/blog">All posts →</a>
+      </section>
+    )}
+
+    {L.showNewsletter && <div class="lk-block"><Newsletter content={content} title={L.newsletterTitle} text={L.newsletterText} /></div>}
+
+    {L.showShare && (
+      <section class="lk-share" aria-label="Share this page">
+        <button type="button" class="lk-pill" data-share data-url={pageUrl} data-title={`${L.name} · Links`}>Share</button>
+        <button type="button" class="lk-pill" data-copy={pageUrl}>Copy link</button>
+        <details class="lk-qr">
+          <summary class="lk-pill">QR code</summary>
+          <div class="lk-qrbox">
+            <img src={qrHref} alt={`QR code for ${pageUrl}`} width="200" height="200" />
+            <a href={qrHref} download="lordbismark-links-qr.svg">Download QR code</a>
+          </div>
+        </details>
+      </section>
+    )}
+  </div>
+</Layout>
+)}
+
+<style>
+  .lk { width: min(560px, 100% - 2rem); margin: 0 auto; padding: 2.5rem 0 4rem; }
+  .lk-head { text-align: center; }
+  .lk-avatar { width: 112px; height: 112px; margin: 0 auto 1rem; border-radius: 50%; overflow: hidden; border: 2px solid var(--gold); box-shadow: 0 0 0 6px var(--gold-soft); }
+  .lk-avatar :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  h1 { font-size: clamp(1.6rem, 5vw, 2rem); color: var(--text-strong); letter-spacing: -0.02em; }
+  .lk-bio { margin: .5rem auto 0; max-width: 42ch; color: var(--muted2); line-height: 1.5; }
+  .lk-where { margin-top: .35rem; font-size: .85rem; color: var(--muted2); }
+  .lk-socials { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; margin: 1.25rem 0 0; padding: 0; }
+  .lk-socials a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--text); transition: background .2s, color .2s, transform .2s; }
+  .lk-socials a:hover, .lk-socials a:focus-visible { background: var(--gold-soft); color: var(--gold); transform: translateY(-2px); }
+  .lk-socials svg { width: 21px; height: 21px; }
+
+  .lk-list { display: grid; gap: .7rem; margin-top: 2rem; }
+  .lk-section { margin: 1.1rem 0 .1rem; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted2); text-align: center; }
+  .lk-btn { display: flex; align-items: center; gap: .85rem; min-height: 64px; padding: .7rem 1rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text-strong); text-decoration: none; transition: border-color .2s, transform .2s, background .2s; }
+  .lk-btn:hover, .lk-btn:focus-visible { border-color: var(--gold); transform: translateY(-2px); }
+  .lk-btn.is-hi { border-color: var(--gold); background: radial-gradient(140% 160% at 0% 0%, var(--gold-soft), transparent 60%), var(--surface); }
+  .lk-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--bg); color: var(--gold); }
+  .lk-ic svg { width: 21px; height: 21px; }
+  .lk-mx { background: #fff; color: #0F172A; }
+  .lk-mx svg { width: 30px; height: 24px; }
+  .lk-ic--none { background: none; }
+  .lk-txt { flex: 1; min-width: 0; display: grid; gap: .1rem; text-align: left; }
+  .lk-title { font-weight: 600; }
+  .lk-note { font-size: .85rem; color: var(--muted2); }
+  .lk-arrow { flex: none; color: var(--muted2); font-size: 1.05rem; }
+
+  .lk-video { position: relative; display: block; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); background: #000; text-decoration: none; }
+  .lk-video img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; opacity: .85; transition: opacity .2s; }
+  .lk-video:hover img { opacity: 1; }
+  .lk-play { position: absolute; top: 50%; left: 50%; translate: -50% -70%; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; }
+  .lk-play svg { width: 26px; height: 26px; margin-left: 3px; }
+  .lk-vtitle { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.6rem 1rem .8rem; background: linear-gradient(transparent, rgba(0,0,0,.85)); color: #fff; font-weight: 600; display: grid; }
+  .lk-vtitle small { font-weight: 400; opacity: .8; }
+
+  .lk-block { margin-top: 2rem; }
+  .lk-updates { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .7rem; }
+  .lk-card { display: block; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); overflow: hidden; color: var(--text); text-decoration: none; }
+  a.lk-card:hover { border-color: var(--gold); }
+  .lk-card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  .lk-card div { padding: .85rem 1rem; }
+  .lk-card time { font-size: .78rem; color: var(--muted2); }
+  .lk-card h3 { font-size: 1rem; color: var(--text-strong); margin-top: .1rem; }
+  .lk-card p { margin-top: .3rem; color: var(--muted2); font-size: .92rem; line-height: 1.5; }
+  .lk-posts { list-style: none; padding: 0; margin: .6rem 0 0; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); overflow: hidden; }
+  .lk-posts li + li { border-top: 1px solid var(--border); }
+  .lk-posts a { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .85rem 1rem; color: var(--text-strong); text-decoration: none; }
+  .lk-posts a:hover .lk-ptitle { color: var(--gold); }
+  .lk-posts time { flex: none; font-size: .8rem; color: var(--muted2); }
+  .lk-more { display: inline-block; margin-top: .6rem; font-size: .9rem; color: var(--gold); }
+  .lk-block :global(.newsletter) { margin-top: 0; }
+
+  .lk-share { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 2.25rem; }
+  .lk-pill { display: inline-flex; align-items: center; height: 38px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; list-style: none; }
+  .lk-pill:hover { border-color: var(--gold); color: var(--gold); }
+  .lk-qr summary::-webkit-details-marker { display: none; }
+  .lk-qr[open] { flex-basis: 100%; display: grid; justify-items: center; gap: .75rem; }
+  .lk-qrbox { display: grid; justify-items: center; gap: .6rem; padding: 1rem; border-radius: var(--radius); background: #fff; }
+  .lk-qrbox img { width: 200px; height: 200px; image-rendering: pixelated; }
+  .lk-qrbox a { color: #09090e; font-size: .85rem; }
+  @media (prefers-reduced-motion: reduce) { .lk-btn, .lk-socials a { transition: none; } .lk-btn:hover, .lk-socials a:hover { transform: none; } }
+</style>
+
+<script>
+  // Count clicks (no cookies, nothing personal): they show in Dashboard → Analytics as /links/click/…
+  document.querySelectorAll<HTMLElement>('[data-k]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const body = JSON.stringify({ path: `/links/click/${el.dataset.k}`, ref: '' });
+      try { navigator.sendBeacon('/api/hit', new Blob([body], { type: 'application/json' })); } catch { /* ignore */ }
+    });
+  });
+  const share = document.querySelector<HTMLButtonElement>('[data-share]');
+  if (share) {
+    if (!('share' in navigator)) share.hidden = true;
+    share.addEventListener('click', () => navigator.share({ title: share.dataset.title, url: share.dataset.url }).catch(() => {}));
+  }
+  const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
+  copy?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(copy.dataset.copy!); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy failed'; }
+    setTimeout(() => { copy.textContent = 'Copy link'; }, 2000);
+  });
+</script>

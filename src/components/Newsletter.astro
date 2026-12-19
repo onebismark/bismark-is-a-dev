@@ -2,14 +2,16 @@
 import type { SiteContent } from '../content/defaults';
 import { getContent } from '../lib/content';
 
-interface Props { content?: SiteContent }
+interface Props { content?: SiteContent; title?: string; text?: string }
 const { emails } = Astro.props.content ?? (await getContent());
+const title = Astro.props.title || emails.newsletterSignupTitle;
+const text = Astro.props.text || emails.newsletterSignupText;
 const id = `nl-${Math.random().toString(36).slice(2, 8)}`;
 ---
 
 <section class="newsletter" aria-labelledby={`${id}-t`}>
-  <h2 id={`${id}-t`}>{emails.newsletterSignupTitle}</h2>
-  {emails.newsletterSignupText && <p>{emails.newsletterSignupText}</p>}
+  <h2 id={`${id}-t`}>{title}</h2>
+  {text && <p>{text}</p>}
   <form data-newsletter novalidate>
     <label class="sr-only" for={`${id}-e`}>Email address</label>
     <input id={`${id}-e`} type="email" name="email" required placeholder="you@example.com" autocomplete="email" />

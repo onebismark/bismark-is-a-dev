@@ -188,6 +188,42 @@ export interface TilContent {
   metaDescription: string;
 }
 
+/** One row on /links: a button, a section heading, or a YouTube video. */
+export interface LinkItem {
+  type: 'link' | 'header' | 'video';
+  title: string;
+  url?: string;
+  /** Small second line under the title. */
+  note?: string;
+  /** Icon: 'auto' picks one from the address; or a network name like 'whatsapp'; or 'none'. */
+  icon?: string;
+  /** Make this button stand out (one or two at most). */
+  highlight?: boolean;
+  /** Only show from / until this date (YYYY-MM-DD). Leave empty to always show. */
+  start?: string;
+  end?: string;
+  hidden?: boolean;
+}
+export interface LinkSocial { network: string; url: string }
+export interface LinkUpdate { title: string; text?: string; date?: string; url?: string; image?: string }
+export interface LinksContent {
+  seo: PageSeo;
+  show: boolean;
+  name: string;
+  bio: string;
+  location: string;
+  socials: LinkSocial[];
+  items: LinkItem[];
+  updates: LinkUpdate[];
+  showPosts: boolean;
+  postsCount: number;
+  showNewsletter: boolean;
+  newsletterTitle: string;
+  newsletterText: string;
+  showShare: boolean;
+  metaDescription: string;
+}
+
 export interface SiteContent {
   site: SiteSettings;
   theme: ThemeContent;
@@ -200,6 +236,7 @@ export interface SiteContent {
   photography: PhotographyContent;
   cv: CvContent;
   til: TilContent;
+  links: LinksContent;
 }
 
 const head = (kicker: string, title: string, titleAccent: string, linkLabel = '', linkHref = ''): SectionHead => ({ kicker, title, titleAccent, linkLabel, linkHref });
@@ -260,7 +297,7 @@ export const defaults: SiteContent = {
       { label: 'GitHub', href: 'https://github.com/onebismark', handle: 'onebismark' },
       { label: 'Blacksky', href: 'https://blacksky.community/profile/did:plc:n2romueix7j5qqlc6n4263qv', handle: '@bismark.blacksky.app' },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bismark-agyapong', handle: 'bismark-agyapong' },
-      { label: 'All links', href: 'https://lordbismark.bio.link', handle: 'bio.link' },
+      { label: 'All links', href: '/links', handle: 'lordbismark.me/links' },
     ],
     iconText: 'LB',
     faviconUrl: '',
@@ -594,6 +631,49 @@ export const defaults: SiteContent = {
     showOnHome: true,
     entries: [],
     metaDescription: 'A learning log by Bismark Agyapong: short notes on web development, IT and photography, newest first.',
+  },
+
+  links: {
+    seo: seo(),
+    show: true,
+    name: 'Lord Bismark',
+    bio: 'IT student at KNUST, Linux enthusiast and founder of Markmix Digital. Building secure, simple things for the web.',
+    location: 'Kumasi, Ghana',
+    socials: [
+      { network: 'whatsapp', url: 'https://wa.me/233552628597' },
+      { network: 'blacksky', url: 'https://blacksky.community/profile/did:plc:n2romueix7j5qqlc6n4263qv' },
+      { network: 'github', url: 'https://github.com/onebismark' },
+      { network: 'linkedin', url: 'https://www.linkedin.com/in/bismark-agyapong' },
+      { network: 'youtube', url: 'https://www.youtube.com/@onebismark' },
+      { network: 'instagram', url: 'https://www.instagram.com/onebismark_' },
+      { network: 'tiktok', url: 'https://www.tiktok.com/@iambismark' },
+      { network: 'x', url: 'https://x.com/onebismark_' },
+      { network: 'threads', url: 'https://www.threads.net/@onebismark_' },
+      { network: 'facebook', url: 'https://www.facebook.com/onebismarkk' },
+      { network: 'snapchat', url: 'https://www.snapchat.com/@onebismark' },
+      { network: 'telegram', url: 'https://t.me/onebismark' },
+      { network: 'email', url: 'mailto:hello@lordbismark.me' },
+    ],
+    items: [
+      { type: 'link', title: 'Markmix Digital', note: 'Websites, apps and tech help for your business', url: 'https://markmix-digital.vercel.app', icon: 'markmix', highlight: true },
+      { type: 'link', title: 'Message me on WhatsApp', note: 'Fastest way to reach me', url: 'https://wa.me/233552628597', icon: 'whatsapp' },
+      { type: 'link', title: 'Follow me on Blacksky', url: 'https://blacksky.community/profile/did:plc:n2romueix7j5qqlc6n4263qv', icon: 'blacksky' },
+      { type: 'header', title: 'My work' },
+      { type: 'link', title: 'Projects', note: 'MXPass, MX Drive and more', url: '/projects', icon: 'auto' },
+      { type: 'link', title: 'Blog', url: '/blog', icon: 'auto' },
+      { type: 'link', title: 'CV', url: '/cv', icon: 'auto' },
+      { type: 'link', title: 'GitHub', url: 'https://github.com/onebismark', icon: 'github' },
+      { type: 'header', title: 'Get in touch' },
+      { type: 'link', title: 'Contact form', note: 'I usually reply within 24 hours', url: '/contact', icon: 'auto' },
+    ],
+    updates: [],
+    showPosts: true,
+    postsCount: 3,
+    showNewsletter: true,
+    newsletterTitle: '',
+    newsletterText: '',
+    showShare: true,
+    metaDescription: 'All of Lord Bismark’s links in one place: WhatsApp, Blacksky, GitHub, LinkedIn, YouTube, Instagram, TikTok, the blog, projects and Markmix Digital.',
   },
 
   notfound: {
