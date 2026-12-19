@@ -3,7 +3,6 @@ import { db } from './db';
 import type { Nav } from './AdminApp';
 import { defaults } from '../../content/defaults';
 import { merge } from '../../lib/content-merge';
-import seedPages from '../../content/seed-pages.json';
 import { siteUrl } from './hosts';
 
 type Level = 'error' | 'warn' | 'ok';
@@ -26,74 +25,124 @@ function descIssues(d: string, auto: boolean): Issue[] {
   return [];
 }
 
-/** Checks every page, post and album for common search-engine problems. */
+/** What the live page tells search engines (from /api/share-meta). */
+interface Live {
+  path: string; status: number; redirect?: string; error?: string; title?: string; metaDescription?: string; image?: string; robots?: string;
+  canonical?: string; lang?: string; h1?: number; imagesWithoutAlt?: number; words?: number; structuredData?: boolean;
+}
+
+/** Pages that are mostly a form, a list of links or a search box: few words is normal there. */
+// Lists that grow as you post (Blog, Learning log, Projects) count too. Word count isn't a ranking
+// factor on its own; it's only a hint for pages meant to be read.
+const UTILITY = /^\/(contact|sitemap|search|links|guest|subscribe|cv(\/.*)?|photography|blog|til|projects)$/;
+
+async function authed(url: string) {
+  const { data } = await db()!.auth.getSession();
+  const res = await fetch(url, { headers: data.session?.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {} });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `Error ${res.status}`);
+  return body;
+}
+
+/** Runs fn over items, a few at a time. */
+async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>, tick: () => void): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  await Promise.all([...Array(Math.min(n, items.length))].map(async () => {
+    while (i < items.length) { const k = i++; out[k] = await fn(items[k]); tick(); }
+  }));
+  return out;
+}
+
+/**
+ * Checks every published page the way search engines see it: it reads each page of the live site
+ * (every address in the sitemap) and checks its title, description, main heading, pictures,
+ * canonical address, share picture and indexing, plus your site-wide settings.
+ */
 export function Seo({ nav }: { nav: Nav }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [filter, setFilter] = useState<'problems' | 'all'>('problems');
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [err, setErr] = useState('');
+  const [run, setRun] = useState(0);
 
   useEffect(() => {
+    setRows(null); setErr('');
     const c = db()!;
-    Promise.all([
-      c.from('settings').select('key,value').in('key', ['site', 'home']),
-      c.from('pages').select('slug,title,description,noindex,published,body_html'),
-      c.from('posts').select('id,slug,title,excerpt,content,status,seo_title,seo_description,cover_url'),
-      c.from('albums').select('id,slug,title,description,published,photos(alt)'),
-    ]).then(([settings, pages, posts, albums]) => {
+    (async () => {
+      const [settings, posts, albums, list] = await Promise.all([
+        c.from('settings').select('key,value').in('key', ['site']),
+        c.from('posts').select('id,slug,title,content,status'),
+        c.from('albums').select('id,slug,title,published,photos(alt)'),
+        authed('/api/share-meta').catch((e) => { setErr(e.message); return { paths: [] }; }),
+      ]);
       const saved = Object.fromEntries((settings.data ?? []).map((r: any) => [r.key, r.value]));
       const site = merge(defaults.site, saved.site ?? {}) as typeof defaults.site;
-      const home = merge(defaults.home, saved.home ?? {}) as typeof defaults.home;
-      const out: Row[] = [];
+      const postBySlug = new Map((posts.data ?? []).map((p: any) => [p.slug, p]));
+      const albumBySlug = new Map((albums.data ?? []).map((a: any) => [a.slug, a]));
+      const paths: string[] = list.paths ?? [];
+      setProgress({ done: 0, total: paths.length });
+      let done = 0;
+      const lives: Live[] = await pool(paths, 4, (path) => authed(`/api/share-meta?path=${encodeURIComponent(path)}`).catch((e) => ({ path, status: 0, error: e.message })), () => setProgress({ done: ++done, total: paths.length }));
 
-      // Site-wide
+      const out: Row[] = [];
       const siteIssues: Issue[] = [];
       if (!site.googleVerification) siteIssues.push({ level: 'warn', text: 'Google Search Console isn\'t connected. Add the code in Site & navigation → "Icon, Google & search engines" to see how you rank and get alerts.' });
       if (!site.bingVerification) siteIssues.push({ level: 'warn', text: 'Bing Webmaster Tools isn\'t connected (also covers DuckDuckGo and Yahoo).' });
       if (!site.socials.length) siteIssues.push({ level: 'warn', text: 'Add your social profiles so Google can link them to you.' });
       if (!site.jobTitle) siteIssues.push({ level: 'warn', text: 'Add your job title so Google can describe you.' });
       out.push({ kind: 'Site', name: 'Whole site', url: '/', title: site.defaultTitle, description: site.description, issues: [...siteIssues, ...descIssues(site.description, false)], open: () => nav.go('site') });
-      out.push({ kind: 'Page', name: 'Homepage', url: '/', title: home.metaTitle, description: home.metaDescription, issues: [...titleIssues(home.metaTitle), ...descIssues(home.metaDescription, false)], open: () => nav.go('home') });
 
-      // Pages (built-in ones, with any edits, plus new ones)
-      const bySlug = new Map((seedPages as any[]).map((p) => [p.slug, p]));
-      for (const p of pages.data ?? []) bySlug.set(p.slug, p);
-      for (const p of bySlug.values()) {
-        if (!p.published || p.noindex) continue;
-        const issues = [...titleIssues(p.title), ...descIssues(p.description || '', true)];
-        const h1 = (p.body_html.match(/<h1[\s>]/gi) ?? []).length;
-        if (h1 === 0) issues.push({ level: 'error', text: 'No main heading (H1). Every page needs one for Google and screen readers.' });
-        if (h1 > 1) issues.push({ level: 'warn', text: `${h1} main headings (H1). Use one, and H2/H3 for sections.` });
-        const noAlt = (p.body_html.match(/<img(?![^>]*\balt="[^"]+")[^>]*>/gi) ?? []).length;
-        if (noAlt) issues.push({ level: 'error', text: `${noAlt} image${noAlt > 1 ? 's have' : ' has'} no description (alt text).` });
-        const w = wordsIn(textOf(p.body_html));
-        if (w < 120) issues.push({ level: 'warn', text: `Only ${w} words. Pages with very little text rarely rank.` });
-        out.push({ kind: 'Page', name: p.title.split(' — ')[0], url: `/${p.slug}`, title: p.title, description: p.description || '', issues, open: () => nav.go('pages', { editId: p.slug }) });
+      for (const l of lives) {
+        const path = l.path;
+        const post = path.startsWith('/blog/') ? postBySlug.get(path.slice(6)) : null;
+        const album = path.startsWith('/photography/') ? albumBySlug.get(path.slice(13)) : null;
+        const kind: Row['kind'] = post ? 'Post' : album ? 'Album' : 'Page';
+        const issues: Issue[] = [];
+        if (l.error || !l.status) issues.push({ level: 'error', text: `Couldn't read the page: ${l.error || 'no answer'}.` });
+        else if (l.status >= 300 && l.status < 400) issues.push({ level: 'error', text: `Listed in your sitemap but forwards to ${l.redirect || 'another page'}. Search engines want the final address.` });
+        else if (l.status >= 400) issues.push({ level: 'error', text: `Listed in your sitemap but answers "${l.status === 404 ? 'not found' : `error ${l.status}`}".` });
+        else {
+          issues.push(...titleIssues(l.title || ''), ...descIssues(l.metaDescription || '', false));
+          if (/…$/.test(l.metaDescription || '')) issues.push({ level: 'warn', text: 'The description is longer than 160 characters, so the site cuts it short with "…". Shorten it so it ends as a full sentence.' });
+          if (/noindex/.test(l.robots || '')) issues.push({ level: 'error', text: 'Hidden from search engines (noindex) but listed in your sitemap.' });
+          const want = `https://lordbismark.me${path === '/' ? '/' : path}`;
+          if (!l.canonical) issues.push({ level: 'error', text: 'No canonical address, so Google may pick a different copy of the page.' });
+          else if (l.canonical !== want) issues.push({ level: 'warn', text: `Canonical address is ${l.canonical}, not this page.` });
+          if (!l.h1) issues.push({ level: 'error', text: 'No main heading (H1). Every page needs one for Google and screen readers.' });
+          if ((l.h1 ?? 0) > 1) issues.push({ level: 'warn', text: `${l.h1} main headings (H1). Use one, and H2/H3 for sections.` });
+          if (l.imagesWithoutAlt) issues.push({ level: 'error', text: `${l.imagesWithoutAlt} picture${l.imagesWithoutAlt > 1 ? 's have' : ' has'} no description (alt text).` });
+          if (!l.image) issues.push({ level: 'error', text: 'No share picture, so links to it show without an image.' });
+          if (!l.structuredData) issues.push({ level: 'warn', text: 'No structured data, so Google knows less about the page.' });
+          if (!l.lang) issues.push({ level: 'warn', text: 'The page doesn\'t say which language it\'s in.' });
+          const w = l.words ?? 0;
+          if (post && w < 300) issues.push({ level: 'warn', text: `Only ${w} words. Posts of 300+ words tend to rank better.` });
+          else if (!post && !album && !UTILITY.test(path) && path !== '/' && w < 120) issues.push({ level: 'warn', text: `Only ${w} words. Pages with very little text rarely rank.` });
+        }
+        if (post) {
+          const content = String(post.content || '');
+          if (/^#\s/m.test(content)) issues.push({ level: 'warn', text: 'The post uses a big "#" heading. The title is already the main heading: use "##" for sections.' });
+          const noAlt = (content.match(/!\[\s*\]\(/g) ?? []).length;
+          if (noAlt) issues.push({ level: 'error', text: `${noAlt} picture${noAlt > 1 ? 's have' : ' has'} no description (alt text) in the post.` });
+        }
+        if (album) {
+          const missing = (album.photos ?? []).filter((x: any) => !x.alt?.trim()).length;
+          if (missing) issues.push({ level: 'warn', text: `${missing} photo${missing > 1 ? 's have' : ' has'} no description, so Google Images can't understand ${missing > 1 ? 'them' : 'it'}.` });
+        }
+        const slug = path.slice(1);
+        const open = post ? () => nav.go('posts', { editId: post.id })
+          : path === '/' ? () => nav.go('home')
+          : path === '/blog' ? () => nav.go('posts')
+          : path === '/search' ? () => nav.go('site')
+          : path.startsWith('/projects') ? () => nav.go('projects')
+          : path.startsWith('/photography') ? () => nav.go('photography')
+          : path.startsWith('/cv') ? () => nav.go('cv')
+          : path === '/til' ? () => nav.go('til')
+          : path === '/links' ? () => nav.go('links')
+          : () => nav.go('pages', { editId: slug });
+        out.push({ kind, name: (l.title || path).split(/\s[—|·]\s/)[0], url: path, title: l.title || '', description: l.metaDescription || '', issues, open });
       }
 
-      // Posts
-      for (const p of posts.data ?? []) {
-        if (p.status !== 'published') continue;
-        const title = `${p.seo_title || p.title} — Lord Bismark`;
-        const desc = p.seo_description || p.excerpt || '';
-        const issues = [...titleIssues(title), ...descIssues(desc, true)];
-        const noAlt = (p.content.match(/!\[\s*\]\(/g) ?? []).length + (p.content.match(/<img(?![^>]*\balt="[^"]+")[^>]*>/gi) ?? []).length;
-        if (noAlt) issues.push({ level: 'error', text: `${noAlt} image${noAlt > 1 ? 's have' : ' has'} no description (alt text).` });
-        if (/^#\s/m.test(p.content)) issues.push({ level: 'warn', text: 'The post uses a big "#" heading. The title is already the main heading: use "##" for sections.' });
-        const w = wordsIn(textOf(p.content));
-        if (w < 300) issues.push({ level: 'warn', text: `Only ${w} words. Posts of 300+ words tend to rank better.` });
-        if (!p.cover_url) issues.push({ level: 'ok', text: 'No cover image: a branded share image is made automatically.' });
-        out.push({ kind: 'Post', name: p.title, url: `/blog/${p.slug}`, title, description: desc, issues, open: () => nav.go('posts', { editId: p.id }) });
-      }
-
-      // Albums
-      for (const a of albums.data ?? []) {
-        if (!a.published) continue;
-        const missing = (a.photos ?? []).filter((x: any) => !x.alt?.trim()).length;
-        const issues = [...descIssues(a.description || '', false)];
-        if (missing) issues.push({ level: 'warn', text: `${missing} photo${missing > 1 ? 's have' : ' has'} no description, so Google Images can't understand ${missing > 1 ? 'them' : 'it'}.` });
-        out.push({ kind: 'Album', name: a.title, url: `/photography/${a.slug}`, title: `${a.title} — Photography`, description: a.description || '', issues, open: () => nav.go('photography') });
-      }
-
-      // Duplicates
       const dupe = (key: 'title' | 'description', label: string) => {
         const seen = new Map<string, Row[]>();
         for (const r of out) { const k = r[key].trim().toLowerCase(); if (k && r.kind !== 'Site') seen.set(k, [...(seen.get(k) ?? []), r]); }
@@ -101,10 +150,10 @@ export function Seo({ nav }: { nav: Nav }) {
       };
       dupe('title', 'title'); dupe('description', 'description');
       setRows(out);
-    });
-  }, []);
+    })();
+  }, [run]);
 
-  if (!rows) return <p class="adm-muted">Checking every page…</p>;
+  if (!rows) return <p class="adm-muted" role="status">Reading every page of the live site… {progress.total ? `${progress.done} of ${progress.total}` : ''}</p>;
   const problems = rows.filter((r) => r.issues.some((i) => i.level !== 'ok'));
   const errors = rows.reduce((n, r) => n + r.issues.filter((i) => i.level === 'error').length, 0);
   const warns = rows.reduce((n, r) => n + r.issues.filter((i) => i.level === 'warn').length, 0);
@@ -125,6 +174,8 @@ export function Seo({ nav }: { nav: Nav }) {
           <button aria-pressed={filter === 'problems'} onClick={() => setFilter('problems')}>Needs attention ({problems.length})</button>
           <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Everything ({rows.length})</button>
         </div>
+        <button class="adm-btn sm" onClick={() => setRun(run + 1)}>Check again</button>
+        {err && <span class="adm-msg error">Couldn't load the page list: {err}</span>}
         <span class="adm-muted adm-small">Tip: <a class="adm-link" href="https://search.google.com/search-console" target="_blank" rel="noopener">Google Search Console ↗</a> shows how you actually rank.</span>
       </div>
       {shown.length === 0 ? <div class="adm-card adm-empty"><p>Everything looks good. 🎉</p></div> : (
