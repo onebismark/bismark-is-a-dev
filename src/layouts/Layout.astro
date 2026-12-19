@@ -22,6 +22,8 @@ interface Props {
   ogType?: 'website' | 'article' | 'profile';
   /** Hide the site nav + footer (used by full-screen dashboards). */
   bare?: boolean;
+  /** Show the big site footer (the links page has its own small one). */
+  footer?: boolean;
   /** Extra JSON-LD object for this page. */
   jsonLd?: Record<string, unknown>;
   /** Pre-loaded content (used by previews so drafts show everywhere). */
@@ -53,6 +55,7 @@ const {
   noindex = false,
   ogType = 'website',
   bare = false,
+  footer = true,
   jsonLd,
   preview = false,
   ogKicker = '',
@@ -226,7 +229,7 @@ const lightBg = content.theme.light.bg || '#f5f3ee';
     <main id="main" class="site-main">
       <slot />
     </main>
-    {!bare && <Footer site={navSite} />}
+    {!bare && footer && <Footer site={navSite} />}
 
     <script>
       import { initTheme } from '../lib/theme';
