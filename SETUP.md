@@ -194,7 +194,7 @@ From then on, use **Continue with GitHub** on the sign-in page. To remove it: Ac
 
 ## Weekly backups
 
-Every Monday a GitHub Action exports all your content and saves it in a separate **private** repo (`onebismark/site-backups`): one file per week, kept forever. It also keeps a 90-day download on each run as a fallback.
+Every Monday a GitHub Action exports all your content and every picture in the media library, and saves them in a separate **private** repo (`onebismark/site-backups`): one file per week plus a `media/` folder, kept forever. Nothing is attached to the workflow run itself, because this repo is public.
 
 1. **Create the backup repo:** on GitHub, click **+ → New repository**. Name it `site-backups`, choose **Private**, tick **Add a README file**, then click **Create repository**.
 2. **Create a token that can write to it:** go to your GitHub profile picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.

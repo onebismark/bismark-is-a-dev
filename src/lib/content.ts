@@ -30,6 +30,15 @@ export const reader = () => serviceClient() ?? publicClient();
 let cache: { at: number; value: SiteContent } | null = null;
 
 /**
+ * When the database doesn't answer, pages use the last version this server read successfully
+ * instead of the built-in starter content. Otherwise pages you hid (Resources, Sample post…) could
+ * briefly come back, and old default text could show and be cached. With nothing read yet, the page
+ * fails, and the site keeps serving its previous good copy.
+ */
+class DatabaseDown extends Error {}
+const lastGood = { settings: null as SiteContent | null, pages: new Map<string, SitePage | null>(), list: null as SitePage[] | null };
+
+/**
  * Unsaved drafts from the dashboard's Preview, keyed by what follows the prefix. A draft only counts
  * while it is newer than the saved version (savedAt), so an old preview never hides newer saved work.
  */
@@ -86,7 +95,7 @@ export async function getContent(opts: { preview?: boolean } = {}): Promise<Site
     const db = reader();
     if (db) {
       const { data, error } = await db.from('settings').select('key,value,updated_at').in('key', SETTINGS_KEYS);
-      if (error) console.error('[content] settings', error.message);
+      if (error) throw new DatabaseDown(error.message);
       else {
         saved = Object.fromEntries((data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
         for (const r of (data ?? []) as { key: string; updated_at: string }[]) savedAt[r.key] = r.updated_at;
@@ -95,9 +104,13 @@ export async function getContent(opts: { preview?: boolean } = {}): Promise<Site
     if (preview) saved = { ...saved, ...(await loadDrafts('settings:', savedAt)) };
   } catch (e) {
     console.error('[content] settings', e);
+    if (e instanceof DatabaseDown || reader()) {
+      if (lastGood.settings) return lastGood.settings;
+      throw new Error('Site settings could not be read from the database');
+    }
   }
   const value = fixMovedLinks(Object.fromEntries(SETTINGS_KEYS.map((k) => [k, merge(defaults[k], saved[k])])) as unknown as SiteContent);
-  if (!preview) cache = { at: Date.now(), value };
+  if (!preview) { cache = { at: Date.now(), value }; lastGood.settings = value; }
   return value;
 }
 
@@ -119,12 +132,14 @@ export async function getPage(slug: string, opts: { preview?: boolean } = {}): P
       if (draft) return { ...(fallback ?? ({} as SitePage)), ...((data as SitePage) ?? {}), ...draft, slug: clean, published: true };
       if (data) return data as SitePage; // hidden pages show in previews too
     }
-    if (error) { console.error('[content] page', error.message); return fallback; }
-    if (data) return (data as SitePage).published ? (data as SitePage) : null; // hidden in the dashboard
-    return fallback;
+    if (error) throw new DatabaseDown(error.message);
+    const page = data ? ((data as SitePage).published ? (data as SitePage) : null) : fallback; // null = hidden in the dashboard
+    lastGood.pages.set(clean, page);
+    return page;
   } catch (e) {
     console.error('[content] page', e);
-    return fallback;
+    if (lastGood.pages.has(clean)) return lastGood.pages.get(clean) ?? null;
+    throw new Error(`Page /${clean} could not be read from the database`);
   }
 }
 
@@ -147,13 +162,18 @@ export async function listPages(): Promise<SitePage[]> {
   try {
     const db = reader();
     if (db) {
-      const { data } = await db.from('pages').select('slug,title,description,noindex,published,sort_order,og_type,body_html,page_css,page_js,updated_at');
+      const { data, error } = await db.from('pages').select('slug,title,description,noindex,published,sort_order,og_type,body_html,page_css,page_js,updated_at');
+      if (error) throw new DatabaseDown(error.message);
       for (const p of (data ?? []) as SitePage[]) bySlug.set(p.slug, p);
     }
   } catch (e) {
     console.error('[content] pages', e);
+    if (lastGood.list) return lastGood.list;
+    throw new Error('The list of pages could not be read from the database');
   }
-  return [...bySlug.values()].filter((p) => p.published).sort((a, b) => a.sort_order - b.sort_order);
+  const list = [...bySlug.values()].filter((p) => p.published).sort((a, b) => a.sort_order - b.sort_order);
+  lastGood.list = list;
+  return list;
 }
 
 /** CSS that overrides the theme colours the admin has set (blank values keep the defaults). */
