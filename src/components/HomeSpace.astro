@@ -1,4 +1,5 @@
 ---
+import { homeCards, fillRows, widthFor, type HomeCardId } from '../lib/home-cards';
 // "My space": a personal homepage. A profile at the top (photo, name, roles, short intro, links),
 // then a grid of small cards about you: what you're doing now, your studies, latest writing,
 // projects, your setup, photos and Markmix. Everything comes from the dashboard (Homepage).
@@ -17,7 +18,6 @@ interface Props { content: SiteContent; posts: Post[]; projects: Project[] | nul
 const { content, posts, projects, photos, repos } = Astro.props;
 const { home, site } = content;
 const sp = { ...defaults.home.space, ...(home.space ?? {}) };
-const show = { ...defaults.home.space.show, ...(home.space?.show ?? {}) };
 const study = { ...defaults.home.space.studying, ...(home.space?.studying ?? {}) };
 const mm = { ...defaults.home.space.markmix, ...(home.space?.markmix ?? {}) };
 const so = { ...defaults.home.space.signoff, ...(home.space?.signoff ?? {}) };
@@ -51,7 +51,27 @@ const clean = (s: string | undefined, fallback: string) => (s || fallback).repla
 // Other quick facts (Based in, Values…) fill the Studying card; the study and studio ones are shown elsewhere.
 const moreFacts = (home.facts ?? []).filter((f) => f.value && !/stud(y|ying|io)/i.test(f.label)).slice(0, 3);
 // Grid balance: without photos, Setup is wide (two columns) next to Markmix; with photos, Markmix becomes a full-width strip.
-const hasPhotos = show.photos && sectionOn(content, 'photography') && pics.length > 0;
+const hasPhotos = sectionOn(content, 'photography') && pics.length > 0;
+// Cards in the order set in Dashboard → Homepage, only those switched on that have something to show.
+const has: Record<HomeCardId, boolean> = {
+  now: nowItems.length > 0,
+  study: !!study.value,
+  writing: sectionOn(content, 'blog') && latest.length > 0,
+  projects: sectionOn(content, 'projects') && projectList.length > 0,
+  learning: learnItems.length > 0 || !!lastNote,
+  github: repos.length > 0,
+  setup: setup.length > 0,
+  photos: hasPhotos,
+  markmix: !!mm.title,
+  signoff: !!(so.title || so.text),
+};
+const rows = homeCards(home);
+const showSignoff = rows.some((r) => r.id === 'signoff' && r.show) && has.signoff;
+const cards = rows.filter((r) => r.show && r.id !== 'signoff' && has[r.id]).map((r) => r.id);
+// Every row is filled edge to edge on wide (3 columns) and medium (2 columns) screens.
+const wide = fillRows(cards.map(widthFor), 3);
+const mid = fillRows(cards.map((id) => Math.min(widthFor(id), 2)), 2);
+const size = (i: number) => `w${wide[i]} m${mid[i]}`;
 const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 ---
 <section class="me wrap" aria-labelledby="me-title">
@@ -79,50 +99,47 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
   </div>
 </section>
 
-<section class="space wrap" aria-labelledby="space-title">
-  <header class="space-head">
+<section class="space wrap" aria-labelledby={sp.showHeading !== false ? 'space-title' : undefined} aria-label={sp.showHeading !== false ? undefined : 'About me'}>
+  {sp.showHeading !== false && <header class="space-head">
     <p class="kicker">{sp.kicker}</p>
     <h2 id="space-title">{sp.title} <em>{sp.titleAccent}</em></h2>
-  </header>
+  </header>}
 
   <div class="grid">
-    {show.now && nowItems.length > 0 && (
-      <article class="card now span2">
+    {cards.map((id, i) => {
+      if (id === 'now') return (
+      <article class={`card now ${size(i)}`}>
         <p class="label"><span class="status-dot" aria-hidden="true"></span>{clean(home.now.kicker, 'Now')}</p>
         <ul>{nowItems.map((n) => <li><strong>{n.title}</strong>{n.text && <span>{n.text}</span>}</li>)}</ul>
         {home.now.linkLabel && <a class="more" href={home.now.linkHref}>{home.now.linkLabel}</a>}
       </article>
-    )}
-
-    {show.study && study.value && (
-      <article class="card study">
+      );
+      if (id === 'study') return (
+      <article class={`card study ${size(i)}`}>
         <p class="label">{study.label}</p>
         <p class="big">{study.value}</p>
         {study.detail && <p class="muted">{study.detail}</p>}
         {moreFacts.length > 0 && <dl class="facts">{moreFacts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
       </article>
-    )}
-
-    {show.writing && sectionOn(content, 'blog') && latest.length > 0 && (
-      <article class="card writing">
+      );
+      if (id === 'writing') return (
+      <article class={`card writing ${size(i)}`}>
         <p class="label">Latest writing</p>
         <ul>{latest.map((p) => <li><a href={`/blog/${p.slug}`}>{p.title}</a><small>{day(p.published_at ?? p.created_at)}</small></li>)}</ul>
         <a class="more" href="/blog">All posts →</a>
       </article>
-    )}
-
-    {show.projects && sectionOn(content, 'projects') && projectList.length > 0 && (
-      <article class="card projects span2">
+      );
+      if (id === 'projects') return (
+      <article class={`card projects ${size(i)}`}>
         <p class="label">Things I've made</p>
         <ul>{projectList.map((p) => (
           <li><a href={p.href} rel={ext(p.href)}><span>{p.title}</span>{p.tag && <small>{p.tag}</small>}<span class="arrow" aria-hidden="true">→</span></a></li>
         ))}</ul>
         <a class="more" href="/projects">All projects →</a>
       </article>
-    )}
-
-    {show.learning && (learnItems.length > 0 || lastNote) && (
-      <article class="card learning">
+      );
+      if (id === 'learning') return (
+      <article class={`card learning ${size(i)}`}>
         <p class="label">{learn.title || 'Currently learning'}</p>
         {learnItems.length > 0 && <ul>{learnItems.map((i) => { const p = pct(i.progress); return (
           <li>
@@ -139,10 +156,9 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
         )}
         {lastNote && <a class="more" href="/til">Learning log →</a>}
       </article>
-    )}
-
-    {show.github && repos.length > 0 && (
-      <article class="card github span2">
+      );
+      if (id === 'github') return (
+      <article class={`card github ${size(i)}`}>
         <p class="label">{gh.title || 'On GitHub'}</p>
         <ul>{repos.map((r) => (
           <li><a href={r.url} rel="noopener" target="_blank">
@@ -153,34 +169,33 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
         ))}</ul>
         <a class="more" href={`https://github.com/${gh.username}`} rel="noopener" target="_blank">@{gh.username} on GitHub →</a>
       </article>
-    )}
-
-    {show.setup && setup.length > 0 && (
-      <article class:list={['card setup', { span2: !hasPhotos, wide: !hasPhotos }]}>
+      );
+      if (id === 'setup') return (
+      <article class:list={['card setup', size(i), { wide: wide[i] > 1 }]}>
         <p class="label">{clean(home.uses.kicker, 'Setup')}</p>
         <dl>{setup.map((u) => <div><dt>{u.label}</dt><dd>{u.value}</dd></div>)}</dl>
         {home.uses.linkLabel && <a class="more" href={home.uses.linkHref}>{home.uses.linkLabel}</a>}
       </article>
-    )}
-
-    {show.photos && sectionOn(content, 'photography') && pics.length > 0 && (
-      <a class="card photos span2" href="/photography" aria-label="Photography">
+      );
+      if (id === 'photos') return (
+      <a class={`card photos ${size(i)}`} href="/photography" aria-label="Photography">
         <p class="label">Photography</p>
         <div class="strip">{pics.map((p) => <img {...responsive(p.url, 240)} alt={p.alt || ''} width="240" height="240" loading="lazy" decoding="async" />)}</div>
       </a>
-    )}
-
-    {show.markmix && mm.title && (
-      <a class:list={['card markmix', { span3: hasPhotos }]} href={mm.href} rel={ext(mm.href)}>
+      );
+      if (id === 'markmix') return (
+      <a class:list={['card markmix', size(i)]} href={mm.href} rel={ext(mm.href)}>
         <p class="label">Also me</p>
         <p class="big">{mm.title} <span aria-hidden="true">↗</span></p>
         {mm.text && <p class="muted">{mm.text}</p>}
       </a>
-    )}
+      );
+      return null;
+    })}
   </div>
 </section>
 
-{(so.title || so.text) && (
+{showSignoff && (
   <section class="signoff wrap" aria-labelledby="hello-title">
     <h2 id="hello-title">{so.title} <em>{so.titleAccent}</em></h2>
     {so.text && <p>{so.text}</p>}
@@ -219,8 +234,8 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
   .facts dd { margin: 0; font-size: .9rem; color: var(--text); }
   .space-head h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -0.03em; margin-top: .35rem; }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-  .span2 { grid-column: span 2; }
-  .span3 { grid-column: 1 / -1; }
+  .w2 { grid-column: span 2; }
+  .w3 { grid-column: 1 / -1; }
   .setup.wide dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.2rem; }
   .card { position: relative; display: flex; flex-direction: column; gap: .7rem; padding: 1.3rem 1.35rem; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; min-width: 0; transition: border-color .2s, transform .2s; }
   a.card:hover { border-color: var(--border-h); transform: translateY(-2px); }
@@ -277,14 +292,15 @@ const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', {
 
   @media (max-width: 900px) {
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .span2 { grid-column: 1 / -1; }
+    .w2, .w3 { grid-column: auto; }
+    .m2 { grid-column: 1 / -1; }
   }
   @media (max-width: 640px) {
     .me { grid-template-columns: 1fr; text-align: left; }
     .me-photo { justify-items: start; grid-auto-flow: column; align-items: center; gap: 1rem; justify-content: start; }
     .me-photo :is(img) { width: 96px; height: 96px; }
     .grid { grid-template-columns: 1fr; }
-    .span2, .span3 { grid-column: auto; }
+    .w2, .w3, .m2 { grid-column: auto; }
     .setup.wide dl { grid-template-columns: 1fr; }
     .github ul { grid-template-columns: 1fr; }
     .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
