@@ -538,3 +538,25 @@ create policy "birthday wishes admin all" on public.birthday_wishes for all to a
 -- Tell Supabase's API about new tables right away (fixes "Could not find the
 -- table … in the schema cache").
 notify pgrst, 'reload schema';
+
+-- Hardening (Supabase security and performance checks).
+-- Sign-in checks: only signed-in users may call them. mm_can_edit stays open: public read rules use it.
+revoke execute on function public.is_admin() from public, anon;
+revoke execute on function public.mm_role() from public, anon;
+revoke execute on function public.mm_is_staff() from public, anon;
+revoke execute on function public.set_github_login(text) from public, anon;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.mm_role() to authenticated;
+grant execute on function public.mm_is_staff() to authenticated;
+grant execute on function public.set_github_login(text) to authenticated;
+-- Trigger functions run by themselves; nobody needs to call them directly.
+revoke execute on function public.record_revision() from public, anon, authenticated;
+revoke execute on function public.mm_audit_trigger() from public, anon, authenticated;
+alter function public.mm_core_key(text) set search_path = '';
+alter function public.touch_updated_at() set search_path = '';
+alter function public.mm_touch() set search_path = '';
+create index if not exists guest_submissions_post_id_idx on public.guest_submissions (post_id);
+create index if not exists mm_payments_lead_id_idx on public.mm_payments (lead_id);
+alter policy "admins read self" on public.admins using (user_id = (select auth.uid()));
+alter policy "mm staff self" on public.mm_staff using (user_id = (select auth.uid()));
+alter policy "security events read own" on public.security_events using ((user_id = (select auth.uid())) and public.is_admin());
