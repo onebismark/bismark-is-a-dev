@@ -191,6 +191,8 @@ label.adm-btn { position: relative; }
 
 /* ── Improvements ── */
 .adm-tiles-3 { grid-template-columns: repeat(3, 1fr); }
+.adm-tiles-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 720px) { .adm-tiles-4 { grid-template-columns: 1fr 1fr; } }
 .adm-chart { width: 100%; height: auto; display: block; }
 .adm-bars { list-style: none; display: grid; gap: .45rem; }
 .adm-bars li { position: relative; display: flex; align-items: center; gap: .6rem; padding: .35rem .5rem; font-size: .88rem; }

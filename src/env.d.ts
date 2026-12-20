@@ -3,6 +3,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_SUPABASE_ANON_KEY?: string;
   readonly SUPABASE_SERVICE_ROLE_KEY?: string;
   readonly RESEND_API_KEY?: string;
+  readonly GITHUB_TOKEN?: string;
+  readonly MXPASS_FEEDBACK_TO?: string;
   readonly CONTACT_TO_EMAIL?: string;
   readonly CONTACT_FROM_EMAIL?: string;
   readonly ISR_BYPASS_TOKEN?: string;

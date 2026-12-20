@@ -79,7 +79,7 @@ export function Analytics() {
   );
 }
 
-function Bars({ items, empty }: { items: [string, number][]; empty: string }) {
+export function Bars({ items, empty }: { items: [string, number][]; empty: string }) {
   if (!items.length) return <p class="adm-muted">{empty}</p>;
   const max = items[0][1];
   return (
