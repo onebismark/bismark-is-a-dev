@@ -18,6 +18,16 @@ export function shareFor(share: ShareContent | undefined, path: string): Partial
   return share?.pages?.find((o) => o?.path && sharePath(o.path).toLowerCase() === want) ?? {};
 }
 
+/**
+ * Whether a page's link preview carries a picture. Text-only by default; a page shows one when you
+ * choose a picture for it or switch its picture on, or when pictures are on for the whole site.
+ */
+export function showPicture(share: ShareContent | undefined, custom: Partial<ShareOverride>): boolean {
+  if (custom.picture === 'off') return false;
+  if (custom.picture === 'on' || isImageUrl(custom.image)) return true;
+  return share?.pictures === 'on';
+}
+
 const clean = (s: unknown) => (typeof s === 'string' ? s.trim() : '');
 export const isImageUrl = (s: unknown) => /^https:\/\/\S+$/.test(clean(s)) || (!!mediaPrefix() && clean(s).startsWith(mediaPrefix()));
 

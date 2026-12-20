@@ -547,3 +547,6 @@ kbd { font-family: var(--font-mono); font-size: .7rem; padding: .08rem .35rem; b
 }
 body.adm-live-on .adm-body { max-width: none; }
 @media (max-width: 1000px) { .adm-live-dev { display: none; } .adm-live-stage.phone iframe { width: 100%; border: 0; } .adm-live-bar { padding: .45rem .6rem; gap: .4rem; } }
+
+.adm-share-card.text-only { grid-template-columns: 1fr; }
+.adm-share-card.text-only > div { padding-top: .9rem; }

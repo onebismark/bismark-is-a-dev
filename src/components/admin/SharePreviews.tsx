@@ -3,7 +3,7 @@ import { db, friendlyError } from './db';
 import { Fields, type Field } from './fields';
 import { defaults, type ShareContent, type ShareOverride } from '../../content/defaults';
 import { merge } from '../../lib/content-merge';
-import { sharePath, ogImagePath, isImageUrl, SHARE_LIMITS } from '../../lib/share';
+import { sharePath, ogImagePath, isImageUrl, showPicture, SHARE_LIMITS } from '../../lib/share';
 import { publish } from './publish';
 import { pickMedia } from './Media';
 import { showHistory } from './extras';
@@ -11,11 +11,11 @@ import { useUnsaved } from './unsaved';
 import { siteUrl } from './hosts';
 
 /** What apps show right now for one address (read from the live page). */
-interface Live { path: string; status: number; redirect?: string; title?: string; ogTitle?: string; description?: string; image?: string; imageAlt?: string; siteName?: string; robots?: string; error?: string }
+interface Live { path: string; status: number; redirect?: string; title?: string; ogTitle?: string; description?: string; image?: string; autoImage?: string; imageAlt?: string; siteName?: string; robots?: string; error?: string }
 
 const SITE = 'https://lordbismark.me';
-const blank = (path: string): ShareOverride => ({ path, title: '', description: '', image: '', imageAlt: '', kicker: '' });
-const hasWords = (o: Partial<ShareOverride>) => ['title', 'description', 'image', 'imageAlt', 'kicker'].some((k) => String((o as any)[k] ?? '').trim());
+const blank = (path: string): ShareOverride => ({ path, title: '', description: '', image: '', imageAlt: '', kicker: '', picture: '' });
+const hasWords = (o: Partial<ShareOverride>) => ['title', 'description', 'image', 'imageAlt', 'kicker', 'picture'].some((k) => String((o as any)[k] ?? '').trim());
 
 async function authed(url: string) {
   const { data } = await db()!.auth.getSession();
@@ -27,6 +27,7 @@ async function authed(url: string) {
 }
 
 const styleSchema: Field[] = [
+  { k: 'pictures', label: 'Pictures in link previews', type: 'select', options: [['off', 'Text only: no picture, unless a page turns its own on'], ['on', 'Show a picture on every page']], help: 'Text only shows the title, the short text and the address. Turn a picture on for any page under "Every page" (or choose one for it), any time.' },
   { k: 'siteName', label: 'Site name in previews', type: 'text', placeholder: 'Lord Bismark', help: 'Shown above the title on Facebook and LinkedIn. Blank = Site → Site title.' },
   { k: 'defaultImage', label: 'One picture for every page (optional)', type: 'image', help: 'Used by every page that has no picture of its own. Blank = each page gets its own made-for-you image with its title (recommended). Best size 1200×630.' },
   { k: 'card', label: 'Made-for-you images', type: 'group', open: true, help: 'The picture made for each page: your logo, the page title and your photo.', fields: [
@@ -135,6 +136,7 @@ export function SharePreviews() {
                   <span aria-hidden="true">{open === p ? '▾' : '▸'}</span>
                   <code>{p}</code>
                   {customised.has(p.toLowerCase()) && <span class="adm-pill">Your words</span>}
+                  {showPicture(value, overrideFor(p)) && <span class="adm-pill">Picture</span>}
                 </button>
                 {open === p && <PageEditor path={p} value={overrideFor(p)} onChange={(o) => setOverride(p, o)} share={value} />}
               </li>
@@ -182,17 +184,21 @@ function PageEditor({ path, value, onChange, share }: { path: string; value: Sha
   // The made-for-you image is redrawn a moment after you stop typing, not on every key.
   const [typed, setTyped] = useState({ title: value.title, kicker: value.kicker });
   useEffect(() => { const t = setTimeout(() => setTyped({ title: value.title, kicker: value.kicker }), 600); return () => clearTimeout(t); }, [value.title, value.kicker]);
-  const auto = autoFromImage(live?.image);
+  // The picture the page uses (or would use, while it's text only).
+  const liveImage = live?.autoImage || live?.image || '';
+  const auto = autoFromImage(liveImage);
   // What the preview will look like with the words typed here (before saving).
   const title = value.title.trim() || live?.ogTitle || '';
   const description = value.description.trim() || live?.description || '';
   const image = isImageUrl(value.image)
     ? value.image.trim()
-    : auto || !live?.image
+    : auto || !liveImage
       ? ogImagePath(typed.title.trim() || auto?.title || live?.ogTitle || '', typed.kicker.trim() || auto?.kicker || '', live ? 'p' : '')
-      : live.image;
+      : liveImage;
   const url = `${SITE}${path === '/' ? '/' : path}`;
   const own = isImageUrl(value.image);
+  const on = showPicture(share, value);
+  const siteOn = share.pictures === 'on';
 
   return (
     <div class="adm-share-edit">
@@ -210,23 +216,31 @@ function PageEditor({ path, value, onChange, share }: { path: string; value: Sha
             <textarea class="adm-input" rows={3} value={value.description} placeholder={live?.description || 'Automatic'} onInput={(e) => set('description', e.currentTarget.value)} />
             <Count n={description.length} max={SHARE_LIMITS.description} />
           </label>
-          <div class="adm-field"><span>Picture</span>
+          <div class="adm-field"><span>Picture in this preview</span>
+            <div class="adm-seg" role="group" aria-label="Picture in this preview">
+              <button type="button" aria-pressed={!value.picture} onClick={() => set('picture', '')}>Site setting ({siteOn ? 'picture' : 'text only'})</button>
+              <button type="button" aria-pressed={value.picture === 'on'} onClick={() => set('picture', 'on')}>Show a picture</button>
+              <button type="button" aria-pressed={value.picture === 'off'} onClick={() => set('picture', 'off')}>Text only</button>
+            </div>
+            {!on && <small class="adm-muted">This preview shows the title, the short text and the address, with no picture. {value.picture === 'off' ? 'Choose "Show a picture" to add one.' : 'Choose "Show a picture", or pick one below, to add one.'}</small>}
+          </div>
+          {value.picture !== 'off' && <div class="adm-field"><span>Picture</span>
             <div class="adm-image-field">
               {own ? <img src={value.image} alt="" /> : <div class="adm-image-ph">Auto</div>}
               <input class="adm-input" type="text" value={value.image} placeholder="Blank = automatic (best size 1200×630)" onInput={(e) => set('image', e.currentTarget.value)} />
-              <button type="button" class="adm-btn sm" onClick={() => pickMedia((u) => set('image', u))}>Choose…</button>
+              <button type="button" class="adm-btn sm" onClick={() => pickMedia((u) => onChange({ ...value, image: u, picture: value.picture === 'off' ? '' : value.picture }))}>Choose…</button>
               {value.image && <button type="button" class="adm-btn sm" onClick={() => set('image', '')}>Use automatic</button>}
             </div>
-            <small class="adm-muted">{own ? 'Your picture is used instead of the made-for-you one. Wide pictures (1200×630) look best everywhere.' : auto ? 'Automatic: a made-for-you image with the title above. Its look is set under "Look of the images".' : share.defaultImage ? 'Automatic: your picture for every page.' : 'Automatic: the page\'s own picture (cover photo).'}</small>
-          </div>
-          {!own && (auto || !live?.image) && (
+            <small class="adm-muted">{own ? 'Your picture is shown. Wide pictures (1200×630) look best everywhere.' : !on ? 'Choosing a picture here also turns the picture on for this page.' : auto || !liveImage ? 'Automatic: a made-for-you image with the title. Its look is set under "Look of the images".' : share.defaultImage ? 'Automatic: your picture for every page.' : 'Automatic: the page\'s own picture (cover photo).'}</small>
+          </div>}
+          {on && !own && (auto || !liveImage) && (
             <label class="adm-field"><span>Small label on the made-for-you image</span>
               <input class="adm-input" type="text" value={value.kicker} maxLength={SHARE_LIMITS.kicker} placeholder={auto?.kicker || 'e.g. Blog, Project, Guide'} onInput={(e) => set('kicker', e.currentTarget.value)} />
             </label>
           )}
-          <label class="adm-field"><span>Picture description (for screen readers)</span>
+          {on && <label class="adm-field"><span>Picture description (for screen readers)</span>
             <input class="adm-input" type="text" value={value.imageAlt} placeholder={live?.imageAlt || 'Automatic'} onInput={(e) => set('imageAlt', e.currentTarget.value)} />
-          </label>
+          </label>}
           <div class="adm-actions">
             {hasWords(value) && <button type="button" class="adm-btn sm" onClick={() => onChange(blank(path))}>Back to automatic</button>}
             <button type="button" class="adm-btn sm" onClick={() => setN(n + 1)}>Reload live preview</button>
@@ -235,8 +249,8 @@ function PageEditor({ path, value, onChange, share }: { path: string; value: Sha
         </div>
         <div>
           <span class="adm-label">{hasWords(value) ? 'Preview with your changes' : 'Preview'}</span>
-          <div class="adm-card-preview adm-share-card">
-            {image ? <img src={image.startsWith('/') ? siteUrl(image) : image} alt="" loading="lazy" /> : <div class="adm-image-ph">No picture</div>}
+          <div class={`adm-card-preview adm-share-card${on ? '' : ' text-only'}`}>
+            {on && (image ? <img src={image.startsWith('/') ? siteUrl(image) : image} alt="" loading="lazy" /> : <div class="adm-image-ph">No picture</div>)}
             <div>
               <span>{(share.siteName.trim() || live?.siteName || 'lordbismark.me')}</span>
               <strong>{title.length > SHARE_LIMITS.title ? title.slice(0, SHARE_LIMITS.title - 1) + '…' : title || '…'}</strong>

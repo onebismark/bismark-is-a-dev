@@ -56,7 +56,7 @@ export const GET: APIRoute = async ({ request, url, site }) => {
   };
   return json({
     path, status: res.status, title, ...seo,
-    ogTitle: tags['og:title'] ?? '', description: tags['og:description'] ?? '', image: tags['og:image'] ?? '', imageAlt: tags['og:image:alt'] ?? '',
+    ogTitle: tags['og:title'] ?? '', description: tags['og:description'] ?? '', image: tags['og:image'] ?? '', autoImage: tags['og:image'] || tags['lb:share-image'] || '', imageAlt: tags['og:image:alt'] ?? '',
     siteName: tags['og:site_name'] ?? '', type: tags['og:type'] ?? '', card: tags['twitter:card'] ?? '', robots: tags['robots'] ?? '',
   }, 200);
 };
