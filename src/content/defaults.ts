@@ -244,9 +244,15 @@ export interface LinksContent {
 }
 
 /** Your own words and picture for one address when it's shared (blank = automatic). */
-export interface ShareOverride { path: string; title: string; description: string; image: string; imageAlt: string; kicker: string }
+export interface ShareOverride {
+  path: string; title: string; description: string; image: string; imageAlt: string; kicker: string;
+  /** Picture in this page's preview: '' = follow the site setting, 'on' = show one, 'off' = text only. Choosing a picture turns it on. */
+  picture?: '' | 'on' | 'off';
+}
 /** Link previews (WhatsApp, Blacksky, X, LinkedIn, Facebook, Slack…): the look of the made-for-you images and per-page wording. */
 export interface ShareContent {
+  /** Pictures in link previews: 'off' = text-only cards (title, text, address) unless a page turns its picture on; 'on' = every page shows one. */
+  pictures: 'off' | 'on';
   /** Name above the title in Facebook and LinkedIn previews (og:site_name). Blank = Site → Site title. */
   siteName: string;
   /** Picture for every page that has none of its own. Blank = a made-for-you image per page. */
@@ -724,6 +730,7 @@ export const defaults: SiteContent = {
   },
 
   share: {
+    pictures: 'off',
     siteName: '',
     defaultImage: '',
     card: { showPhoto: true, photo: '', showBadge: true, background: '', accent: '', footerLeft: 'lordbismark.me', footerRight: '' },

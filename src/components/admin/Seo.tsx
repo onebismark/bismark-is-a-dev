@@ -112,7 +112,6 @@ export function Seo({ nav }: { nav: Nav }) {
           if (!l.h1) issues.push({ level: 'error', text: 'No main heading (H1). Every page needs one for Google and screen readers.' });
           if ((l.h1 ?? 0) > 1) issues.push({ level: 'warn', text: `${l.h1} main headings (H1). Use one, and H2/H3 for sections.` });
           if (l.imagesWithoutAlt) issues.push({ level: 'error', text: `${l.imagesWithoutAlt} picture${l.imagesWithoutAlt > 1 ? 's have' : ' has'} no description (alt text).` });
-          if (!l.image) issues.push({ level: 'error', text: 'No share picture, so links to it show without an image.' });
           if (!l.structuredData) issues.push({ level: 'warn', text: 'No structured data, so Google knows less about the page.' });
           if (!l.lang) issues.push({ level: 'warn', text: 'The page doesn\'t say which language it\'s in.' });
           const w = l.words ?? 0;
