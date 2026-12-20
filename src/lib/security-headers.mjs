@@ -44,7 +44,8 @@ export function contentSecurityPolicy({ markmix = 'https://markmix-digital.verce
     `font-src 'self' data: ${markmix}`,
     "media-src 'self' blob: https:",
     `connect-src 'self' ${supabase} wss://*.supabase.co https://api.pwnedpasswords.com ${turnstile} ${markmix}`,
-    `frame-src 'self' ${turnstile}`,
+    // The Markmix dashboard's Live preview shows the Markmix site's /preview pages in a frame.
+    `frame-src 'self' ${turnstile} ${markmix}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",
