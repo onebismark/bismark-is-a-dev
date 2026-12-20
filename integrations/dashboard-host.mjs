@@ -122,6 +122,8 @@ async function addMxDrive(logger) {
 export const SHORT_LINKS = {
   '/chat': 'https://blacksky.community/profile/did:plc:n2romueix7j5qqlc6n4263qv',
   '/md': 'https://markmix-digital.vercel.app',
+  // private habit tracker (its own private repo and Vercel project)
+  '/self-mastery': 'https://reset.lordbismark.me',
 };
 
 // ── Moved to the Markmix Digital website ────────────────────────
