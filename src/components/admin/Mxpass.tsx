@@ -8,7 +8,7 @@ import { db, fmtDate, friendlyError } from './db';
 import type { Nav } from './AdminApp';
 import { Bars } from './Insights';
 
-const REPO = 'onebismark/onebismark-mxpass';
+const REPO = 'onebismark/mxpass';
 const PLATFORMS: Record<string, string> = { web: 'Web', android: 'Android', windows: 'Windows' };
 
 interface Usage { day: string; platform: string; version: string; active: number; installs: number }

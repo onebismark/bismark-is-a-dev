@@ -1,6 +1,6 @@
-// MXPass (onebismark/onebismark-mxpass): the newest release on GitHub, cached so the apps' daily update
+// MXPass (onebismark/mxpass): the newest release on GitHub, cached so the apps' daily update
 // checks never hit GitHub's rate limit.
-export const MXPASS_REPO = 'onebismark/onebismark-mxpass';
+export const MXPASS_REPO = 'onebismark/mxpass';
 export const MXPASS_PLATFORMS = ['web', 'android', 'windows'] as const;
 export type MxPlatform = (typeof MXPASS_PLATFORMS)[number];
 
