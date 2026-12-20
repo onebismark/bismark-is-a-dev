@@ -12,5 +12,6 @@ Disallow: /preview
 Disallow: /mxdrive
 Disallow: /birthday
 Disallow: /md
+Disallow: /self-mastery
 
 Sitemap: https://lordbismark.me/sitemap.xml
