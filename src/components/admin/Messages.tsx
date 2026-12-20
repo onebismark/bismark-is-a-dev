@@ -55,7 +55,7 @@ export function Messages({ nav, focusId }: { nav: Nav; focusId?: string }) {
     <>
       <div class="adm-toolbar">
         <label class="adm-check"><input type="checkbox" checked={onlyUnread} onChange={(e) => setOnlyUnread(e.currentTarget.checked)} /> Unread only</label>
-        <span class="adm-muted adm-small">From /contact and /contact-company</span>
+        <span class="adm-muted adm-small">From /contact, /contact-company and the MXPass app</span>
       </div>
       {!!list?.length && <SelectAll selection={selection} />}
       <BulkBar selection={selection} actions={[
@@ -74,17 +74,17 @@ export function Messages({ nav, focusId }: { nav: Nav; focusId?: string }) {
                     <strong class="adm-title">{!m.is_read && <span class="adm-dot" aria-label="unread" />}{m.name}{m.company && m.company !== m.name ? ` · ${m.company}` : ''}</strong>
                     <span class="adm-muted adm-small">{m.subject || (m.source === 'contact-company' ? 'Studio inquiry' : 'General')} · {fmtDate(m.created_at)}</span>
                   </span>
-                  <span class="adm-pill">{m.source === 'contact-company' ? 'studio' : 'contact'}</span>
+                  <span class="adm-pill">{m.source === 'contact-company' ? 'studio' : m.source === 'mxpass' ? 'mxpass' : 'contact'}</span>
                 </span>
                 {openId !== m.id && <span class="adm-muted adm-clip">{m.message}</span>}
               </button>
               {openId === m.id && (
                 <div class="adm-msg-body">
                   <p class="adm-pre">{m.message}</p>
-                  <ReplyBox kind="message" id={m.id} to={m.email} defaultSubject={`Re: ${m.subject || 'your message'}`} repliedAt={m.replied_at}
-                    onSent={() => setList((l) => l?.map((x) => (x.id === m.id ? { ...x, replied_at: new Date().toISOString() } : x)) ?? l)} />
+                  {m.email ? <ReplyBox kind="message" id={m.id} to={m.email} defaultSubject={`Re: ${m.subject || 'your message'}`} repliedAt={m.replied_at}
+                    onSent={() => setList((l) => l?.map((x) => (x.id === m.id ? { ...x, replied_at: new Date().toISOString() } : x)) ?? l)} /> : <p class="adm-muted adm-small">No email address was given, so this one can't be answered.</p>}
                   <div class="adm-actions">
-                    <a class="adm-btn" href={`mailto:${m.email}?subject=${encodeURIComponent('Re: ' + (m.subject || 'your message'))}`}>Open in my email app</a>
+                    {m.email && <a class="adm-btn" href={`mailto:${m.email}?subject=${encodeURIComponent('Re: ' + (m.subject || 'your message'))}`}>Open in my email app</a>}
                     <button class="adm-btn" onClick={() => markUnread(m)}>Mark unread</button>
                     <button class="adm-btn danger" onClick={() => remove(m)}>Delete</button>
                   </div>

@@ -43,11 +43,12 @@ const Subscribers = lazy(() => import('./Insights').then((m) => m.Subscribers));
 const Redirects = lazy(() => import('./Insights').then((m) => m.Redirects));
 const Comments = lazy<{ nav: Nav }>(() => import('./Comments').then((m) => m.Comments));
 const Photography = lazy(() => import('./Photography').then((m) => m.Photography));
+const MxpassStats = lazy<{ nav: Nav }>(() => import('./Mxpass').then((m) => m.MxpassStats));
 const BirthdayWishes = lazy<{ nav: Nav }>(() => import('./BirthdayWishes').then((m) => m.BirthdayWishes));
 type SettingsProps = { settingsKey: string; schemaName: string; intro?: string; viewHref?: string; fallback?: Record<string, any> };
 const Settings = lazy<SettingsProps>(() => import('./SettingsSection').then((m) => m.SettingsSection));
 
-export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'cv' | 'til' | 'links' | 'tools' | 'comments' | 'site' | 'theme' | 'seo' | 'share' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'birthday' | 'account';
+export type Section = 'overview' | 'analytics' | 'home' | 'pages' | 'posts' | 'photography' | 'projects' | 'cv' | 'til' | 'links' | 'tools' | 'comments' | 'site' | 'theme' | 'seo' | 'share' | 'media' | 'redirects' | 'guest' | 'messages' | 'subscribers' | 'emails' | 'birthday' | 'mxpass' | 'account';
 /** editId opens one item: a post id, a page slug, or a message id. */
 export interface Nav { go: (s: Section, opts?: { editPostId?: string; editId?: string }) => void; refreshCounts: () => void }
 
@@ -75,6 +76,7 @@ const SECTIONS: { id: Section; label: string; group?: string }[] = [
   { id: 'subscribers', label: 'Subscribers', group: 'Inbox' },
   { id: 'emails', label: 'Auto-replies', group: 'Inbox' },
   { id: 'birthday', label: 'Birthday site', group: 'Other sites' },
+  { id: 'mxpass', label: 'MXPass app', group: 'Other sites' },
   { id: 'account', label: 'Account', group: 'You' },
 ];
 
@@ -315,6 +317,7 @@ export default function AdminApp({ initial = 'overview' }: { initial?: Section }
           {section === 'media' && <Media />}
           {section === 'guest' && <Guest nav={nav} />}
           {section === 'messages' && <Messages nav={nav} focusId={editPostId} />}
+          {section === 'mxpass' && <MxpassStats nav={nav} />}
           {section === 'birthday' && <SubTabs tabs={[
             ['Wishes', <BirthdayWishes nav={nav} />],
             ['Page, photos & song', <Settings key="birthday" settingsKey="birthday" schemaName="birthdaySchema" fallback={birthdayDefaults} viewHref={BIRTHDAY_URL} intro="Everything on your birthday website. Changes are live as soon as you save." />],

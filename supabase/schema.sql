@@ -568,3 +568,32 @@ begin
   end loop;
 end $$;
 -- mm_can_edit stays callable by everyone: the public read rules on mm_pages and mm_projects use it.
+
+-- ── MXPass (the password manager app) ─────────────────────────────
+-- Anonymous usage counts: one row per day, platform and app version. No IDs, no IPs, nothing per person.
+-- Apps that have "Check for updates" on ask once a day; the first ask from a new install counts as an install.
+create table if not exists public.mxpass_usage (
+  day       date not null default current_date,
+  platform  text not null check (platform in ('web', 'android', 'windows')),
+  version   text not null check (version ~ '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$'),
+  active    integer not null default 0,
+  installs  integer not null default 0,
+  primary key (day, platform, version)
+);
+alter table public.mxpass_usage enable row level security;
+drop policy if exists "mxpass usage admin read" on public.mxpass_usage;
+create policy "mxpass usage admin read" on public.mxpass_usage for select to authenticated using (public.is_admin());
+grant all on public.mxpass_usage to service_role;
+grant select on public.mxpass_usage to authenticated;
+
+create or replace function public.mxpass_count(p_platform text, p_version text, p_new boolean)
+returns void language sql security definer set search_path = public as $$
+  insert into public.mxpass_usage (day, platform, version, active, installs)
+  values (current_date, p_platform, p_version, 1, case when p_new then 1 else 0 end)
+  on conflict (day, platform, version) do update
+    set active = public.mxpass_usage.active + 1,
+        installs = public.mxpass_usage.installs + case when p_new then 1 else 0 end;
+$$;
+revoke all on function public.mxpass_count(text, text, boolean) from public, anon, authenticated;
+grant execute on function public.mxpass_count(text, text, boolean) to service_role;
+-- MXPass feedback is saved in public.messages with source = 'mxpass' (shows in the dashboard's Messages).

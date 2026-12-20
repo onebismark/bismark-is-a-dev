@@ -43,7 +43,7 @@ export function contentSecurityPolicy({ markmix = 'https://markmix-digital.verce
     "img-src 'self' data: blob: https:",
     `font-src 'self' data: ${markmix}`,
     "media-src 'self' blob: https:",
-    `connect-src 'self' ${supabase} wss://*.supabase.co https://api.pwnedpasswords.com ${turnstile} ${markmix}`,
+    `connect-src 'self' ${supabase} wss://*.supabase.co https://api.pwnedpasswords.com https://api.github.com ${turnstile} ${markmix}`, // GitHub: MXPass download counts in the dashboard
     // The Markmix dashboard's Live preview shows the Markmix site's /preview pages in a frame.
     `frame-src 'self' ${turnstile} ${markmix}`,
     "worker-src 'self' blob:",
