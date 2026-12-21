@@ -133,7 +133,8 @@ const website = {
   description: site.description,
   inLanguage: 'en',
   publisher: { '@id': `${base}/#person` },
-  potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${base}/search?q={search_term_string}` }, 'query-input': 'required name=search_term_string' },
+  // No SearchAction: Google retired the sitelinks search box (Nov 2024), and its template address
+  // (/search?q={search_term_string}) only showed up in Search Console as an extra page.
 };
 const SECTION_NAMES: Record<string, string> = { blog: 'Blog', photography: 'Photography', tools: 'Tools', projects: 'Projects' };
 const segments = path === '/' ? [] : path.split('/').filter(Boolean);

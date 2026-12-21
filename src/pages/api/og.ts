@@ -114,6 +114,8 @@ export const GET: APIRoute = async ({ url }) => {
     return new Response(new Uint8Array(png), {
       headers: {
         'Content-Type': 'image/png',
+        // Share images are for link previews, not search results.
+        'X-Robots-Tag': 'noindex',
         'Cache-Control': draft ? 'no-store' : 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800',
       },
     });
