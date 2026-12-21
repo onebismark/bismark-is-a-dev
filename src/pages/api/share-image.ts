@@ -21,7 +21,7 @@ export const GET: APIRoute = async ({ url }) => {
     const { default: sharp } = await import('sharp');
     const jpg = await sharp(buf).rotate().resize(1200, 630, { fit: 'cover', position: 'attention' }).flatten({ background: '#09090e' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
     return new Response(new Uint8Array(jpg), {
-      headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=2592000' },
+      headers: { 'Content-Type': 'image/jpeg', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=2592000' },
     });
   } catch (e) {
     console.error('[share-image]', e);
