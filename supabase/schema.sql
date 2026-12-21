@@ -597,3 +597,15 @@ $$;
 revoke all on function public.mxpass_count(text, text, boolean) from public, anon, authenticated;
 grant execute on function public.mxpass_count(text, text, boolean) to service_role;
 -- MXPass feedback is saved in public.messages with source = 'mxpass' (shows in the dashboard's Messages).
+
+-- MXPass cloud sign-in hand-off (see src/lib/mxpass-oauth.ts). One-time codes wait here at most 10 minutes.
+create table if not exists public.mxpass_oauth (
+  state_hash text primary key check (state_hash ~ '^[0-9a-f]{64}$'),
+  provider   text not null check (provider in ('gdrive', 'dropbox', 'onedrive')),
+  code       text,
+  error      text,
+  created_at timestamptz not null default now()
+);
+alter table public.mxpass_oauth enable row level security;
+revoke all on public.mxpass_oauth from anon, authenticated;
+grant all on public.mxpass_oauth to service_role;
