@@ -23,7 +23,11 @@ export const POST: APIRoute = async ({ request, site }) => {
   const indexnow = changed.length ? pingIndexNow(origin, changed) : Promise.resolve({ ok: false, sent: 0 });
 
   const token = import.meta.env.ISR_BYPASS_TOKEN as string | undefined;
-  if (!token) { await indexnow; return json({ ok: false, error: 'not-configured' }, 200); }
+  if (!token) {
+    // Pages refresh within a minute on their own; still get the changed pages' share images ready.
+    await Promise.all([indexnow, warmShareImages(origin, changed.length ? changed : ['/'])]);
+    return json({ ok: false, error: 'not-configured' }, 200);
+  }
   const db = serviceClient();
   if (!db) return json({ error: 'Not configured' }, 503);
 
@@ -44,6 +48,37 @@ export const POST: APIRoute = async ({ request, site }) => {
     unique.map((p) => fetch(origin + p, { headers: { 'x-prerender-revalidate': token }, redirect: 'manual' })),
   );
   const refreshed = results.filter((r) => r.status === 'fulfilled').length;
-  const ping = await indexnow;
-  return json({ ok: true, refreshed, total: unique.length, indexed: ping.sent });
+  // Share images for the fresh pages, made now so they're cached before anyone shares a link.
+  const fresh = await Promise.all(results.map((r) => (r.status === 'fulfilled' && r.value.ok ? r.value.text().catch(() => '') : Promise.resolve(''))));
+  const [ping, warmed] = await Promise.all([indexnow, warmImages(origin, fresh.map(shareImageIn))]);
+  return json({ ok: true, refreshed, total: unique.length, indexed: ping.sent, images: warmed });
 };
+
+/** The share image a page's HTML points to (only this site's own made-for-you or converted images). */
+function shareImageIn(html: string): string {
+  const m = html.match(/<meta property="og:image" content="([^"]+)"/);
+  return m ? m[1].replace(/&amp;/g, '&') : '';
+}
+
+/**
+ * Makes share images ahead of time. The first one after the server has been idle takes a few
+ * seconds, and WhatsApp, X and LinkedIn give up quickly; once made, the CDN keeps it for a week.
+ */
+async function warmImages(origin: string, urls: string[]): Promise<number> {
+  const own = [...new Set(urls.filter(Boolean))]
+    .map((u) => { try { const x = new URL(u, origin); return /^\/api\/(og|share-image)$/.test(x.pathname) ? origin + x.pathname + x.search : ''; } catch { return ''; } })
+    .filter(Boolean)
+    .slice(0, 60);
+  let done = 0;
+  const queue = [...own];
+  const worker = async () => { for (let u = queue.shift(); u; u = queue.shift()) if ((await fetch(u, { signal: AbortSignal.timeout(15000) }).catch(() => null))?.ok) done++; };
+  // Stop waiting after 6 s (a save shouldn't hang): anything left is made the first time it's asked for.
+  await Promise.race([Promise.all([...Array(4)].map(worker)), new Promise((r) => setTimeout(r, 6000))]);
+  return done;
+}
+
+/** Without the refresh token: read the changed pages as they are and warm their share images. */
+async function warmShareImages(origin: string, paths: string[]): Promise<number> {
+  const html = await Promise.all(paths.slice(0, 30).map((p) => fetch(origin + p, { signal: AbortSignal.timeout(10000) }).then((r) => (r.ok ? r.text() : '')).catch(() => '')));
+  return warmImages(origin, html.map(shareImageIn));
+}

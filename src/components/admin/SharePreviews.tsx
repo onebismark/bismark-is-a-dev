@@ -14,8 +14,8 @@ import { siteUrl } from './hosts';
 interface Live { path: string; status: number; redirect?: string; title?: string; ogTitle?: string; description?: string; image?: string; autoImage?: string; imageAlt?: string; siteName?: string; robots?: string; error?: string }
 
 const SITE = 'https://lordbismark.me';
-const blank = (path: string): ShareOverride => ({ path, title: '', description: '', image: '', imageAlt: '', kicker: '', picture: '' });
-const hasWords = (o: Partial<ShareOverride>) => ['title', 'description', 'image', 'imageAlt', 'kicker', 'picture'].some((k) => String((o as any)[k] ?? '').trim());
+const blank = (path: string): ShareOverride => ({ path, title: '', description: '', image: '', imageAlt: '', kicker: '', picture: '', photo: '' });
+const hasWords = (o: Partial<ShareOverride>) => ['title', 'description', 'image', 'imageAlt', 'kicker', 'picture', 'photo'].some((k) => String((o as any)[k] ?? '').trim());
 
 async function authed(url: string) {
   const { data } = await db()!.auth.getSession();
@@ -27,13 +27,14 @@ async function authed(url: string) {
 }
 
 const styleSchema: Field[] = [
-  { k: 'pictures', label: 'Pictures in link previews', type: 'select', options: [['off', 'Text only: no picture, unless a page turns its own on'], ['on', 'Show a picture on every page']], help: 'Text only shows the title, the short text and the address. Turn a picture on for any page under "Every page" (or choose one for it), any time.' },
+  { k: 'pictures', label: 'Pictures in link previews', type: 'select', options: [['on', 'Every page shows its card (recommended)'], ['off', 'Text only: no picture, unless a page turns its own on']], help: 'Text only shows just the title, the short text and the address, and checkers like LinkedIn\'s report "no image". Any page can still choose its own setting under "Every page".' },
   { k: 'siteName', label: 'Site name in previews', type: 'text', placeholder: 'Lord Bismark', help: 'Shown above the title on Facebook and LinkedIn. Blank = Site → Site title.' },
   { k: 'defaultImage', label: 'One picture for every page (optional)', type: 'image', help: 'Used by every page that has no picture of its own. Blank = each page gets its own made-for-you image with its title (recommended). Best size 1200×630.' },
   { k: 'card', label: 'Made-for-you images', type: 'group', open: true, help: 'The picture made for each page: your logo, the page title and your photo.', fields: [
-    { k: 'showPhoto', label: 'Show your photo', type: 'bool' },
+    { k: 'showPhoto', label: 'Show your photo on the cards', type: 'bool', help: 'Off: just your logo badge and the page title. Turn it on for every card here, or for one page under "Every page".' },
     { k: 'photo', label: 'Photo', type: 'image', help: 'Blank = your profile picture (Site → Profile picture).' },
-    { k: 'showBadge', label: 'Show the logo badge (top left)', type: 'bool' },
+    { k: 'showBadge', label: 'Show the small round badge by your name (top left)', type: 'bool' },
+    { k: 'badge', label: 'Badge picture', type: 'image', help: 'Blank = your brand mark (Site & navigation).' },
     { k: 'background', label: 'Background picture (optional)', type: 'image', help: 'Darkened automatically so the words stay readable. Blank = plain dark background.' },
     { k: 'accent', label: 'Accent colour', type: 'color', help: 'Label, ring around your photo and the second word of your name. Blank = your site colour.' },
     { k: 'footerLeft', label: 'Bottom left text', type: 'text', placeholder: 'lordbismark.me' },
@@ -193,7 +194,7 @@ function PageEditor({ path, value, onChange, share }: { path: string; value: Sha
   const image = isImageUrl(value.image)
     ? value.image.trim()
     : auto || !liveImage
-      ? ogImagePath(typed.title.trim() || auto?.title || live?.ogTitle || '', typed.kicker.trim() || auto?.kicker || '', live ? 'p' : '')
+      ? ogImagePath(typed.title.trim() || auto?.title || live?.ogTitle || '', typed.kicker.trim() || auto?.kicker || '', live ? 'p' : '', value.photo || '')
       : liveImage;
   const url = `${SITE}${path === '/' ? '/' : path}`;
   const own = isImageUrl(value.image);
@@ -233,6 +234,16 @@ function PageEditor({ path, value, onChange, share }: { path: string; value: Sha
             </div>
             <small class="adm-muted">{own ? 'Your picture is shown. Wide pictures (1200×630) look best everywhere.' : !on ? 'Choosing a picture here also turns the picture on for this page.' : auto || !liveImage ? 'Automatic: a made-for-you image with the title. Its look is set under "Look of the images".' : share.defaultImage ? 'Automatic: your picture for every page.' : 'Automatic: the page\'s own picture (cover photo).'}</small>
           </div>}
+          {on && !own && (auto || !liveImage) && (
+            <div class="adm-field"><span>Your photo on this card</span>
+              <div class="adm-seg" role="group" aria-label="Your photo on this card">
+                <button type="button" aria-pressed={!value.photo} onClick={() => set('photo', '')}>Site setting ({share.card.showPhoto ? 'shown' : 'hidden'})</button>
+                <button type="button" aria-pressed={value.photo === 'on'} onClick={() => set('photo', 'on')}>Show my photo</button>
+                <button type="button" aria-pressed={value.photo === 'off'} onClick={() => set('photo', 'off')}>Hide it</button>
+              </div>
+              <small class="adm-muted">Which photo is used is set under "Look of the images".</small>
+            </div>
+          )}
           {on && !own && (auto || !liveImage) && (
             <label class="adm-field"><span>Small label on the made-for-you image</span>
               <input class="adm-input" type="text" value={value.kicker} maxLength={SHARE_LIMITS.kicker} placeholder={auto?.kicker || 'e.g. Blog, Project, Guide'} onInput={(e) => set('kicker', e.currentTarget.value)} />
