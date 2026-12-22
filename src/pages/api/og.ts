@@ -45,7 +45,7 @@ function previewCard(raw: string | null): Partial<Card> | null {
     const c = JSON.parse(raw) as Partial<Card>;
     const own = (u: unknown) => (typeof u === 'string' && MEDIA && u.startsWith(MEDIA) ? u : '');
     return {
-      showPhoto: c.showPhoto !== false, photo: own(c.photo), showBadge: c.showBadge !== false, background: own(c.background),
+      showPhoto: c.showPhoto === true, photo: own(c.photo), showBadge: c.showBadge !== false, badge: own(c.badge), background: own(c.background),
       accent: typeof c.accent === 'string' && HEX.test(c.accent) ? c.accent : '',
       footerLeft: String(c.footerLeft ?? '').slice(0, 40), footerRight: String(c.footerRight ?? '').slice(0, 40),
     };
@@ -74,8 +74,9 @@ export const GET: APIRoute = async ({ url }) => {
 
   // Your photo on the right, the logo badge and an optional background picture.
   const [photo, badge, backdrop] = await Promise.all([
-    card.showPhoto !== false ? picture(card.photo || site.avatarUrl, 520) : '',
-    card.showBadge !== false && site.brandMarkShow !== false ? picture(site.brandMarkImage, 96) : '',
+    // Your photo: off unless turned on for the whole site, or for this page (?photo=1 / 0).
+    (url.searchParams.get('photo') === '1' || (url.searchParams.get('photo') !== '0' && card.showPhoto === true)) ? picture(card.photo || site.avatarUrl, 520) : '',
+    card.showBadge !== false && site.brandMarkShow !== false ? picture(card.badge || site.brandMarkImage, 96) : '',
     card.background ? picture(card.background, 1200, 630) : '',
   ]);
   const size = photo ? (title.length > 48 ? 44 : title.length > 24 ? 54 : 68) : title.length > 60 ? 46 : title.length > 28 ? 58 : 74;

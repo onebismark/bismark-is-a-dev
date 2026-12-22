@@ -44,9 +44,11 @@ export function cardVersion(share: ShareContent | undefined, site: SiteSettings,
 }
 
 /** Address of the made-for-you image for a title and small label. */
-export function ogImagePath(title: string, kicker: string, v: string): string {
+export function ogImagePath(title: string, kicker: string, v: string, photo: '' | 'on' | 'off' = ''): string {
   const q = new URLSearchParams({ title: title.slice(0, 120) });
   if (kicker.trim()) q.set('kicker', kicker.trim().slice(0, 40));
+  // This page's choice about your photo on the card (otherwise the site setting decides).
+  if (photo === 'on' || photo === 'off') q.set('photo', photo === 'on' ? '1' : '0');
   if (v) q.set('v', v);
   return `/api/og?${q.toString()}`;
 }
