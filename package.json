@@ -30,7 +30,7 @@
     "marked": "^18.4.1",
     "pdf-lib": "^1.17.1",
     "preact": "^11.3.0",
-    "qrcode-generator": "^1.5.2",
+    "qrcode-generator": "^2.0.4",
     "resend": "^6.44.0",
     "satori": "^0.64.3",
     "sharp": "^0.35.6",
