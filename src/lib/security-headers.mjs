@@ -72,4 +72,4 @@ export function securityHeaders(opts = {}) {
 }
 
 /** Paths that are other apps passed through to their own deployments (they send their own headers). */
-export const OWN_HEADERS = ['mxdrive', 'birthday'];
+export const OWN_HEADERS = ['mxdrive', 'birthday', 'api/mxpass/oauth']; // these set their own (the MXPass sign-in page has its own strict CSP)
