@@ -17,9 +17,13 @@ function page(ok: boolean, title: string, text: string) {
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px}
 main{max-width:420px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 24px;text-align:center}
 .dot{width:54px;height:54px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);font-size:28px;font-weight:700}
-h1{font-size:1.25rem;margin:0 0 8px}p{margin:0 0 6px;color:var(--muted)}small{display:block;margin-top:18px;color:var(--muted);font-size:.8rem}
-</style></head><body><main><div class="dot" aria-hidden="true">${ok ? '✓' : '!'}</div><h1>${title}</h1><p>${text}</p><small>MXPass by Markmix Digital</small></main>
-<script>setTimeout(function(){try{window.close()}catch(e){}},${ok ? 1500 : 60000})</script></body></html>`;
+h1{font-size:1.25rem;margin:0 0 8px}button{font:inherit;margin-top:14px;padding:11px 20px;border-radius:999px;border:0;background:var(--acc);color:#111;font-weight:600;cursor:pointer}p{margin:0 0 6px;color:var(--muted)}small{display:block;margin-top:18px;color:var(--muted);font-size:.8rem}
+</style></head><body><main><div class="dot" aria-hidden="true">${ok ? '✓' : '!'}</div><h1>${title}</h1><p>${text}</p><button id="c" type="button">Close this page</button><small>MXPass by Markmix Digital</small></main>
+<script>
+var c=document.getElementById('c');
+c.onclick=function(){window.close();setTimeout(function(){c.hidden=true;document.querySelector('p').textContent='You can close this tab now and go back to MXPass.'},300)};
+setTimeout(function(){try{window.close()}catch(e){}},${ok ? 1500 : 60000});
+</script></body></html>`;
   return new Response(html, {
     status: ok ? 200 : 400,
     headers: {

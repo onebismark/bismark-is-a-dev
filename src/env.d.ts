@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly MXPASS_DROPBOX_APP_SECRET?: string;
   readonly MXPASS_MICROSOFT_CLIENT_ID?: string;
   readonly MXPASS_MICROSOFT_CLIENT_SECRET?: string;
+  readonly MXPASS_GOOGLE_API_KEY?: string;
+  readonly MXPASS_GOOGLE_APP_ID?: string;
   readonly CONTACT_TO_EMAIL?: string;
   readonly CONTACT_FROM_EMAIL?: string;
   readonly ISR_BYPASS_TOKEN?: string;
