@@ -1,5 +1,5 @@
 /* TEAM */
-Founder & Developer: Bismark Agyapong (Lord Bismark)
+Founder & Developer: Lord Bismark
 Studio: Markmix Digital (2023 - present)
 Site: https://lordbismark.me
 GitHub: https://github.com/onebismark

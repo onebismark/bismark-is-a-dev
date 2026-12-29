@@ -88,7 +88,7 @@ create table if not exists public.posts (
   content      text not null default '',          -- Markdown
   category     text,
   cover_url    text,
-  author_name  text not null default 'Bismark Agyapong',
+  author_name  text not null default 'Lord Bismark',
   status       text not null default 'draft' check (status in ('draft', 'published')),
   published_at timestamptz,
   created_at   timestamptz not null default now(),

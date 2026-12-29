@@ -25,7 +25,7 @@ const jsonLd = post && {
   dateModified: post.updated_at ?? post.published_at ?? post.created_at,
   author: post.author_name && !/bismark/i.test(post.author_name)
     ? { '@type': 'Person', name: post.author_name }
-    : { '@id': 'https://lordbismark.me/#person', '@type': 'Person', name: post.author_name || 'Bismark Agyapong', url: 'https://lordbismark.me/about' },
+    : { '@id': 'https://lordbismark.me/#person', '@type': 'Person', name: post.author_name || 'Lord Bismark', url: 'https://lordbismark.me/about' },
   publisher: { '@id': 'https://lordbismark.me/#person' },
   mainEntityOfPage: { '@type': 'WebPage', '@id': url },
   isPartOf: { '@type': 'Blog', '@id': 'https://lordbismark.me/blog#blog', name: 'Blog', url: 'https://lordbismark.me/blog' },

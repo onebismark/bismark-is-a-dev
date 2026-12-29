@@ -1,6 +1,6 @@
 # lordbismark.me
 
-Personal site of **Bismark Agyapong (Lord Bismark)**: web developer, photographer, IT student at KNUST and founder of Markmix Digital.
+Personal site of **Lord Bismark**: web developer, photographer, IT student at KNUST and founder of Markmix Digital.
 
 Built with [Astro](https://astro.build) (Vite), deployed on Vercel, with a Supabase backend for the blog, projects, forms and dashboards.
 

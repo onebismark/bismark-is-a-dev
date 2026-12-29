@@ -15,7 +15,7 @@ interface Post {
   cover_url: string | null; author_name: string; status: 'draft' | 'published'; published_at: string | null; updated_at?: string; newsletter_sent_at?: string | null;
   seo_title?: string | null; seo_description?: string | null; og_image_url?: string | null;
 }
-const empty = (): Post => ({ slug: '', title: '', excerpt: '', content: '', category: '', cover_url: '', author_name: 'Bismark Agyapong', status: 'draft', published_at: null });
+const empty = (): Post => ({ slug: '', title: '', excerpt: '', content: '', category: '', cover_url: '', author_name: 'Lord Bismark', status: 'draft', published_at: null });
 
 export function Posts({ nav, editId }: { nav: Nav; editId?: string }) {
   const [posts, setPosts] = useState<Post[] | null>(null);
@@ -147,7 +147,7 @@ function Editor({ post, onClose }: { post: Post; onClose: () => void }) {
     const row = {
       slug: data.slug, title: data.title.trim(), excerpt: data.excerpt?.trim() || null, content: data.content,
       category: data.category?.trim() || null, cover_url: data.cover_url?.trim() || null,
-      author_name: data.author_name.trim() || 'Bismark Agyapong', status: data.status, published_at: data.published_at,
+      author_name: data.author_name.trim() || 'Lord Bismark', status: data.status, published_at: data.published_at,
       seo_title: data.seo_title?.trim() || null, seo_description: data.seo_description?.trim() || null, og_image_url: data.og_image_url?.trim() || null,
     };
     setBusy(true); setMsg(null);

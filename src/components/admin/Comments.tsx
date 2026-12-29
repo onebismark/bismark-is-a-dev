@@ -47,7 +47,7 @@ export function Comments({ nav }: { nav: Nav }) {
   async function sendReply(c: Comment) {
     if (!reply.trim()) return;
     const { data: session } = await db()!.auth.getSession();
-    const name = (session.session?.user.user_metadata?.full_name as string) || 'Bismark Agyapong';
+    const name = (session.session?.user.user_metadata?.full_name as string) || 'Lord Bismark';
     const { error } = await db()!.from('comments').insert({ post_slug: c.post_slug, name, body: reply.trim(), status: 'approved', is_author: true });
     if (error) { setMsg({ kind: 'error', text: friendlyError(error.message) }); return; }
     if (c.status === 'pending') await db()!.from('comments').update({ status: 'approved' }).eq('id', c.id);

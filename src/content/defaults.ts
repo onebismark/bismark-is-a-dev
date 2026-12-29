@@ -295,14 +295,14 @@ export const defaults: SiteContent = {
     brandMarkText: '⬡',
     brandMarkImage: '',
     defaultTitle: 'Lord Bismark',
-    description: 'Bismark Agyapong (Lord Bismark) — web developer, photographer, IT student at KNUST and founder of Markmix Digital.',
-    author: 'Bismark Agyapong (Lord Bismark)',
+    description: 'Lord Bismark — web developer, photographer, IT student at KNUST and founder of Markmix Digital.',
+    author: 'Lord Bismark',
     twitterHandle: '@onebismark_',
     avatarUrl: '',
     footerBrandFirst: 'Lord',
     footerBrandSecond: 'Bismark',
     footerBlurb: 'Web developer and photographer in Kumasi, Ghana. Founder of Markmix Digital.',
-    copyright: 'Bismark Agyapong. All rights reserved.',
+    copyright: 'Lord Bismark. All rights reserved.',
     copyrightStartYear: '2023',
     nav: [
       { label: 'About', href: '/about' },
@@ -364,7 +364,7 @@ export const defaults: SiteContent = {
   home: {
     seo: seo(),
     metaTitle: 'Lord Bismark — Web Developer & Photographer, Ghana',
-    metaDescription: 'Bismark Agyapong (Lord Bismark): web developer, photographer and IT student at KNUST in Kumasi, Ghana, and founder of Markmix Digital.',
+    metaDescription: 'Lord Bismark: web developer, photographer and IT student at KNUST in Kumasi, Ghana, and founder of Markmix Digital.',
     eyebrow: 'Open to collaborations · Kumasi, Ghana',
     greeting: "Hi, I'm",
     name: 'Lord Bismark',
@@ -375,9 +375,9 @@ export const defaults: SiteContent = {
     highlightChip: 'Founder, Markmix Digital',
     ctaPrimary: { label: 'Get in touch', href: '/contact' },
     ctaSecondary: { label: 'See my work', href: '/projects' },
-    portraitName: 'Bismark Agyapong',
+    portraitName: 'Lord Bismark',
     portraitCaption: '@onebismark · KNUST',
-    portraitAlt: 'Portrait of Bismark Agyapong (Lord Bismark)',
+    portraitAlt: 'Portrait of Lord Bismark',
     facts: [
       { label: 'Based in', value: 'Kumasi, Ghana' },
       { label: 'Studying', value: 'BSc IT, KNUST' },
@@ -513,7 +513,7 @@ export const defaults: SiteContent = {
     title: 'Selected',
     titleAccent: 'Projects',
     subtitle: 'Browser utilities, web builds, and visual/photography work.',
-    metaDescription: 'Projects by Bismark Agyapong (Lord Bismark): MXPass password manager, MX Drive encrypted cloud drive, browser utilities, websites and photography.',
+    metaDescription: 'Projects by Lord Bismark: MXPass password manager, MX Drive encrypted cloud drive, browser utilities, websites and photography.',
   },
 
   emails: {
@@ -523,7 +523,7 @@ export const defaults: SiteContent = {
     guestAutoReply: true,
     guestSubject: 'We received your guest post: {title}',
     guestBody: 'Hi {name},\n\nThanks for submitting "{title}". I review every submission personally and will get back to you within 3 days.',
-    signature: '— Bismark Agyapong\nhttps://lordbismark.me',
+    signature: '— Lord Bismark\nhttps://lordbismark.me',
     newsletterSignupTitle: 'Get new posts by email',
     newsletterSignupText: 'An occasional email when I publish something new. No spam, unsubscribe anytime.',
   },
@@ -534,7 +534,7 @@ export const defaults: SiteContent = {
     title: 'Portraits, monochrome',
     titleAccent: '& moments.',
     intro: 'A selection of portrait, monochrome and event work from Kumasi and beyond.',
-    metaDescription: 'Photography by Bismark Agyapong (Lord Bismark): portraits, monochrome and event work from Kumasi, Ghana.',
+    metaDescription: 'Photography by Lord Bismark: portraits, monochrome and event work from Kumasi, Ghana.',
   },
 
   cv: {
@@ -679,7 +679,7 @@ export const defaults: SiteContent = {
     intro: 'Short notes on things I pick up while studying and building: a few lines each, newest first.',
     showOnHome: true,
     entries: [],
-    metaDescription: 'A learning log by Bismark Agyapong: short notes on web development, IT and photography, newest first.',
+    metaDescription: 'A learning log by Lord Bismark: short notes on web development, IT and photography, newest first.',
   },
 
   links: {
