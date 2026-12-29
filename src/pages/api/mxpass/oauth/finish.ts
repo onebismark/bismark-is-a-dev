@@ -3,7 +3,7 @@
 import type { APIRoute } from 'astro';
 import { serviceClient } from '../../../../lib/supabase';
 import { readBody, rateLimited } from '../../../../lib/api';
-import { exchange, sha256hex, stateProvider, validVerifier, conf } from '../../../../lib/mxpass-oauth';
+import { exchange, sha256hex, stateProvider, validVerifier, conf, PICK_PREFIX } from '../../../../lib/mxpass-oauth';
 import { MX_CORS, mxReply } from '../../../../lib/mxpass';
 
 export const prerender = false;
@@ -25,6 +25,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!data) return mxReply({ pending: true }, 202);
   if (Date.now() - Date.parse(data.created_at) > 10 * 60_000) return mxReply({ error: 'Sign-in took too long. Please try again.', code: 'expired' }, 410);
   if (!data.code) return mxReply({ error: data.error || 'Sign-in was cancelled.', code: 'cancelled' }, 400);
+  if (data.code.startsWith(PICK_PREFIX)) return mxReply({ error: 'Bad request' }, 400);
   try {
     const t = await exchange(p, data.code, verifier);
     return mxReply(t);

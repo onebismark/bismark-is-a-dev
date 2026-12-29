@@ -45,6 +45,16 @@ export function conf(p: OAuthProvider): Conf | null {
 }
 export const available = () => PROVIDERS.filter((p) => conf(p));
 
+/** Google's file picker (lets people hand MXPass a vault that's already in their Drive). Not secret: the API
+ *  key is restricted to the Picker API and to lordbismark.me pages; the app ID is the Cloud project number. */
+export function pickerConf() {
+  const key = env('MXPASS_GOOGLE_API_KEY');
+  const appId = env('MXPASS_GOOGLE_APP_ID');
+  return conf('gdrive') && key && /^\d{6,20}$/.test(appId) ? { key, appId } : null;
+}
+/** Parked picker results are stored with this prefix, so they can never be mistaken for a sign-in code. */
+export const PICK_PREFIX = 'pick:';
+
 export const isProvider = (p: unknown): p is OAuthProvider => typeof p === 'string' && (PROVIDERS as readonly string[]).includes(p);
 /** state = "<provider>.<43+ url-safe random characters>" */
 export const stateProvider = (s: string): OAuthProvider | null => {
