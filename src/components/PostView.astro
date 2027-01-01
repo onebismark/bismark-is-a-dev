@@ -75,6 +75,11 @@ const postTitle = (t: string) => (t.length <= 47 ? `${t} — Lord Bismark` : t);
 </Layout>
 )}
 
+<script>
+  // Turns Markmix Radio cards into live players (bundled into a file, so the CSP allows it).
+  import '../scripts/radio-player.ts';
+</script>
+
 <style>
   .post { max-width: 45rem; padding-top: clamp(2rem, 6vw, 4rem); padding-bottom: 2rem; }
   .crumb { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted2); text-decoration: none; }
@@ -102,25 +107,41 @@ const postTitle = (t: string) => (t.length <= 47 ? `${t} — Lord Bismark` : t);
   .prose :global(pre code) { background: none; padding: 0; }
   .prose :global(img) { border-radius: 12px; border: 1px solid var(--border); }
   .prose :global(hr) { border: 0; border-top: 1px solid var(--border); margin: 2.5em 0; }
-  /* Play card for links to Markmix Radio (see lib/markdown.ts). */
-  .prose :global(.radio-card) { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.15rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .2s, background .2s; }
-  .prose :global(.radio-card:hover), .prose :global(.radio-card:focus-visible) { border-color: var(--gold); background: var(--surface2); }
-  .prose :global(.radio-card__play) { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--gold); color: var(--bg); transition: transform .2s; }
+  /* Markmix Radio card (see lib/markdown.ts). Without JavaScript it's a link to the station;
+     scripts/radio-player.ts turns it into a live player. */
+  .prose :global(.radio-card) { display: flex; align-items: center; gap: .9rem; padding: .9rem 1.05rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .2s, background .2s; }
+  .prose :global(a.radio-card:hover), .prose :global(a.radio-card:focus-visible), .prose :global(.radio-card.is-playing) { border-color: var(--gold); background: var(--surface2); }
+  .prose :global(.radio-card__play) { flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--gold); color: var(--bg); cursor: pointer; transition: transform .2s, box-shadow .2s; }
   .prose :global(.radio-card__play svg) { margin-left: 3px; }
-  .prose :global(.radio-card:hover .radio-card__play) { transform: scale(1.06); }
-  .prose :global(.radio-card__text) { display: grid; gap: .2rem; min-width: 0; }
+  .prose :global(.is-playing .radio-card__play svg), .prose :global(.is-busy .radio-card__play svg) { margin-left: 0; }
+  .prose :global(.radio-card__play:hover), .prose :global(a.radio-card:hover .radio-card__play) { transform: scale(1.06); }
+  .prose :global(.radio-card__play:focus-visible) { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .prose :global(.is-playing .radio-card__play) { box-shadow: 0 0 0 6px var(--gold-soft); }
+  .prose :global(.radio-card__spin) { animation: radio-spin 1s linear infinite; }
+  .prose :global(.radio-card__art) { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); margin: 0; }
+  .prose :global(.radio-card__text) { display: grid; gap: .2rem; min-width: 0; flex: 1; }
   .prose :global(.radio-card__title) { font-weight: 650; color: var(--text-strong); line-height: 1.25; }
-  .prose :global(.radio-card__line) { color: var(--muted2); font-size: .9rem; line-height: 1.4; }
-  .prose :global(.radio-card__bars) { margin-left: auto; flex: none; display: flex; align-items: flex-end; gap: 3px; height: 22px; }
-  .prose :global(.radio-card__bars i) { width: 3px; height: 30%; border-radius: 2px; background: var(--gold); opacity: .8; }
-  .prose :global(.radio-card:hover .radio-card__bars i) { animation: radio-bar .9s ease-in-out infinite alternate; }
+  .prose :global(.radio-card__line) { color: var(--muted2); font-size: .9rem; line-height: 1.4; overflow-wrap: anywhere; }
+  .prose :global(.is-error .radio-card__line) { color: var(--text); }
+  .prose :global(.radio-card__bars) { flex: none; display: flex; align-items: flex-end; gap: 3px; height: 22px; }
+  .prose :global(.radio-card__bars i) { width: 3px; height: 30%; border-radius: 2px; background: var(--gold); opacity: .8; transform-origin: bottom; }
   .prose :global(.radio-card__bars i:nth-child(2)) { height: 70%; animation-delay: .15s; }
   .prose :global(.radio-card__bars i:nth-child(3)) { height: 45%; animation-delay: .3s; }
   .prose :global(.radio-card__bars i:nth-child(4)) { height: 85%; animation-delay: .45s; }
+  .prose :global(a.radio-card:hover .radio-card__bars i), .prose :global(.is-playing .radio-card__bars i) { animation: radio-bar .9s ease-in-out infinite alternate; }
+  .prose :global(.is-player .radio-card__bars) { display: none; }
+  .prose :global(.is-player.is-playing .radio-card__bars) { display: flex; }
+  .prose :global(.radio-card__open) { flex: none; font-size: .85rem; color: var(--gold); text-decoration: underline; text-underline-offset: .18em; white-space: nowrap; }
   @keyframes radio-bar { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
-  .prose :global(.radio-card__bars i) { transform-origin: bottom; }
-  @media (max-width: 420px) { .prose :global(.radio-card__bars) { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .prose :global(.radio-card:hover .radio-card__bars i) { animation: none; } }
+  @keyframes radio-spin { to { transform: rotate(360deg); } }
+  @media (max-width: 480px) {
+    .prose :global(.radio-card.is-player) { flex-wrap: wrap; }
+    .prose :global(.radio-card__bars), .prose :global(.radio-card__art) { display: none !important; }
+    .prose :global(.radio-card__open) { flex-basis: 100%; padding-left: calc(52px + .9rem); margin-top: -.3rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .prose :global(.radio-card__bars i), .prose :global(.radio-card__spin) { animation: none !important; }
+  }
   .prose :global(table) { width: 100%; border-collapse: collapse; font-size: .95rem; }
   .prose :global(th), .prose :global(td) { border: 1px solid var(--border); padding: .5em .7em; text-align: left; }
 </style>

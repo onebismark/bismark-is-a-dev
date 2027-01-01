@@ -33,6 +33,7 @@ export async function astroScriptHashes() {
 export function contentSecurityPolicy({ markmix = 'https://markmix-digital.vercel.app', scriptHashes = [] } = {}) {
   const turnstile = 'https://challenges.cloudflare.com'; // the "I'm human" check on forms
   const supabase = 'https://*.supabase.co'; // database, sign-in and uploaded media
+  const radio = 'https://radio.lordbismark.me'; // what's playing, for the Markmix Radio player in posts
   return [
     "default-src 'self'",
     // Scripts only from files on this site (no inline code), plus Astro's own island scripts by fingerprint,
@@ -43,7 +44,7 @@ export function contentSecurityPolicy({ markmix = 'https://markmix-digital.verce
     "img-src 'self' data: blob: https:",
     `font-src 'self' data: ${markmix}`,
     "media-src 'self' blob: https:",
-    `connect-src 'self' ${supabase} wss://*.supabase.co https://api.pwnedpasswords.com https://api.github.com ${turnstile} ${markmix}`, // GitHub: MXPass download counts in the dashboard
+    `connect-src 'self' ${supabase} ${radio} wss://*.supabase.co https://api.pwnedpasswords.com https://api.github.com ${turnstile} ${markmix}`, // GitHub: MXPass download counts in the dashboard
     // The Markmix dashboard's Live preview shows the Markmix site's /preview pages in a frame.
     `frame-src 'self' ${turnstile} ${markmix}`,
     "worker-src 'self' blob:",
