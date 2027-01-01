@@ -14,10 +14,42 @@ function safeUrl(raw: string | null | undefined): string | null {
   return null; // javascript:, data:, vbscript:, etc.
 }
 
+// A paragraph that is only a link to the radio station (bold or not) becomes a play card.
+// The link text becomes the card's title, so each post keeps its own wording.
+const RADIO = /^https:\/\/radio\.lordbismark\.me(\/(?!stream)[^\s]*)?$/i;
+
+type InlineToken = { type: string; href?: string; raw?: string; tokens?: InlineToken[] };
+function onlyLink(tokens: InlineToken[]): InlineToken | null {
+  const real = tokens.filter((t) => !(t.type === 'text' && !(t.raw || '').trim()));
+  if (real.length !== 1) return null;
+  const t = real[0];
+  if (t.type === 'link') return t;
+  if ((t.type === 'strong' || t.type === 'em') && t.tokens) return onlyLink(t.tokens);
+  return null;
+}
+
+function radioCard(href: string, label: string): string {
+  return `<a class="radio-card" href="${esc(href)}" rel="noopener">`
+    + `<span class="radio-card__play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>`
+    + `<span class="radio-card__text"><span class="radio-card__title">${label}</span>`
+    + `<span class="radio-card__line">Markmix Radio, online from Kumasi. Music, talk and your voice on air.</span></span>`
+    + `<span class="radio-card__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`
+    + `</a>`;
+}
+
 const md = new Marked({
   gfm: true,
   breaks: false,
   renderer: {
+    paragraph({ tokens }) {
+      const link = onlyLink(tokens as InlineToken[]);
+      const url = link && safeUrl(link.href);
+      if (link && url && RADIO.test(url)) {
+        const label = this.parser.parseInline((link.tokens || []) as never).replace(/<[^>]+>/g, '');
+        return radioCard(url, label || 'Listen to Markmix Radio') + '\n';
+      }
+      return `<p>${this.parser.parseInline(tokens)}</p>\n`;
+    },
     html({ text }) {
       return esc(text);
     },
