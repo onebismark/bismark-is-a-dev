@@ -102,6 +102,25 @@ const postTitle = (t: string) => (t.length <= 47 ? `${t} — Lord Bismark` : t);
   .prose :global(pre code) { background: none; padding: 0; }
   .prose :global(img) { border-radius: 12px; border: 1px solid var(--border); }
   .prose :global(hr) { border: 0; border-top: 1px solid var(--border); margin: 2.5em 0; }
+  /* Play card for links to Markmix Radio (see lib/markdown.ts). */
+  .prose :global(.radio-card) { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.15rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .2s, background .2s; }
+  .prose :global(.radio-card:hover), .prose :global(.radio-card:focus-visible) { border-color: var(--gold); background: var(--surface2); }
+  .prose :global(.radio-card__play) { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--gold); color: var(--bg); transition: transform .2s; }
+  .prose :global(.radio-card__play svg) { margin-left: 3px; }
+  .prose :global(.radio-card:hover .radio-card__play) { transform: scale(1.06); }
+  .prose :global(.radio-card__text) { display: grid; gap: .2rem; min-width: 0; }
+  .prose :global(.radio-card__title) { font-weight: 650; color: var(--text-strong); line-height: 1.25; }
+  .prose :global(.radio-card__line) { color: var(--muted2); font-size: .9rem; line-height: 1.4; }
+  .prose :global(.radio-card__bars) { margin-left: auto; flex: none; display: flex; align-items: flex-end; gap: 3px; height: 22px; }
+  .prose :global(.radio-card__bars i) { width: 3px; height: 30%; border-radius: 2px; background: var(--gold); opacity: .8; }
+  .prose :global(.radio-card:hover .radio-card__bars i) { animation: radio-bar .9s ease-in-out infinite alternate; }
+  .prose :global(.radio-card__bars i:nth-child(2)) { height: 70%; animation-delay: .15s; }
+  .prose :global(.radio-card__bars i:nth-child(3)) { height: 45%; animation-delay: .3s; }
+  .prose :global(.radio-card__bars i:nth-child(4)) { height: 85%; animation-delay: .45s; }
+  @keyframes radio-bar { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+  .prose :global(.radio-card__bars i) { transform-origin: bottom; }
+  @media (max-width: 420px) { .prose :global(.radio-card__bars) { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .prose :global(.radio-card:hover .radio-card__bars i) { animation: none; } }
   .prose :global(table) { width: 100%; border-collapse: collapse; font-size: .95rem; }
   .prose :global(th), .prose :global(td) { border: 1px solid var(--border); padding: .5em .7em; text-align: left; }
 </style>
